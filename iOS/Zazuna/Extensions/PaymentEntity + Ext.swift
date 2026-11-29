@@ -1,0 +1,65 @@
+//
+//  PaymentEntity + Ext.swift
+//  Zazuna
+//
+//  Created by GE-Developer
+//
+
+import Foundation
+
+extension PaymentEntity {
+    var payment: Payment? {
+        guard
+            let id,
+            let name,
+            let currencyCode,
+            let firstBillDate = Calendar.zazuna.date(fromDay: firstBillDay ?? "")
+        else { return nil }
+        
+        return Payment(
+            id: id,
+            kind: PaymentKind(rawValue: kind ?? "") ?? .subscription,
+            name: name,
+            purpose: purpose ?? "",
+            amount: amount as Decimal?,
+            currencyCode: currencyCode,
+            cycle: BillingCycle(rawValue: cycle ?? "") ?? .monthly,
+            firstBillDate: firstBillDate,
+            lastBillDate: Calendar.zazuna.date(fromDay: lastBillDay ?? ""),
+            categoryID: category?.id,
+            website: website ?? "",
+            icon: PaymentIcon(storedValue: iconURL),
+            colorHex: colorHex,
+            reminder: ReminderOffset(rawValue: reminder ?? "") ?? .none,
+            isArchived: isArchived,
+            pauses: PauseCoder().pauses(from: pauses ?? ""),
+            pastPrices: PastPriceCoder().prices(from: pastPrices ?? ""),
+            paidAmounts: PaidAmountCoder().amounts(from: paidAmounts ?? ""),
+            sortOrder: Int(sortOrder),
+            createdAt: createdAt ?? firstBillDate
+        )
+    }
+    
+    func update(from payment: Payment, category: CategoryEntity?) {
+        id = payment.id
+        kind = payment.kind.rawValue
+        name = payment.name
+        purpose = payment.purpose
+        amount = payment.amount.map { $0 as NSDecimalNumber }
+        currencyCode = payment.currencyCode
+        cycle = payment.cycle.rawValue
+        firstBillDay = Calendar.zazuna.dayString(from: payment.firstBillDate)
+        lastBillDay = payment.lastBillDate.map(Calendar.zazuna.dayString)
+        website = payment.website
+        iconURL = payment.icon.storedValue
+        colorHex = payment.colorHex
+        reminder = payment.reminder.rawValue
+        isArchived = payment.isArchived
+        pauses = PauseCoder().text(from: payment.pauses)
+        pastPrices = PastPriceCoder().text(from: payment.pastPrices)
+        paidAmounts = PaidAmountCoder().text(from: payment.paidAmounts)
+        sortOrder = Int32(payment.sortOrder)
+        createdAt = payment.createdAt
+        self.category = category
+    }
+}

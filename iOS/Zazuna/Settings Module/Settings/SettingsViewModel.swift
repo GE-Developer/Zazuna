@@ -1,0 +1,202 @@
+//
+//  SettingsViewModel.swift
+//  Zazuna
+//
+//  Created by GE-Developer
+//
+
+import Foundation
+
+@MainActor
+@Observable
+final class SettingsViewModel {
+    var paywall: PaywallReason?
+    var isDeveloperShown = false
+    
+    var isPremium: Bool {
+        purchases.isPremium
+    }
+    
+    var hasSubscription: Bool {
+        purchases.owned.contains(.monthly)
+    }
+    
+    var hasDoublePremium: Bool {
+        purchases.owned.contains(.lifetime) && purchases.isSubscriptionRenewing
+    }
+    
+    var doublePremiumText: String {
+        L10n("Settings.premium.double")
+    }
+    
+    var premiumText: String {
+        if purchases.owned.contains(.lifetime) { return L10n("Settings.premium.lifetime") }
+        guard hasSubscription else { return "" }
+        
+        guard let end = purchases.premiumUntil, !purchases.isSubscriptionRenewing else { return L10n("Settings.premium.monthly") }
+        return String(format: L10n("Settings.premium.until"), Formatters.current.day.string(end))
+    }
+    
+    var hasHaptics: Bool {
+        haptics.isSupported
+    }
+    
+    var isHapticsOn: Bool {
+        didSet { haptics.isHapticsOn = isHapticsOn }
+    }
+    
+    var currencyCode: String {
+        get { currency.baseCode }
+        set { currency.baseCode = newValue }
+    }
+    
+    var entryChoice: String? {
+        get { currency.entryChoice }
+        set { currency.entryChoice = newValue }
+    }
+    
+    var entryText: String {
+        currency.isEntryFollowingBase ? L10n("Settings.entryCurrency.same") : currency.entryCode
+    }
+    
+    var entryTitle: String {
+        L10n("Settings.entryCurrency")
+    }
+    
+    var entryFollow: CurrencyFollow {
+        let base = CurrencyFactory(locale: language.locale).currency(for: currency.baseCode)
+        return CurrencyFollow(title: L10n("Settings.entryCurrency.same"), subtitle: "\(base.name) (\(base.code))", screenTitle: entryTitle)
+    }
+    
+    var currencyFooter: String {
+        L10n("Settings.entryCurrency.footer")
+    }
+    
+    var languageText: String {
+        Language.nativeName(of: language.currentLanguageID)
+    }
+    
+    var title: String {
+        L10n("Settings.title")
+    }
+    
+    var closeTitle: String {
+        L10n("Settings.close")
+    }
+    
+    var customizeTitle: String {
+        L10n("Settings.Section.customize")
+    }
+    
+    var currencyTitle: String {
+        L10n("Settings.currency")
+    }
+    
+    var aboutTitle: String {
+        L10n("About.title")
+    }
+    
+    var sourcesTitle: String {
+        L10n("DataSources.title")
+    }
+    
+    var rateTitle: String {
+        L10n("About.rate")
+    }
+    
+    var shareTitle: String {
+        L10n("About.share")
+    }
+    
+    var privacyTitle: String {
+        L10n("About.privacy")
+    }
+    
+    var termsTitle: String {
+        L10n("Paywall.terms")
+    }
+    
+    var versionText: String {
+        String(format: L10n("Settings.version"), version)
+    }
+    
+    var appearanceTitle: String {
+        L10n("Appearance.title")
+    }
+    
+    var languageTitle: String {
+        L10n("Language.title")
+    }
+    
+    var hapticsTitle: String {
+        L10n("Settings.haptics")
+    }
+    
+    var exportTitle: String {
+        L10n("Export.title")
+    }
+    
+    var exportFormat: String {
+        L10n("Export.format")
+    }
+    
+    var premiumTitle: String {
+        L10n("Paywall.title")
+    }
+    
+    var premiumMessage: String {
+        L10n("Settings.premium.message")
+    }
+    
+    var manageSubscriptionTitle: String {
+        L10n("Settings.premium.manage")
+    }
+    
+    private(set) var isVersionArmed = false
+    
+    private var disarm: Task<Void, Never>?
+    
+    let subscriptionsURL = AppLink.subscriptions.url
+    let appStoreURL = AppLink.appStore.url
+    let appName = Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String ?? ""
+    
+    private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    private let purchases = PurchaseManager.shared
+    private let currency = CurrencyManager.shared
+    private let language = LanguageManager.shared
+    private let haptics = HapticsManager.shared
+    
+    init() {
+        isHapticsOn = haptics.isHapticsOn
+    }
+    
+    func refreshPurchases() async {
+        await purchases.refreshOwned()
+    }
+    
+    func armVersion() {
+        isVersionArmed.toggle()
+        haptics.notification(type: .success)
+        disarm?.cancel()
+        guard isVersionArmed else { return }
+        
+        disarm = Task {
+            try? await Task.sleep(for: .seconds(40))
+            guard !Task.isCancelled else { return }
+            disarmVersion()
+            haptics.selectionChanged()
+        }
+    }
+    
+    func disarmVersion() {
+        disarm?.cancel()
+        isVersionArmed = false
+    }
+    
+    func openDeveloper() {
+        guard isVersionArmed else { return }
+        haptics.impact(style: .heavy)
+        disarmVersion()
+        isDeveloperShown = true
+    }
+}
