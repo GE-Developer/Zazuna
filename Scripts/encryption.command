@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-folders="Secrets Docs"
+folders="Secrets Notes"
 cache=".git/locked"
 openssl="/usr/bin/openssl"
 [ -x "$openssl" ] || openssl="openssl"

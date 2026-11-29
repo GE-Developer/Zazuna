@@ -6,8 +6,8 @@ build/
 *.storekit
 Secrets/*
 !Secrets/Secrets.enc
-Docs/*
-!Docs/Docs.enc
+Notes/*
+!Notes/Notes.enc
 *.p8
 *.p12
 *.cer
