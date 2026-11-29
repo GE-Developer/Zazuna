@@ -26,9 +26,8 @@
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
   body {
-    margin: 0 auto;
-    padding: 26px 30px 60px;
-    max-width: 190mm;
+    margin: 0;
+    padding: 32px clamp(18px, 4vw, 64px) 60px;
     background: #fff;
     color: var(--ink);
     font: 400 10.5pt/1.55 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -52,7 +51,7 @@
   }
 
   .subtitle {
-    font-size: 11pt; color: var(--soft); margin: 0 0 18px; max-width: 62ch;
+    font-size: 11pt; color: var(--soft); margin: 0 0 18px;
   }
 
   .meta {
@@ -203,8 +202,17 @@
     break-inside: avoid;
   }
 
+  @media (min-width: 1100px) {
+    .toc ol { columns: 4; }
+  }
+
+  @media (max-width: 600px) {
+    .toc ol { columns: 1; }
+  }
+
   @media print {
-    body { padding: 0; max-width: none; }
+    body { padding: 0; }
+    .toc ol { columns: 2; }
     .draft { break-after: page; }
   }
 </style>
