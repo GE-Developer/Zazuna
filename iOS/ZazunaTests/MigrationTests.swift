@@ -26,6 +26,14 @@ private enum Stores {
         (NSManagedObjectModel(contentsOf: modelURL)?.copy() as? NSManagedObjectModel) ?? NSManagedObjectModel()
     }
     
+    static func olderModel() -> NSManagedObjectModel {
+        guard ModelVersion.allCases.count == 1 else { return model(ModelVersion.allCases[0]) }
+        
+        let older = editableCurrentModel()
+        older.entitiesByName["PaymentEntity"]?.properties.removeAll { $0.name == "website" }
+        return older
+    }
+    
     static func url() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: "Application Support \(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -160,9 +168,7 @@ struct StoreMigrationTests {
     
     @Test func unfinishedMigrationStartsAgainFromTheCopy() throws {
         let url = try Stores.url()
-        let older = Stores.editableCurrentModel()
-        older.entitiesByName["PaymentEntity"]?.properties.removeAll { $0.name == "website" }
-        _ = try Stores.make(at: url, model: older)
+        _ = try Stores.make(at: url, model: Stores.olderModel())
         let backup = StoreBackup(storeURL: url, model: NSManagedObjectModel(contentsOf: Stores.modelURL) ?? NSManagedObjectModel())
         try backup.prepare()
         Stores.remove(url)
@@ -176,9 +182,7 @@ struct StoreMigrationTests {
     
     @Test func emptyPendingFolderDoesNotBlockTheMigration() throws {
         let url = try Stores.url()
-        let older = Stores.editableCurrentModel()
-        older.entitiesByName["PaymentEntity"]?.properties.removeAll { $0.name == "website" }
-        _ = try Stores.make(at: url, model: older)
+        _ = try Stores.make(at: url, model: Stores.olderModel())
         let backup = StoreBackup(storeURL: url, model: NSManagedObjectModel())
         try FileManager.default.createDirectory(at: backup.pendingURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         
@@ -214,13 +218,7 @@ struct StoreMigrationTests {
     
     @Test func olderSchemaIsBackedUpAndOpens() throws {
         let url = try Stores.url()
-        let older = ModelVersion.allCases.count > 1 ? Stores.model(ModelVersion.allCases[0]) : Stores.editableCurrentModel()
-        
-        if ModelVersion.allCases.count == 1 {
-            older.entitiesByName["PaymentEntity"]?.properties.removeAll { $0.name == "website" }
-        }
-        
-        _ = try Stores.make(at: url, model: older)
+        _ = try Stores.make(at: url, model: Stores.olderModel())
         let stack = CoreDataStack(storeURL: url)
         let backup = StoreBackup(storeURL: url, model: NSManagedObjectModel())
         

@@ -73,19 +73,7 @@ final class AssetEntryFormViewModel {
     }
     
     private var editedEntry: AssetEntry {
-        var edited = entry
-        edited.note = entry.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.amount = amount.value ?? 0
-        edited.day = Calendar.zazuna.startOfDay(for: entry.day)
-        
-        let isRepriced = edited.amount != initialEntry.amount
-            || edited.currencyCode != initialEntry.currencyCode
-            || edited.assetCode != asset.currencyCode
-            || edited.assetAmount == nil
-        
-        return isRepriced
-            ? calculator.snapshot(of: edited, assetCode: asset.currencyCode, exchange: currency.convert)
-            : edited
+        calculator.edited(entry, amount: amount.value, from: initialEntry, assetCode: asset.currencyCode, exchange: currency.convert)
     }
     
     let actions = AssetEntryActions()

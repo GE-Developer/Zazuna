@@ -16,6 +16,7 @@ final class SpendActions {
     let deletion = DeleteRequest<SpendItem>()
     
     private let totals = MonthTotals()
+    private let editor = SpendEditor()
     private let planStore = IncomePlanStore.shared
     private let goalMoves = GoalMoveStore.shared
     private let goals = GoalService()
@@ -44,14 +45,7 @@ final class SpendActions {
     }
     
     func repeatToday(_ spend: Spend) {
-        var copy = spend
-        copy.id = UUID()
-        copy.day = Calendar.zazuna.startOfDay(for: .now)
-        copy.planID = nil
-        copy.planDay = nil
-        copy.createdAt = .now
-        
-        let snapshot = totals.snapshot(of: copy)
+        let snapshot = totals.snapshot(of: editor.repeated(spend, now: .now))
         changes.run(.success) { try store(for: snapshot).save(snapshot) }
     }
     

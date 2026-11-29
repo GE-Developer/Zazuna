@@ -129,13 +129,17 @@ struct CashflowCalculatorTests {
         #expect(result.reduce(0) { $0 + $1.outgoing.amount } == total)
     }
     
-    @Test func historyStartsWithTheFirstRecordOrTheFirstAddedPayment() {
+    @Test func historyStartsWithTheFirstChargeOrTheFirstRecord() {
         let old = payment(100, first: "2019-05-01", created: "2026-09-15")
+        let late = payment(100, first: "2026-10-01", created: "2026-01-01")
         
-        #expect(months(payments: [old]).map(\.start) == Fixture.days("2026-09-01", "2026-10-01", "2026-11-01"))
+        #expect(months(payments: [old]).first?.start == Fixture.day("2019-05-01"))
         #expect(months(payments: [old]).first?.outgoing.amount == 100)
-        #expect(months(payments: [old], spends: [Fixture.record(.spending, on: "2026-03-10")]).first?.start == Fixture.day("2026-03-01"))
-        #expect(months(payments: [old], incomes: [Fixture.record(.income, on: "2025-12-31")]).first?.start == Fixture.day("2025-12-01"))
+        #expect(months(payments: [old]).count == 91)
+        #expect(months(payments: [late]).map(\.start) == Fixture.days("2026-10-01", "2026-11-01"))
+        #expect(months(payments: [late], spends: [Fixture.record(.spending, on: "2026-03-10")]).first?.start == Fixture.day("2026-03-01"))
+        #expect(months(payments: [late], incomes: [Fixture.record(.income, on: "2025-12-31")]).first?.start == Fixture.day("2025-12-01"))
+        #expect(months(payments: [payment(100, first: "2026-12-15")]).isEmpty)
         #expect(months().isEmpty)
         #expect(months(spends: [Fixture.record(.spending, on: "2026-12-01")]).isEmpty)
     }
@@ -361,7 +365,7 @@ struct CashflowQATests {
         let result = months(payments: data.payments, spends: data.spends, incomes: data.incomes, today: today)
         let day = Fixture.day(today)
         
-        #expect(result.first?.start == Fixture.day("2025-06-01"))
+        #expect(result.first?.start == Fixture.day("2024-02-01"))
         #expect(result.last.map { Fixture.calendar.isDate($0.start, equalTo: day, toGranularity: .month) } == true)
         #expect(zip(result, result.dropFirst()).allSatisfy { Fixture.calendar.dateComponents([.month], from: $0.start, to: $1.start).month == 1 })
         
@@ -436,11 +440,19 @@ struct CashflowQATests {
         #expect(shown.map(\.outgoing.amount) == [0, 0, 0, 300, 100, 50])
     }
     
-    @Test func oldCreationDateKeepsEmptyMonthsAsZero() {
+    @Test func creationDateAddsNoEmptyMonthsBeforeTheFirstCharge() {
         let result = months(payments: [payment(600, first: "2026-10-15", created: "2026-05-20")], today: "2026-11-27")
         
-        #expect(result.map(\.start).first == Fixture.day("2026-05-01"))
-        #expect(result.map(\.outgoing.amount) == [0, 0, 0, 0, 0, 600, 600])
+        #expect(result.map(\.start) == Fixture.days("2026-10-01", "2026-11-01"))
+        #expect(result.map(\.outgoing.amount) == [600, 600])
+    }
+    
+    @Test func paymentAddedLaterShowsItsEarlierChargesWithoutOtherRecords() {
+        let backdated = payment(799, first: "2026-03-15", created: "2026-11-28")
+        let result = months(payments: [backdated], today: "2026-11-28")
+        
+        #expect(result.first?.start == Fixture.day("2026-03-01"))
+        #expect(result.map(\.outgoing.amount) == Array(repeating: Decimal(799), count: 9))
     }
     
     @Test func deletedAndForeignCategoriesFallIntoOther() throws {

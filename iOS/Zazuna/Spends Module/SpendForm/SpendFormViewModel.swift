@@ -116,16 +116,7 @@ final class SpendFormViewModel {
     }
     
     private var editedSpend: Spend {
-        var edited = spend
-        edited.note = spend.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.amount = amount.value ?? 0
-        edited.day = Calendar.zazuna.startOfDay(for: spend.day)
-        
-        let isRepriced = edited.amount != initialSpend.amount
-            || edited.currencyCode != initialSpend.currencyCode
-            || edited.baseCode == nil
-        
-        return isRepriced ? totals.snapshot(of: edited) : edited
+        editor.edited(spend, amount: amount.value, from: initialSpend) { totals.snapshot(of: $0) }
     }
     
     let actions = SpendActions()
@@ -142,6 +133,7 @@ final class SpendFormViewModel {
     private let factory = SpendItemFactory()
     private let finder = SimilarPaymentFinder()
     private let totals = MonthTotals()
+    private let editor = SpendEditor()
     private let choices = GoalSplitChoices()
     
     init(spend: Spend) {

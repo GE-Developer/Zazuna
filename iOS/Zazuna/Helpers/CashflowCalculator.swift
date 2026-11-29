@@ -55,7 +55,7 @@ struct CashflowCalculator {
     }
     
     func start(payments: [Payment], records: [Spend]) -> Date? {
-        let first = (payments.map(\.createdAt) + records.map(\.day)).min()
+        let first = (payments.map(\.firstBillDate) + records.map(\.day)).min()
         return first.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }
     }
     

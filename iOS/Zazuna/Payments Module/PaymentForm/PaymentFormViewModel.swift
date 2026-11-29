@@ -222,21 +222,7 @@ final class PaymentFormViewModel {
     }
     
     private var editedPayment: Payment {
-        var edited = payment
-        edited.name = payment.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.purpose = payment.purpose.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.website = payment.website.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.amount = amount.value
-        
-        if edited.currencyCode != initialPayment.currencyCode {
-            edited.pastPrices = []
-            edited.paidAmounts = [:]
-        } else if edited.firstBillDate != initialPayment.firstBillDate || edited.cycle != initialPayment.cycle {
-            edited.paidAmounts = mover.moved(edited.paidAmounts, in: edited)
-        }
-        
-        edited.lastBillDate = payment.lastBillDate.map { max($0, payment.firstBillDate) }
-        return edited
+        editor.edited(payment, amount: amount.value, from: initialPayment)
     }
     
     private var isAvailable: Bool {
@@ -267,7 +253,7 @@ final class PaymentFormViewModel {
     private let websites = WebsiteParser()
     private let recurrence = RecurrenceCalculator()
     private let endDates = EndDatePolicy()
-    private let mover = DueDayMover()
+    private let editor = PaymentEditor()
     
     init(payment: Payment, isNew: Bool) {
         self.payment = payment
@@ -333,15 +319,7 @@ final class PaymentFormViewModel {
     }
     
     func save(keepingOldPrice: Bool) -> Bool {
-        var editedPayment = editedPayment
-        
-        if keepingOldPrice {
-            editedPayment.rememberPrice(initialPayment.amount, until: .now)
-        } else {
-            editedPayment.pastPrices = []
-        }
-        
-        return finish(editedPayment)
+        finish(editor.priced(editedPayment, keepingOldPrice: keepingOldPrice, from: initialPayment, today: .now))
     }
     
     func confirmCurrency() -> Bool {

@@ -184,6 +184,20 @@ struct AssetLedgerCalculator {
         )
     }
     
+    func edited(_ draft: AssetEntry, amount: Decimal?, from initial: AssetEntry, assetCode: String, exchange: Exchange) -> AssetEntry {
+        var edited = draft
+        edited.note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        edited.amount = amount ?? 0
+        edited.day = calendar.startOfDay(for: draft.day)
+        
+        let isRepriced = edited.amount != initial.amount
+            || edited.currencyCode != initial.currencyCode
+            || edited.assetCode != assetCode
+            || edited.assetAmount == nil
+        
+        return isRepriced ? snapshot(of: edited, assetCode: assetCode, exchange: exchange) : edited
+    }
+    
     func repeated(_ entry: AssetEntry, now: Date) -> AssetEntry {
         var copy = entry
         copy.id = UUID()

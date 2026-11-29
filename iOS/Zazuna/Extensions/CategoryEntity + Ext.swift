@@ -18,7 +18,8 @@ extension CategoryEntity {
             customName: customName,
             preset: preset,
             kind: preset?.kind ?? CategoryKind(rawValue: kind ?? "") ?? .subscription,
-            sortOrder: Int(sortOrder)
+            sortOrder: Int(sortOrder),
+            colorSlot: preset == nil ? colorSlot?.intValue : nil
         )
     }
     
@@ -28,5 +29,6 @@ extension CategoryEntity {
         preset = category.preset?.rawValue
         kind = category.kind.rawValue
         sortOrder = Int32(category.sortOrder)
+        colorSlot = category.preset == nil ? category.colorSlot.map { NSNumber(value: $0) } : nil
     }
 }

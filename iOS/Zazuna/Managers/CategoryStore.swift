@@ -44,8 +44,10 @@ final class CategoryStore {
     
     @discardableResult
     func add(name: String, kind: CategoryKind) throws -> UUID {
-        let lastOrder = categories(of: kind).last?.sortOrder ?? -1
-        let category = PaymentCategory(customName: name, kind: kind, sortOrder: lastOrder + 1)
+        let ofKind = categories(of: kind)
+        let lastOrder = ofKind.last?.sortOrder ?? -1
+        let slot = PaymentCategory.nextSlot(for: kind, taken: ofKind.map(\.colorIndex))
+        let category = PaymentCategory(customName: name, kind: kind, sortOrder: lastOrder + 1, colorSlot: slot)
         try save(category)
         return category.id
     }

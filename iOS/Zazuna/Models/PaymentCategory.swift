@@ -34,27 +34,27 @@ struct PaymentCategory: Identifiable, Hashable {
         
         for kind in CategoryKind.allCases {
             let ofKind = categories.filter { $0.kind == kind }.sorted(by: isOrdered)
-            let reserved = Set(reservedSlots(of: kind))
-            let usable = (0..<ShareColor.paletteSize).filter { !reserved.contains($0) }
-            var used = Set(ofKind.compactMap(\.preset?.colorIndex))
-            var overflow = 0
+            var taken = ofKind.compactMap { $0.preset?.colorIndex ?? $0.colorSlot }
             
-            for category in ofKind where category.preset == nil {
-                if let slot = usable.first(where: { !used.contains($0) }) {
-                    used.insert(slot)
-                    slots[category.id] = slot
-                } else {
-                    slots[category.id] = usable[overflow % usable.count]
-                    overflow += 1
-                }
+            for category in ofKind where category.preset == nil && category.colorSlot == nil {
+                let slot = nextSlot(for: kind, taken: taken)
+                taken.append(slot)
+                slots[category.id] = slot
             }
         }
         
         return categories.map { category in
             var category = category
-            category.colorSlot = slots[category.id]
+            category.colorSlot = category.preset == nil ? category.colorSlot ?? slots[category.id] : nil
             return category
         }
+    }
+    
+    static func nextSlot(for kind: CategoryKind, taken: [Int]) -> Int {
+        let reserved = Set(reservedSlots(of: kind))
+        let usable = (0..<ShareColor.paletteSize).filter { !reserved.contains($0) }
+        let counts = Dictionary(taken.map { ($0, 1) }, uniquingKeysWith: +)
+        return usable.min { (counts[$0] ?? 0, $0) < (counts[$1] ?? 0, $1) } ?? 0
     }
     
     private static func reservedSlots(of kind: CategoryKind) -> [Int] {
