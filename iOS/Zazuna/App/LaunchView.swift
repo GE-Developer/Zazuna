@@ -16,7 +16,6 @@ struct LaunchView: View {
             .fixedTextSize()
             .language(LanguageManager.shared)
             .theme(ThemeManager.shared.theme)
-            .statusBarHidden(vm.isStatusBarHidden)
     }
 }
 

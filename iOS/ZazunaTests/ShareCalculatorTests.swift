@@ -162,16 +162,40 @@ private struct ChipBench {
         payments.payments + payments.lockedPayments
     }
     
-    init(demo: Bool = false) {
+    init() {
         stack = CoreDataStack(storeURL: URL(filePath: "/dev/null"), upgrades: DataUpgrade.allCases)
-        
-        if demo {
-            SampleData.fill(in: stack, today: Self.today)
-        }
-        
         categories = CategoryStore(stack: stack)
         payments = PaymentStore(stack: stack)
         assets = AssetStore(stack: stack)
+    }
+    
+    func addSubscriptionsInFiveCategories() throws {
+        try add("Netflix", 15, category: .entertainment)
+        try add("Spotify", 12, category: .entertainment)
+        try add("Notion Plus", 10, category: .productivity)
+        try add("Dropbox Plus", 12, category: .cloud)
+        try add("Strava", 12, category: .fitness)
+        try add("The New York Times", 25, category: .lifestyle)
+    }
+    
+    func addEssentialsInFiveCategories() throws {
+        try add("Rent", 2_150, kind: .expense, category: .housing)
+        try add("Electricity", 86, kind: .expense, category: .utilities)
+        try add("Internet", 65, kind: .expense, category: .communication)
+        try add("Phone Plan", 45, kind: .expense, category: .communication)
+        try add("Health Insurance", 280, kind: .expense, category: .insurance)
+        try add("Student Loan", 310, kind: .expense, category: .loans)
+    }
+    
+    func addAssetsInSixCategories() throws {
+        let assets: [(String, Decimal, AssetCategory)] = [
+            ("Home", 420_000, .realEstate), ("Index Funds", 46_200, .securities), ("Tesla Model 3", 27_500, .vehicles),
+            ("High-Yield Savings", 18_400, .deposits), ("Bitcoin", 9_800, .crypto), ("Euro Cash", 1_200, .cash)
+        ]
+        
+        for (name, amount, category) in assets {
+            try self.assets.save(Asset(name: name, amount: amount, currencyCode: "USD", category: category))
+        }
     }
     
     func payment(_ name: String) throws -> Payment {
@@ -183,8 +207,8 @@ private struct ChipBench {
     }
     
     @discardableResult
-    func add(_ name: String, _ amount: Decimal?, first: String = "2026-01-15", last: String? = nil, category: DefaultCategory? = nil) throws -> Payment {
-        var payment = Fixture.payment(name: name, amount: amount, code: "USD", first: first, last: last)
+    func add(_ name: String, _ amount: Decimal?, kind: PaymentKind = .subscription, first: String = "2026-01-15", last: String? = nil, category: DefaultCategory? = nil) throws -> Payment {
+        var payment = Fixture.payment(name: name, kind: kind, amount: amount, code: "USD", first: first, last: last)
         payment.categoryID = try category.map { try preset($0).id }
         try payments.save(payment)
         return payment
@@ -337,8 +361,9 @@ struct HeaderChipScenarioTests {
         #expect(bench.chipIDs(mode: .timeAdjusted) == [entertainment, food].map(\.id.uuidString))
     }
     
-    @Test func demoSubscriptionsKeepAChipForANewSixthCategory() throws {
-        let bench = ChipBench(demo: true)
+    @Test func fiveSubscriptionCategoriesKeepAChipForANewSixthCategory() throws {
+        let bench = ChipBench()
+        try bench.addSubscriptionsInFiveCategories()
         let food = try bench.preset(.food)
         let cloud = try bench.preset(.cloud)
         let before = bench.header()
@@ -359,8 +384,9 @@ struct HeaderChipScenarioTests {
         #expect(after.shares.filter(\.isOther).isEmpty)
     }
     
-    @Test func demoEssentialsKeepAChipForANewSixthCategory() throws {
-        let bench = ChipBench(demo: true)
+    @Test func fiveEssentialCategoriesKeepAChipForANewSixthCategory() throws {
+        let bench = ChipBench()
+        try bench.addEssentialsInFiveCategories()
         let taxes = try bench.preset(.taxes)
         
         #expect(bench.header(.expense).shares.count == 5)
@@ -371,8 +397,9 @@ struct HeaderChipScenarioTests {
         #expect(ids.contains(taxes.id.uuidString))
     }
     
-    @Test func demoAssetsShowEveryCategoryAsAChip() {
-        let bench = ChipBench(demo: true)
+    @Test func assetsInSixCategoriesShowEveryCategoryAsAChip() throws {
+        let bench = ChipBench()
+        try bench.addAssetsInSixCategories()
         let ids = bench.assetChips().map(\.id)
         
         #expect(ids.count == 6)
@@ -454,7 +481,8 @@ struct HeaderChipColourTests {
     }
     
     @Test func presetColoursStayWhenNothingClashes() throws {
-        let bench = ChipBench(demo: true)
+        let bench = ChipBench()
+        try bench.addSubscriptionsInFiveCategories()
         let shares = bench.header().shares
         
         for share in shares {

@@ -11,7 +11,6 @@ import SwiftUI
 struct ZazunaApp: App {
     init() {
         ReminderManager.shared.configure()
-        SampleData.fillIfEmpty()
     }
     
     var body: some Scene {
