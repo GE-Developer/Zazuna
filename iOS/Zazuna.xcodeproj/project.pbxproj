@@ -653,6 +653,7 @@
 		C2AD59FCD56EDD21D7C7FABA /* AddCircleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21A35B65794672A1944DCCCF /* AddCircleButton.swift */; };
 		C2B2F47F5C48EAE5499697E7 /* GoalMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E485050DA10328FC55E41B /* GoalMove.swift */; };
 		C31E77440131A7D124E851ED /* PaidPeriod.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41BFA9CA03BAE3863F1B84A /* PaidPeriod.swift */; };
+		C40F6A34A2977F45ECA9FB19 /* AboutProjectViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F514774877DDC72AD00EBC61 /* AboutProjectViewModel.swift */; };
 		C4450A31F58FB0624A3A2F2B /* GoalDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D3702EF9060BA9DCE76E744 /* GoalDetailViewModel.swift */; };
 		C47C35750E9062527BDF9CA6 /* LanguageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3335755D417F8048C9E6EE37 /* LanguageManager.swift */; };
 		C4DB3CEE8B88B9DABF608D7E /* ExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBF5A61E5C2F447FF09322C0 /* ExportView.swift */; };
@@ -844,6 +845,7 @@
 		FA12B0BA19B86FA907790EDF /* GoalCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3753EB12FFC1E8A6E5F188CE /* GoalCalculator.swift */; };
 		FA1880B6A7CA63C0D2006650 /* LanguageModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FE4475CE0D990DAE6783C9D /* LanguageModifier.swift */; };
 		FA19221BD6CBE4396EE95E0F /* CalendarHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCE69F384B590AE0E91C5880 /* CalendarHeader.swift */; };
+		FA22A31A476EA426BDFF085D /* AboutProjectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0586D9FC0BAC979A351A3354 /* AboutProjectView.swift */; };
 		FAD5B9EA28304227CF8D072D /* CostPeriod.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7701D08990AD6CA20F8D0CD8 /* CostPeriod.swift */; };
 		FADE517584CC549476175365 /* SpendsWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53B6B9C8493694F53382656 /* SpendsWidgetView.swift */; };
 		FB04C634F3A3272AF809A0F1 /* LanguageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2AE1F3D20F392BB50E341E /* LanguageTests.swift */; };
@@ -902,6 +904,7 @@
 		0315358F6787789F2CB35B35 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		03B6487FE1C8C3DAC7DA64C1 /* ProgressLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressLine.swift; sourceTree = "<group>"; };
 		043570FAB501AFB5EC00001F /* PremiumRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumRules.swift; sourceTree = "<group>"; };
+		0586D9FC0BAC979A351A3354 /* AboutProjectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutProjectView.swift; sourceTree = "<group>"; };
 		0641A2B0A6F2BBCAC99D0524 /* DetailModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailModifier.swift; sourceTree = "<group>"; };
 		069ED9883786984E7216D739 /* ChangeRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangeRunner.swift; sourceTree = "<group>"; };
 		06A13984B8ED8B107BCE4F9A /* BrandLogo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandLogo.swift; sourceTree = "<group>"; };
@@ -1437,6 +1440,7 @@
 		F426B15DBE212F2F97BCBD42 /* WidgetEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetEntry.swift; sourceTree = "<group>"; };
 		F426B29090B60FC98312C934 /* RowHeight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowHeight.swift; sourceTree = "<group>"; };
 		F4470F2D1F9CB04C01A447F9 /* PolyFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolyFace.swift; sourceTree = "<group>"; };
+		F514774877DDC72AD00EBC61 /* AboutProjectViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutProjectViewModel.swift; sourceTree = "<group>"; };
 		F525C9EB59E5101AC6C82763 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		F52C49F7CAAC25539AFBE851 /* ZazunaWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ZazunaWidget.entitlements; sourceTree = "<group>"; };
 		F6304C9C60BF09320A6E82D3 /* FlowMarkerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowMarkerView.swift; sourceTree = "<group>"; };
@@ -1476,14 +1480,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		847AB6DD47F1B046DC4A4A50 /* Frameworks */ = {
+		4A9E231DD3619F79191DFBDE /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4A9E231DD3619F79191DFBDE /* Frameworks */ = {
+		847AB6DD47F1B046DC4A4A50 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1831,6 +1835,15 @@
 				D354A93EFAE0E2CEF0DDA0E1 /* ZazunaContainer.xcdatamodeld */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		44528676C168EE98540D4E48 /* AboutProject */ = {
+			isa = PBXGroup;
+			children = (
+				0586D9FC0BAC979A351A3354 /* AboutProjectView.swift */,
+				F514774877DDC72AD00EBC61 /* AboutProjectViewModel.swift */,
+			);
+			path = AboutProject;
 			sourceTree = "<group>";
 		};
 		4C0392DF76BB2E9721A8B8F8 /* IncomePlanForm */ = {
@@ -2200,6 +2213,7 @@
 		988BD99004030E58BA20F80A /* Settings Module */ = {
 			isa = PBXGroup;
 			children = (
+				44528676C168EE98540D4E48 /* AboutProject */,
 				1194F19EFA69A292C34F862F /* Appearance */,
 				2C8BD2C6D65BE4959965B38C /* DataSources */,
 				08EBCF82EAC757A881170EF6 /* Developer */,
@@ -2673,25 +2687,6 @@
 			productReference = 1F6F659F30B606F000512E18 /* Zazuna.app */;
 			productType = "com.apple.product-type.application";
 		};
-		674BFA94F852AF614FEBDB76 /* ZazunaWidget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = DFA7B0AA1D02B2E3A34F601C /* Build configuration list for PBXNativeTarget "ZazunaWidget" */;
-			buildPhases = (
-				672A5F09B5CE4455E9421EE2 /* Sources */,
-				847AB6DD47F1B046DC4A4A50 /* Frameworks */,
-				8AD9FBC1C076DDBE693C4579 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = ZazunaWidget;
-			packageProductDependencies = (
-			);
-			productName = ZazunaWidget;
-			productReference = 237FD3B712EECBF20EF7C918 /* ZazunaWidget.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 		3D43AFCF71BAC5808E8553C9 /* ZazunaTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 51C3E21E6B36961E74112468 /* Build configuration list for PBXNativeTarget "ZazunaTests" */;
@@ -2710,6 +2705,25 @@
 			productName = ZazunaTests;
 			productReference = 6F9A1917669D5240DD64C7D3 /* ZazunaTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		674BFA94F852AF614FEBDB76 /* ZazunaWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DFA7B0AA1D02B2E3A34F601C /* Build configuration list for PBXNativeTarget "ZazunaWidget" */;
+			buildPhases = (
+				672A5F09B5CE4455E9421EE2 /* Sources */,
+				847AB6DD47F1B046DC4A4A50 /* Frameworks */,
+				8AD9FBC1C076DDBE693C4579 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ZazunaWidget;
+			packageProductDependencies = (
+			);
+			productName = ZazunaWidget;
+			productReference = 237FD3B712EECBF20EF7C918 /* ZazunaWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -2739,6 +2753,67 @@
 				en,
 				Base,
 				ru,
+				ar,
+				az,
+				be,
+				bg,
+				bn,
+				ca,
+				cs,
+				da,
+				de,
+				el,
+				"en-AU",
+				"en-CA",
+				"en-GB",
+				es,
+				"es-419",
+				et,
+				fa,
+				fi,
+				fil,
+				fr,
+				"fr-CA",
+				gu,
+				he,
+				hi,
+				hr,
+				hu,
+				hy,
+				id,
+				it,
+				ja,
+				ka,
+				kk,
+				kn,
+				ko,
+				lt,
+				lv,
+				ml,
+				mr,
+				ms,
+				nb,
+				nl,
+				or,
+				pa,
+				pl,
+				"pt-BR",
+				"pt-PT",
+				ro,
+				sk,
+				sl,
+				sr,
+				sv,
+				ta,
+				te,
+				th,
+				tr,
+				uk,
+				ur,
+				uz,
+				vi,
+				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = 1F6F659630B606EF00512E18;
 			minimizedProjectReferenceProxies = 1;
@@ -2769,6 +2844,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4351A6023EBB03B42DEBA379 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E8B235BFB82FDC6113964663 /* Property List.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8AD9FBC1C076DDBE693C4579 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2780,17 +2863,281 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4351A6023EBB03B42DEBA379 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				E8B235BFB82FDC6113964663 /* Property List.plist in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0FB41E2F372FC36C1A285DB4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				01FEC0CC3A5DCDBCC89E57DA /* AccentColor.swift in Sources */,
+				3D176FE66038132D3F6CF383 /* AppGroup.swift in Sources */,
+				5E40D7D834D117FDC78C26CA /* AppLink.swift in Sources */,
+				CBDA15AAD1B41B322ABEFABC /* AppStorageKey.swift in Sources */,
+				EDDC5EF94B75403BD7A53E76 /* AppTheme.swift in Sources */,
+				F8EB612CDDFD8FD1E3AA1F89 /* AssetCategory.swift in Sources */,
+				1A77868F20B834F10DF0BC74 /* AssetEntryCategory.swift in Sources */,
+				6263D6F23AFBCCCA5FE6E87E /* AssetEntryKind.swift in Sources */,
+				6A01CE0AEA75607E7DED52A7 /* AssetIcon.swift in Sources */,
+				112963D06B9874E4079A0B84 /* BillingCycle.swift in Sources */,
+				9952437AFF4144F99178D155 /* CashflowRange.swift in Sources */,
+				F699AFEABB5E932D9BA8DB3B /* CashflowSide.swift in Sources */,
+				3C74C1FC693D83A1D522E96E /* CategoryKind.swift in Sources */,
+				0C5077EE7265C0AE957423FE /* ChangeFeedback.swift in Sources */,
+				DC69B94CA59913D7BCB14580 /* CostMode.swift in Sources */,
+				FAD5B9EA28304227CF8D072D /* CostPeriod.swift in Sources */,
+				EDC4D374F0276F9CFE6B7512 /* DataSource.swift in Sources */,
+				78A5D0DF2B71349818096A32 /* DeepLink.swift in Sources */,
+				9BBDFE15F40281C311824960 /* DefaultCategory.swift in Sources */,
+				1211B97E2B459B8377FCB056 /* DuePeriod.swift in Sources */,
+				2E1C5CFE77D5E3B19C6DC72F /* ExpensePreset.swift in Sources */,
+				CEE7218BE6FD55A9992AFD7D /* ExportSection.swift in Sources */,
+				515188D704E576A3BE0E8E1D /* FlowMarker.swift in Sources */,
+				3AD3AFCA1907A0F43373DB52 /* GlowTone.swift in Sources */,
+				E269C02F67B06B7C681663C6 /* GoalIcon.swift in Sources */,
+				A213910B054D970B0A8396D8 /* GoalMoveKind.swift in Sources */,
+				71CCE5D5A71D7D98B8E8E5A0 /* GoalStatus.swift in Sources */,
+				8880E2C64BB5037914E4BEE7 /* IncomeSegment.swift in Sources */,
+				20E6E1690665078D51A4C52E /* IncomeStatus.swift in Sources */,
+				5016FAB355BF08FA867546AE /* InputField.swift in Sources */,
+				9B6FD5AD5D37A76FD52742D9 /* JournalKind.swift in Sources */,
+				DB9F55167E7C92A375D5EC2A /* Language.swift in Sources */,
+				B956D5A3EC1B77F3C151F47E /* LedgerPeriod.swift in Sources */,
+				FEE847CB65E657111BD3CC19 /* LedgerTrend.swift in Sources */,
+				E6FDC26EAA83A20C6341E7A8 /* LockedKind.swift in Sources */,
+				C675A63F02DB7B51E6951FD7 /* Metrics.swift in Sources */,
+				FDF03B3892C7FB7541403355 /* ModelVersion.swift in Sources */,
+				458722BF561766FB6559D764 /* PaymentIcon.swift in Sources */,
+				AAAF68EA5F6EDA54465AEC94 /* PaymentKind.swift in Sources */,
+				C299929A26D01DB8103F641F /* PaymentSort.swift in Sources */,
+				83E26F0C2555230E1319AC6C /* PaymentsSegment.swift in Sources */,
+				59DEF0B46E4FC1CDAF3E5B37 /* PaywallReason.swift in Sources */,
+				B742D2F6E36B126A4E381429 /* PolyField.swift in Sources */,
+				EE96EE7EE70FB99195BBF724 /* PremiumBenefit.swift in Sources */,
+				D6E0B5A41A7E90102AAF319A /* PremiumOrbitItem.swift in Sources */,
+				4D335CCBCC8985F5F7FF3A70 /* PremiumProduct.swift in Sources */,
+				4D5398D5C125C4C09F7C5006 /* PurchaseOutcome.swift in Sources */,
+				A60EAD665C3A8D61A954150D /* ReceiveOutcome.swift in Sources */,
+				59DAF1BEEFC425E46F99400F /* RelativeDay.swift in Sources */,
+				076584714668BDC976095137 /* ReminderOffset.swift in Sources */,
+				262452140D397B707DFDDF09 /* RootTab.swift in Sources */,
+				2F96DF235D559362A8E52375 /* RowHeight.swift in Sources */,
+				12038E0453F26628DFE65FA1 /* ShareColor.swift in Sources */,
+				72BC8A22D3D057825E9CBC56 /* StoreFailure.swift in Sources */,
+				794F168646DE45A02C654870 /* TrendsPreset.swift in Sources */,
+				2C8CA6CFDAA314A172875942 /* Array + Ext.swift in Sources */,
+				92CC7823436B37102D67A0A8 /* AssetEntity + Ext.swift in Sources */,
+				F18FA9F9499752C880185049 /* AssetEntryEntity + Ext.swift in Sources */,
+				BC816C2D4F5D5B332B4B7785 /* Calendar + Ext.swift in Sources */,
+				8FD3816C11CA4F92CB6CB5E8 /* CategoryEntity + Ext.swift in Sources */,
+				E98DE05B801A069CDADE85D7 /* Decimal + Ext.swift in Sources */,
+				28FC77F5A0FBF2FFEF5486AD /* GoalEntity + Ext.swift in Sources */,
+				ABBF48DD6B846D86D439F333 /* GoalMoveEntity + Ext.swift in Sources */,
+				42FBDC4D9B78D83D462357A8 /* IncomePlanEntity + Ext.swift in Sources */,
+				0F4C087673EB605F14ACB753 /* PaymentEntity + Ext.swift in Sources */,
+				CAE0DB946E020F65B460A98C /* SpendEntity + Ext.swift in Sources */,
+				FFDA63A77D189AD114F6117F /* String + Ext.swift in Sources */,
+				FE1115E9ACFE1A54CBA2C4E0 /* AmountInput.swift in Sources */,
+				ED60055D5627A792D211FDAC /* AmountParser.swift in Sources */,
+				E3196C110A46F716DD6663D6 /* AssetCalculator.swift in Sources */,
+				965A73F9D52E135F917D7A8E /* AssetItemFactory.swift in Sources */,
+				C8170A7C3A1D43DB0C6B4B3E /* AssetLedgerCalculator.swift in Sources */,
+				961B45624DCB1D566CF62301 /* CashflowCalculator.swift in Sources */,
+				EBEC3F9D9BB72B8AD76879F2 /* CashflowChartFactory.swift in Sources */,
+				890F686D75F80152896F92C9 /* CashflowFormatter.swift in Sources */,
+				42EC3DB80FED17EFB89A045B /* ComparableMonths.swift in Sources */,
+				EA5B7E81390FBC106BE042B6 /* ConversionCalculator.swift in Sources */,
+				FB365164D3991072BEFD821C /* CSVBuilder.swift in Sources */,
+				A9687ECB62C894F457520DB8 /* CurrencyDigits.swift in Sources */,
+				BE4E97C87D08D676CF205B99 /* CurrencyFactory.swift in Sources */,
+				86DB7F24EF3C1D5CCB36BD9F /* DayFormatter.swift in Sources */,
+				BBFB18247D036361898DEC81 /* DetailTitles.swift in Sources */,
+				6C8ABD1D3B59F33B7559ABBC /* DueDayMover.swift in Sources */,
+				A189EE894E74223CACEA8CC2 /* EndDatePolicy.swift in Sources */,
+				9697A6445ECFACA7A6A16A85 /* ExportChooser.swift in Sources */,
+				4BEDD175D273F4B5A0B7EDA3 /* Formatters.swift in Sources */,
+				E38FFD129D8417185079386D /* FormTitles.swift in Sources */,
+				FA12B0BA19B86FA907790EDF /* GoalCalculator.swift in Sources */,
+				D936B6C07096FE09B4B9008D /* GoalExporter.swift in Sources */,
+				68EF3CC7248E8A8916C62C98 /* GoalSplitDraft.swift in Sources */,
+				B6391008A35892016EF39A4A /* IncomeDateFormatter.swift in Sources */,
+				A3B663A7A10C553652EE73FE /* IncomeScheduleCalculator.swift in Sources */,
+				6943DD91C16340206358F1D6 /* KeyedCache.swift in Sources */,
+				CADC3DE3806AB35B57A4F177 /* L10n.swift in Sources */,
+				BDA0BE7279970BA262047019 /* LedgerItemFactory.swift in Sources */,
+				FC1990B58380497E5DCBB5C0 /* MoneyFormatter.swift in Sources */,
+				ABE8D8156600CF88DAD1253D /* MonthBalanceCalculator.swift in Sources */,
+				53F4DDF30B73B5BEE0FC2C05 /* MonthSlices.swift in Sources */,
+				818858ADBB74D03708FAF79C /* MonthTotals.swift in Sources */,
+				86C6EB79D70C5BE179227019 /* PaidAmountCoder.swift in Sources */,
+				AE276961754F920E2A068BE8 /* PastPriceCoder.swift in Sources */,
+				54B90E4E3D82C7C3D8114898 /* PauseCoder.swift in Sources */,
+				420D62AAEF98468D08FAE4B1 /* PaymentEditor.swift in Sources */,
+				BEF50D0BA3C2E6BCFA34DF84 /* PaymentExporter.swift in Sources */,
+				803E62FE2BA8509D1ED52D19 /* PaymentHistoryCalculator.swift in Sources */,
+				A68789EF71B756A186F3120E /* PaymentItemFactory.swift in Sources */,
+				95E2634D2F1A33075C090B24 /* PaymentSorter.swift in Sources */,
+				C77C727030EEC8111707E6D6 /* PercentFormatter.swift in Sources */,
+				3B5320AAF917C685C5D9DE35 /* Plist.swift in Sources */,
+				E5211F740B6A1CD72D8D759C /* PremiumRules.swift in Sources */,
+				315D496A9B4A64C2103CF60F /* RecurrenceCalculator.swift in Sources */,
+				E307EC097C7F034FFD0542DA /* ReminderPlanner.swift in Sources */,
+				F304B2E0F011793358ABE881 /* ShareCalculator.swift in Sources */,
+				3FC1549919094747C0374331 /* ShareGroupFactory.swift in Sources */,
+				2A22E2DF0F84BC87BE66FAC3 /* SimilarPaymentFinder.swift in Sources */,
+				4BF4A927BD9B8E4954AB6440 /* SpendCalculator.swift in Sources */,
+				EADB8AF2E1ED81E3536764FE /* SpendDateFormatter.swift in Sources */,
+				82F2C511598E7A001AC082AF /* SpendEditor.swift in Sources */,
+				1CFEE8DCC57449B29C8E4989 /* SpendExporter.swift in Sources */,
+				68E45F2063229444D1757357 /* SpendItemFactory.swift in Sources */,
+				532EFBB546659F9784661D24 /* TotalsCalculator.swift in Sources */,
+				934200822894E47F9B340DE7 /* TrendsItemFactory.swift in Sources */,
+				C1485977CC08D0CC38684C25 /* WebsiteParser.swift in Sources */,
+				5D32C5A1C5AA835363BB0A6D /* WidgetSnapshotBuilder.swift in Sources */,
+				D51CC17C13A65D63FD00E9F1 /* WidgetStore.swift in Sources */,
+				5865E16020718C5265266B21 /* AccentColorManager.swift in Sources */,
+				C7BACE01F4477F046FE39A29 /* AppRouter.swift in Sources */,
+				C5133EE95D5A015337E2E61B /* AssetEntryStore.swift in Sources */,
+				006B5D8087F1634773B02A01 /* AssetStore.swift in Sources */,
+				9352E9B2B089151911369761 /* CategoryRecords.swift in Sources */,
+				E25CA1DCB0B6CAD003E916FA /* CategoryStore.swift in Sources */,
+				BA798D6ABBFB340B493BE261 /* CoreDataStack.swift in Sources */,
+				E9E658D70CBE2AF1BC5A6ADF /* CostSettings.swift in Sources */,
+				8A7DBE86DB8EF000CD570DC4 /* CurrencyManager.swift in Sources */,
+				6474D32D7CD23542E00992F0 /* DataUpgrade.swift in Sources */,
+				7EDB66574031248EAE29AA48 /* ExchangeRateService.swift in Sources */,
+				B2D3FD834EBB118DE0A1943A /* GoalMoveStore.swift in Sources */,
+				E5B37FC7E6257163908A6949 /* GoalService.swift in Sources */,
+				B7BC343CE4ADD4E17E504943 /* GoalStore.swift in Sources */,
+				88A7C5F5E855536FB3B43631 /* IconSearchService.swift in Sources */,
+				CB7D38A396FFF74AB657D65F /* IncomePlanService.swift in Sources */,
+				439C960D7458E70FAC9181E6 /* IncomePlanStore.swift in Sources */,
+				BF88D048480177C9AD83FDE9 /* LanguageManager.swift in Sources */,
+				00486BB7F8C6AFFEFA0CBFB1 /* MigrationPlan.swift in Sources */,
+				0955CE3DC1CC7B44D3B4CDE2 /* MotionManager.swift in Sources */,
+				6E69CE644224E0CA38215DAB /* PaymentStore.swift in Sources */,
+				973538E5E4DCEF105BD4CE9E /* PurchaseManager.swift in Sources */,
+				15F89C3F38A40D155865539A /* ReminderManager.swift in Sources */,
+				9DCD18AB7A6989FDC5319D72 /* RemoteImageStore.swift in Sources */,
+				4E85E8203CB44DDE13FE72E8 /* ServiceCatalog.swift in Sources */,
+				3BB780741B2A1284AB93C6A5 /* SortSettings.swift in Sources */,
+				9E78A8F1290764D1A59320D9 /* SpendStore.swift in Sources */,
+				A8FA80BA701A55F5811E47DE /* StoreBackup.swift in Sources */,
+				91CAB207930E5031D2036478 /* ThemeManager.swift in Sources */,
+				3F3555861287716DE71D0763 /* TimeZoneObserver.swift in Sources */,
+				011381FF9988FBF0AB0B585D /* WidgetUpdater.swift in Sources */,
+				53A18063C3AC3D640D3CB75A /* Asset.swift in Sources */,
+				62A83E94AC5C362D930FF6DE /* AssetEntry.swift in Sources */,
+				23FF9B83B9DAEA3A10DD2B5C /* AssetItem.swift in Sources */,
+				BCC0BFBC503EE433712CB784 /* AxisTick.swift in Sources */,
+				F47E31535F44F6B9F5FF6C5A /* CashflowBar.swift in Sources */,
+				7AFE191BB830958061D56396 /* CashflowChartData.swift in Sources */,
+				F481321F67C56D1F0091382C /* CatalogSection.swift in Sources */,
+				A307575800997B106783EE5E /* ComparisonRow.swift in Sources */,
+				0BBC9D264B12E4405D2885C9 /* Convertible.swift in Sources */,
+				0B10DBCB59C10F728B851225 /* CostShare.swift in Sources */,
+				126DB6F93A0DC56011C5B920 /* CostSummary.swift in Sources */,
+				A31CC6C987C24541071B96D5 /* CSVFile.swift in Sources */,
+				DA4C2889A3E976CD095EC07B /* Currency.swift in Sources */,
+				4872ADC228956A3D56B08880 /* ExchangeRates.swift in Sources */,
+				F17CC0C2BD01655FAB89D300 /* ExpectedIncome.swift in Sources */,
+				360C6A8C7E17332E3FEA96BC /* FlowFocus.swift in Sources */,
+				5AF1CF2CB2DF29EBBFD6D79E /* FlowKey.swift in Sources */,
+				6AD81E3BEBF536BF6E0A7C7F /* FlowMonth.swift in Sources */,
+				E96AC20CAA564D83C4015FDD /* FlowRowItem.swift in Sources */,
+				C788EC3BEC0D3D2C85B49CCF /* FlowTile.swift in Sources */,
+				6B5F177B87346F62E2CA6FC9 /* Goal.swift in Sources */,
+				142608D3333AAE9F70DE72A1 /* GoalBalance.swift in Sources */,
+				DEDDE57DC88A651476A81F4F /* GoalItem.swift in Sources */,
+				5206985ED328A7EF9E3A11DB /* GoalMove.swift in Sources */,
+				E32AB396D16E0FA7F654BCE2 /* GoalShare.swift in Sources */,
+				A22BA22625DB3AC2E5F8B6A0 /* GoalSplitPart.swift in Sources */,
+				6D1ED7728C61F24953598B4C /* HexColor.swift in Sources */,
+				10266C2280AEFD9589D48843 /* HistoryEntry.swift in Sources */,
+				D432C626A167ADA260ABC509 /* IconSuggestion.swift in Sources */,
+				3E6D24EE2E3B485CBF5201B7 /* IncomeHistoryEntry.swift in Sources */,
+				C5BC60530CF9C0EECA447245 /* IncomePlan.swift in Sources */,
+				B81FC5CBDAA1CAABEE8C1426 /* LedgerChoice.swift in Sources */,
+				A62552166A24CBB0F87A3CF5 /* LedgerGroup.swift in Sources */,
+				42C8A35510BB4C4D640AD5A9 /* LedgerItem.swift in Sources */,
+				E33DE805B085185A41AC45E4 /* LedgerLine.swift in Sources */,
+				2DADC2C0C7C532CBC56114E9 /* LedgerSummary.swift in Sources */,
+				5ECB98F291EA6A0AD3E4278D /* MoneyStrings.swift in Sources */,
+				FE3891D96DDFDA4F9F90C6E4 /* MonthLabel.swift in Sources */,
+				E8B3F5EC2221333F1038558F /* MonthSpan.swift in Sources */,
+				8946AFA9735130D12ACBDF93 /* OrbitPoint.swift in Sources */,
+				C31E77440131A7D124E851ED /* PaidPeriod.swift in Sources */,
+				9D2B8E650C6FCD542B9F520B /* PastPrice.swift in Sources */,
+				F60EF5B15949CE6D5E052CDD /* Pausable.swift in Sources */,
+				A239BC5D3B73012DD39CAEB2 /* PausePeriod.swift in Sources */,
+				A5FE541F93E959D5DA8D7CE7 /* Payment.swift in Sources */,
+				AEB8B963A0E00D13031AE764 /* PaymentCategory.swift in Sources */,
+				13BFBB3650ED5B8890C1D68C /* PaymentDue.swift in Sources */,
+				23CD706BE9499CA228EB03D2 /* PaymentHistory.swift in Sources */,
+				832C89D7066EB178A090ABED /* PaymentItem.swift in Sources */,
+				53DEE43B09503F5CB7E7C1BD /* PaymentSection.swift in Sources */,
+				F4AE37C11504655B907BA88F /* PolyFace.swift in Sources */,
+				E7F73EBFDD1B3AD716C82F22 /* PolyMesh.swift in Sources */,
+				A3689C0CFDEB12FDB1E019F7 /* PremiumPlan.swift in Sources */,
+				036E283FE0FE7788A0EB917D /* Recurring.swift in Sources */,
+				F832240E8D8F4D232F011BD6 /* Reminder.swift in Sources */,
+				E95E6C0D03CA776135A38444 /* ServicePreset.swift in Sources */,
+				22B80BA465DFEAE12F188967 /* ShareGroup.swift in Sources */,
+				D063DBAC2C4F1DD315DDD37C /* Spend.swift in Sources */,
+				49561E599B7C0043F71E201A /* SpendDay.swift in Sources */,
+				B5B229EEB853024B317DFA28 /* SpendItem.swift in Sources */,
+				7383A39A9255DA93BA6FDF2A /* SpendMonth.swift in Sources */,
+				35456638272C0D87E0B80BC0 /* SpendSlice.swift in Sources */,
+				CC0FF42BA1BCB89010758793 /* TrendsContent.swift in Sources */,
+				F6A0AE8E347A6ECDE05FFB0C /* WidgetSnapshot.swift in Sources */,
+				FC0588084E9C7E422086CA81 /* WidgetSource.swift in Sources */,
+				A7D1E668C11F0210695A3AA4 /* ZazunaContainer.xcdatamodeld in Sources */,
+				52BDB680051025CD0B502961 /* SampleData.swift in Sources */,
+				12AE7F6911D8CEE5FA421559 /* SampleDataBuilder.swift in Sources */,
+				BFAB5990B5493D8E1B3D515D /* SampleRandom.swift in Sources */,
+				35513B12F60B98318DCD2736 /* TrendsRangeViewModel.swift in Sources */,
+				F765023BEE6217004FA18CE7 /* WidgetSchedule.swift in Sources */,
+				99643E16E634DE33829593FB /* CalendarDay.swift in Sources */,
+				20A3995018E9B8AE70685590 /* MonthProgress.swift in Sources */,
+				D4249B41F0BE125B364B2D0B /* SpendTotals.swift in Sources */,
+				6A37A62430E0F26ABDA7436C /* AppearanceTests.swift in Sources */,
+				47FFD557D98245565BD3AEB3 /* CashflowCalculatorTests.swift in Sources */,
+				5863B91EAC65F61AA4A387A9 /* CashflowChartTests.swift in Sources */,
+				6A6306C65429F70301A582B7 /* DateAndCodingTests.swift in Sources */,
+				BE81C05F4E5E528F81246703 /* EndDateTests.swift in Sources */,
+				E300E6D790F2855684376F35 /* GoalTests.swift in Sources */,
+				C082F5BE486350FD180ED372 /* IncomeScheduleTests.swift in Sources */,
+				E30CD615843ED65B8487CD8E /* IncomeStoreTests.swift in Sources */,
+				FB04C634F3A3272AF809A0F1 /* LanguageTests.swift in Sources */,
+				EEAA1C5B137CBD963DB13291 /* LedgerCalculatorTests.swift in Sources */,
+				A3ABAA105E6C1FAD4FE925A1 /* LedgerStoreTests.swift in Sources */,
+				A7E1608342462454067EA087 /* MigrationTests.swift in Sources */,
+				F1B016EFA83C0B37EDDC5FBD /* MoneyTests.swift in Sources */,
+				A1B61EB072E0699ECEE75577 /* MonthBalanceTests.swift in Sources */,
+				460D1FCBD2C2730D83221BBD /* PolishTests.swift in Sources */,
+				70DD1A94DD1D81AA39204835 /* RecurrenceCalculatorTests.swift in Sources */,
+				0E08455B6110E91BF72B72D1 /* ReviewFixesTests.swift in Sources */,
+				15A4D941CEA7FFF69A7F9374 /* RulesAndExportTests.swift in Sources */,
+				CD8D4F98451F43B99CB1E753 /* SampleDataTests.swift in Sources */,
+				C86FAB3EE4F82B4C90077797 /* ShareCalculatorTests.swift in Sources */,
+				5FAB6EEB76383C05778502BE /* SmokeTests.swift in Sources */,
+				D09BCC96A20980C348E30FCD /* StoreTests.swift in Sources */,
+				7162207036BD981222B4938A /* Fixture.swift in Sources */,
+				85B0A5087F1AE9D78C759EE2 /* Usage.swift in Sources */,
+				C5AB36B20AB332890CCBF8A1 /* TestPremiumTests.swift in Sources */,
+				4292A8F20AD36B278C7D86AD /* TotalsCalculatorTests.swift in Sources */,
+				6482CE59548491196BD7A202 /* TrendsItemFactoryTests.swift in Sources */,
+				FECE8A708752D6E7375046C2 /* UsageScenarioTests.swift in Sources */,
+				DFE51D137FBC6FDA62F52CA8 /* UserAssetTests.swift in Sources */,
+				7D7D9C8520D301177B70E450 /* UserGoalTests.swift in Sources */,
+				6FC1FA6ADA7D0D0328F2790E /* UserIncomeTests.swift in Sources */,
+				6E4321E36B8D5D6C377A06E5 /* UserJournalTests.swift in Sources */,
+				0668C360042FD6275CD5D133 /* UserPaymentTests.swift in Sources */,
+				1DB1552420F8496A51F858F2 /* UserPremiumTests.swift in Sources */,
+				5617656994E92526E0CF6091 /* UserTotalsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1F6F659B30B606F000512E18 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -3233,6 +3580,8 @@
 				EDDC238F2B032740FD03BBFF /* TintedIcon.swift in Sources */,
 				65B7EBB0C9536A13E4171DFA /* TitleValueLayout.swift in Sources */,
 				3494087FE639DFC788975D51 /* TotalSectionHeader.swift in Sources */,
+				FA22A31A476EA426BDFF085D /* AboutProjectView.swift in Sources */,
+				C40F6A34A2977F45ECA9FB19 /* AboutProjectViewModel.swift in Sources */,
 				60C50F6C43A51BB1A3883CE4 /* AppearanceView.swift in Sources */,
 				C01E1676C852120A2F4DCA27 /* AppearanceViewModel.swift in Sources */,
 				8FBD0BA7E27F866AD7FC06E8 /* DataSourcesView.swift in Sources */,
@@ -3385,278 +3734,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		0FB41E2F372FC36C1A285DB4 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				01FEC0CC3A5DCDBCC89E57DA /* AccentColor.swift in Sources */,
-				3D176FE66038132D3F6CF383 /* AppGroup.swift in Sources */,
-				5E40D7D834D117FDC78C26CA /* AppLink.swift in Sources */,
-				CBDA15AAD1B41B322ABEFABC /* AppStorageKey.swift in Sources */,
-				EDDC5EF94B75403BD7A53E76 /* AppTheme.swift in Sources */,
-				F8EB612CDDFD8FD1E3AA1F89 /* AssetCategory.swift in Sources */,
-				1A77868F20B834F10DF0BC74 /* AssetEntryCategory.swift in Sources */,
-				6263D6F23AFBCCCA5FE6E87E /* AssetEntryKind.swift in Sources */,
-				6A01CE0AEA75607E7DED52A7 /* AssetIcon.swift in Sources */,
-				112963D06B9874E4079A0B84 /* BillingCycle.swift in Sources */,
-				9952437AFF4144F99178D155 /* CashflowRange.swift in Sources */,
-				F699AFEABB5E932D9BA8DB3B /* CashflowSide.swift in Sources */,
-				3C74C1FC693D83A1D522E96E /* CategoryKind.swift in Sources */,
-				0C5077EE7265C0AE957423FE /* ChangeFeedback.swift in Sources */,
-				DC69B94CA59913D7BCB14580 /* CostMode.swift in Sources */,
-				FAD5B9EA28304227CF8D072D /* CostPeriod.swift in Sources */,
-				EDC4D374F0276F9CFE6B7512 /* DataSource.swift in Sources */,
-				78A5D0DF2B71349818096A32 /* DeepLink.swift in Sources */,
-				9BBDFE15F40281C311824960 /* DefaultCategory.swift in Sources */,
-				1211B97E2B459B8377FCB056 /* DuePeriod.swift in Sources */,
-				2E1C5CFE77D5E3B19C6DC72F /* ExpensePreset.swift in Sources */,
-				CEE7218BE6FD55A9992AFD7D /* ExportSection.swift in Sources */,
-				515188D704E576A3BE0E8E1D /* FlowMarker.swift in Sources */,
-				3AD3AFCA1907A0F43373DB52 /* GlowTone.swift in Sources */,
-				E269C02F67B06B7C681663C6 /* GoalIcon.swift in Sources */,
-				A213910B054D970B0A8396D8 /* GoalMoveKind.swift in Sources */,
-				71CCE5D5A71D7D98B8E8E5A0 /* GoalStatus.swift in Sources */,
-				8880E2C64BB5037914E4BEE7 /* IncomeSegment.swift in Sources */,
-				20E6E1690665078D51A4C52E /* IncomeStatus.swift in Sources */,
-				5016FAB355BF08FA867546AE /* InputField.swift in Sources */,
-				9B6FD5AD5D37A76FD52742D9 /* JournalKind.swift in Sources */,
-				DB9F55167E7C92A375D5EC2A /* Language.swift in Sources */,
-				B956D5A3EC1B77F3C151F47E /* LedgerPeriod.swift in Sources */,
-				FEE847CB65E657111BD3CC19 /* LedgerTrend.swift in Sources */,
-				E6FDC26EAA83A20C6341E7A8 /* LockedKind.swift in Sources */,
-				C675A63F02DB7B51E6951FD7 /* Metrics.swift in Sources */,
-				FDF03B3892C7FB7541403355 /* ModelVersion.swift in Sources */,
-				458722BF561766FB6559D764 /* PaymentIcon.swift in Sources */,
-				AAAF68EA5F6EDA54465AEC94 /* PaymentKind.swift in Sources */,
-				C299929A26D01DB8103F641F /* PaymentSort.swift in Sources */,
-				83E26F0C2555230E1319AC6C /* PaymentsSegment.swift in Sources */,
-				59DEF0B46E4FC1CDAF3E5B37 /* PaywallReason.swift in Sources */,
-				B742D2F6E36B126A4E381429 /* PolyField.swift in Sources */,
-				EE96EE7EE70FB99195BBF724 /* PremiumBenefit.swift in Sources */,
-				D6E0B5A41A7E90102AAF319A /* PremiumOrbitItem.swift in Sources */,
-				4D335CCBCC8985F5F7FF3A70 /* PremiumProduct.swift in Sources */,
-				4D5398D5C125C4C09F7C5006 /* PurchaseOutcome.swift in Sources */,
-				A60EAD665C3A8D61A954150D /* ReceiveOutcome.swift in Sources */,
-				59DAF1BEEFC425E46F99400F /* RelativeDay.swift in Sources */,
-				076584714668BDC976095137 /* ReminderOffset.swift in Sources */,
-				262452140D397B707DFDDF09 /* RootTab.swift in Sources */,
-				2F96DF235D559362A8E52375 /* RowHeight.swift in Sources */,
-				12038E0453F26628DFE65FA1 /* ShareColor.swift in Sources */,
-				72BC8A22D3D057825E9CBC56 /* StoreFailure.swift in Sources */,
-				794F168646DE45A02C654870 /* TrendsPreset.swift in Sources */,
-				2C8CA6CFDAA314A172875942 /* Array + Ext.swift in Sources */,
-				92CC7823436B37102D67A0A8 /* AssetEntity + Ext.swift in Sources */,
-				F18FA9F9499752C880185049 /* AssetEntryEntity + Ext.swift in Sources */,
-				BC816C2D4F5D5B332B4B7785 /* Calendar + Ext.swift in Sources */,
-				8FD3816C11CA4F92CB6CB5E8 /* CategoryEntity + Ext.swift in Sources */,
-				E98DE05B801A069CDADE85D7 /* Decimal + Ext.swift in Sources */,
-				28FC77F5A0FBF2FFEF5486AD /* GoalEntity + Ext.swift in Sources */,
-				ABBF48DD6B846D86D439F333 /* GoalMoveEntity + Ext.swift in Sources */,
-				42FBDC4D9B78D83D462357A8 /* IncomePlanEntity + Ext.swift in Sources */,
-				0F4C087673EB605F14ACB753 /* PaymentEntity + Ext.swift in Sources */,
-				CAE0DB946E020F65B460A98C /* SpendEntity + Ext.swift in Sources */,
-				FFDA63A77D189AD114F6117F /* String + Ext.swift in Sources */,
-				FE1115E9ACFE1A54CBA2C4E0 /* AmountInput.swift in Sources */,
-				ED60055D5627A792D211FDAC /* AmountParser.swift in Sources */,
-				E3196C110A46F716DD6663D6 /* AssetCalculator.swift in Sources */,
-				965A73F9D52E135F917D7A8E /* AssetItemFactory.swift in Sources */,
-				C8170A7C3A1D43DB0C6B4B3E /* AssetLedgerCalculator.swift in Sources */,
-				961B45624DCB1D566CF62301 /* CashflowCalculator.swift in Sources */,
-				EBEC3F9D9BB72B8AD76879F2 /* CashflowChartFactory.swift in Sources */,
-				890F686D75F80152896F92C9 /* CashflowFormatter.swift in Sources */,
-				42EC3DB80FED17EFB89A045B /* ComparableMonths.swift in Sources */,
-				EA5B7E81390FBC106BE042B6 /* ConversionCalculator.swift in Sources */,
-				FB365164D3991072BEFD821C /* CSVBuilder.swift in Sources */,
-				A9687ECB62C894F457520DB8 /* CurrencyDigits.swift in Sources */,
-				BE4E97C87D08D676CF205B99 /* CurrencyFactory.swift in Sources */,
-				86DB7F24EF3C1D5CCB36BD9F /* DayFormatter.swift in Sources */,
-				BBFB18247D036361898DEC81 /* DetailTitles.swift in Sources */,
-				6C8ABD1D3B59F33B7559ABBC /* DueDayMover.swift in Sources */,
-				A189EE894E74223CACEA8CC2 /* EndDatePolicy.swift in Sources */,
-				9697A6445ECFACA7A6A16A85 /* ExportChooser.swift in Sources */,
-				4BEDD175D273F4B5A0B7EDA3 /* Formatters.swift in Sources */,
-				E38FFD129D8417185079386D /* FormTitles.swift in Sources */,
-				FA12B0BA19B86FA907790EDF /* GoalCalculator.swift in Sources */,
-				D936B6C07096FE09B4B9008D /* GoalExporter.swift in Sources */,
-				68EF3CC7248E8A8916C62C98 /* GoalSplitDraft.swift in Sources */,
-				B6391008A35892016EF39A4A /* IncomeDateFormatter.swift in Sources */,
-				A3B663A7A10C553652EE73FE /* IncomeScheduleCalculator.swift in Sources */,
-				6943DD91C16340206358F1D6 /* KeyedCache.swift in Sources */,
-				CADC3DE3806AB35B57A4F177 /* L10n.swift in Sources */,
-				BDA0BE7279970BA262047019 /* LedgerItemFactory.swift in Sources */,
-				FC1990B58380497E5DCBB5C0 /* MoneyFormatter.swift in Sources */,
-				ABE8D8156600CF88DAD1253D /* MonthBalanceCalculator.swift in Sources */,
-				53F4DDF30B73B5BEE0FC2C05 /* MonthSlices.swift in Sources */,
-				818858ADBB74D03708FAF79C /* MonthTotals.swift in Sources */,
-				86C6EB79D70C5BE179227019 /* PaidAmountCoder.swift in Sources */,
-				AE276961754F920E2A068BE8 /* PastPriceCoder.swift in Sources */,
-				54B90E4E3D82C7C3D8114898 /* PauseCoder.swift in Sources */,
-				420D62AAEF98468D08FAE4B1 /* PaymentEditor.swift in Sources */,
-				BEF50D0BA3C2E6BCFA34DF84 /* PaymentExporter.swift in Sources */,
-				803E62FE2BA8509D1ED52D19 /* PaymentHistoryCalculator.swift in Sources */,
-				A68789EF71B756A186F3120E /* PaymentItemFactory.swift in Sources */,
-				95E2634D2F1A33075C090B24 /* PaymentSorter.swift in Sources */,
-				C77C727030EEC8111707E6D6 /* PercentFormatter.swift in Sources */,
-				3B5320AAF917C685C5D9DE35 /* Plist.swift in Sources */,
-				E5211F740B6A1CD72D8D759C /* PremiumRules.swift in Sources */,
-				315D496A9B4A64C2103CF60F /* RecurrenceCalculator.swift in Sources */,
-				E307EC097C7F034FFD0542DA /* ReminderPlanner.swift in Sources */,
-				F304B2E0F011793358ABE881 /* ShareCalculator.swift in Sources */,
-				3FC1549919094747C0374331 /* ShareGroupFactory.swift in Sources */,
-				2A22E2DF0F84BC87BE66FAC3 /* SimilarPaymentFinder.swift in Sources */,
-				4BF4A927BD9B8E4954AB6440 /* SpendCalculator.swift in Sources */,
-				EADB8AF2E1ED81E3536764FE /* SpendDateFormatter.swift in Sources */,
-				82F2C511598E7A001AC082AF /* SpendEditor.swift in Sources */,
-				1CFEE8DCC57449B29C8E4989 /* SpendExporter.swift in Sources */,
-				68E45F2063229444D1757357 /* SpendItemFactory.swift in Sources */,
-				532EFBB546659F9784661D24 /* TotalsCalculator.swift in Sources */,
-				934200822894E47F9B340DE7 /* TrendsItemFactory.swift in Sources */,
-				C1485977CC08D0CC38684C25 /* WebsiteParser.swift in Sources */,
-				5D32C5A1C5AA835363BB0A6D /* WidgetSnapshotBuilder.swift in Sources */,
-				D51CC17C13A65D63FD00E9F1 /* WidgetStore.swift in Sources */,
-				5865E16020718C5265266B21 /* AccentColorManager.swift in Sources */,
-				C7BACE01F4477F046FE39A29 /* AppRouter.swift in Sources */,
-				C5133EE95D5A015337E2E61B /* AssetEntryStore.swift in Sources */,
-				006B5D8087F1634773B02A01 /* AssetStore.swift in Sources */,
-				9352E9B2B089151911369761 /* CategoryRecords.swift in Sources */,
-				E25CA1DCB0B6CAD003E916FA /* CategoryStore.swift in Sources */,
-				BA798D6ABBFB340B493BE261 /* CoreDataStack.swift in Sources */,
-				E9E658D70CBE2AF1BC5A6ADF /* CostSettings.swift in Sources */,
-				8A7DBE86DB8EF000CD570DC4 /* CurrencyManager.swift in Sources */,
-				6474D32D7CD23542E00992F0 /* DataUpgrade.swift in Sources */,
-				7EDB66574031248EAE29AA48 /* ExchangeRateService.swift in Sources */,
-				B2D3FD834EBB118DE0A1943A /* GoalMoveStore.swift in Sources */,
-				E5B37FC7E6257163908A6949 /* GoalService.swift in Sources */,
-				B7BC343CE4ADD4E17E504943 /* GoalStore.swift in Sources */,
-				88A7C5F5E855536FB3B43631 /* IconSearchService.swift in Sources */,
-				CB7D38A396FFF74AB657D65F /* IncomePlanService.swift in Sources */,
-				439C960D7458E70FAC9181E6 /* IncomePlanStore.swift in Sources */,
-				BF88D048480177C9AD83FDE9 /* LanguageManager.swift in Sources */,
-				00486BB7F8C6AFFEFA0CBFB1 /* MigrationPlan.swift in Sources */,
-				0955CE3DC1CC7B44D3B4CDE2 /* MotionManager.swift in Sources */,
-				6E69CE644224E0CA38215DAB /* PaymentStore.swift in Sources */,
-				973538E5E4DCEF105BD4CE9E /* PurchaseManager.swift in Sources */,
-				15F89C3F38A40D155865539A /* ReminderManager.swift in Sources */,
-				9DCD18AB7A6989FDC5319D72 /* RemoteImageStore.swift in Sources */,
-				4E85E8203CB44DDE13FE72E8 /* ServiceCatalog.swift in Sources */,
-				3BB780741B2A1284AB93C6A5 /* SortSettings.swift in Sources */,
-				9E78A8F1290764D1A59320D9 /* SpendStore.swift in Sources */,
-				A8FA80BA701A55F5811E47DE /* StoreBackup.swift in Sources */,
-				91CAB207930E5031D2036478 /* ThemeManager.swift in Sources */,
-				3F3555861287716DE71D0763 /* TimeZoneObserver.swift in Sources */,
-				011381FF9988FBF0AB0B585D /* WidgetUpdater.swift in Sources */,
-				53A18063C3AC3D640D3CB75A /* Asset.swift in Sources */,
-				62A83E94AC5C362D930FF6DE /* AssetEntry.swift in Sources */,
-				23FF9B83B9DAEA3A10DD2B5C /* AssetItem.swift in Sources */,
-				BCC0BFBC503EE433712CB784 /* AxisTick.swift in Sources */,
-				F47E31535F44F6B9F5FF6C5A /* CashflowBar.swift in Sources */,
-				7AFE191BB830958061D56396 /* CashflowChartData.swift in Sources */,
-				F481321F67C56D1F0091382C /* CatalogSection.swift in Sources */,
-				A307575800997B106783EE5E /* ComparisonRow.swift in Sources */,
-				0BBC9D264B12E4405D2885C9 /* Convertible.swift in Sources */,
-				0B10DBCB59C10F728B851225 /* CostShare.swift in Sources */,
-				126DB6F93A0DC56011C5B920 /* CostSummary.swift in Sources */,
-				A31CC6C987C24541071B96D5 /* CSVFile.swift in Sources */,
-				DA4C2889A3E976CD095EC07B /* Currency.swift in Sources */,
-				4872ADC228956A3D56B08880 /* ExchangeRates.swift in Sources */,
-				F17CC0C2BD01655FAB89D300 /* ExpectedIncome.swift in Sources */,
-				360C6A8C7E17332E3FEA96BC /* FlowFocus.swift in Sources */,
-				5AF1CF2CB2DF29EBBFD6D79E /* FlowKey.swift in Sources */,
-				6AD81E3BEBF536BF6E0A7C7F /* FlowMonth.swift in Sources */,
-				E96AC20CAA564D83C4015FDD /* FlowRowItem.swift in Sources */,
-				C788EC3BEC0D3D2C85B49CCF /* FlowTile.swift in Sources */,
-				6B5F177B87346F62E2CA6FC9 /* Goal.swift in Sources */,
-				142608D3333AAE9F70DE72A1 /* GoalBalance.swift in Sources */,
-				DEDDE57DC88A651476A81F4F /* GoalItem.swift in Sources */,
-				5206985ED328A7EF9E3A11DB /* GoalMove.swift in Sources */,
-				E32AB396D16E0FA7F654BCE2 /* GoalShare.swift in Sources */,
-				A22BA22625DB3AC2E5F8B6A0 /* GoalSplitPart.swift in Sources */,
-				6D1ED7728C61F24953598B4C /* HexColor.swift in Sources */,
-				10266C2280AEFD9589D48843 /* HistoryEntry.swift in Sources */,
-				D432C626A167ADA260ABC509 /* IconSuggestion.swift in Sources */,
-				3E6D24EE2E3B485CBF5201B7 /* IncomeHistoryEntry.swift in Sources */,
-				C5BC60530CF9C0EECA447245 /* IncomePlan.swift in Sources */,
-				B81FC5CBDAA1CAABEE8C1426 /* LedgerChoice.swift in Sources */,
-				A62552166A24CBB0F87A3CF5 /* LedgerGroup.swift in Sources */,
-				42C8A35510BB4C4D640AD5A9 /* LedgerItem.swift in Sources */,
-				E33DE805B085185A41AC45E4 /* LedgerLine.swift in Sources */,
-				2DADC2C0C7C532CBC56114E9 /* LedgerSummary.swift in Sources */,
-				5ECB98F291EA6A0AD3E4278D /* MoneyStrings.swift in Sources */,
-				FE3891D96DDFDA4F9F90C6E4 /* MonthLabel.swift in Sources */,
-				E8B3F5EC2221333F1038558F /* MonthSpan.swift in Sources */,
-				8946AFA9735130D12ACBDF93 /* OrbitPoint.swift in Sources */,
-				C31E77440131A7D124E851ED /* PaidPeriod.swift in Sources */,
-				9D2B8E650C6FCD542B9F520B /* PastPrice.swift in Sources */,
-				F60EF5B15949CE6D5E052CDD /* Pausable.swift in Sources */,
-				A239BC5D3B73012DD39CAEB2 /* PausePeriod.swift in Sources */,
-				A5FE541F93E959D5DA8D7CE7 /* Payment.swift in Sources */,
-				AEB8B963A0E00D13031AE764 /* PaymentCategory.swift in Sources */,
-				13BFBB3650ED5B8890C1D68C /* PaymentDue.swift in Sources */,
-				23CD706BE9499CA228EB03D2 /* PaymentHistory.swift in Sources */,
-				832C89D7066EB178A090ABED /* PaymentItem.swift in Sources */,
-				53DEE43B09503F5CB7E7C1BD /* PaymentSection.swift in Sources */,
-				F4AE37C11504655B907BA88F /* PolyFace.swift in Sources */,
-				E7F73EBFDD1B3AD716C82F22 /* PolyMesh.swift in Sources */,
-				A3689C0CFDEB12FDB1E019F7 /* PremiumPlan.swift in Sources */,
-				036E283FE0FE7788A0EB917D /* Recurring.swift in Sources */,
-				F832240E8D8F4D232F011BD6 /* Reminder.swift in Sources */,
-				E95E6C0D03CA776135A38444 /* ServicePreset.swift in Sources */,
-				22B80BA465DFEAE12F188967 /* ShareGroup.swift in Sources */,
-				D063DBAC2C4F1DD315DDD37C /* Spend.swift in Sources */,
-				49561E599B7C0043F71E201A /* SpendDay.swift in Sources */,
-				B5B229EEB853024B317DFA28 /* SpendItem.swift in Sources */,
-				7383A39A9255DA93BA6FDF2A /* SpendMonth.swift in Sources */,
-				35456638272C0D87E0B80BC0 /* SpendSlice.swift in Sources */,
-				CC0FF42BA1BCB89010758793 /* TrendsContent.swift in Sources */,
-				F6A0AE8E347A6ECDE05FFB0C /* WidgetSnapshot.swift in Sources */,
-				FC0588084E9C7E422086CA81 /* WidgetSource.swift in Sources */,
-				A7D1E668C11F0210695A3AA4 /* ZazunaContainer.xcdatamodeld in Sources */,
-				52BDB680051025CD0B502961 /* SampleData.swift in Sources */,
-				12AE7F6911D8CEE5FA421559 /* SampleDataBuilder.swift in Sources */,
-				BFAB5990B5493D8E1B3D515D /* SampleRandom.swift in Sources */,
-				35513B12F60B98318DCD2736 /* TrendsRangeViewModel.swift in Sources */,
-				F765023BEE6217004FA18CE7 /* WidgetSchedule.swift in Sources */,
-				99643E16E634DE33829593FB /* CalendarDay.swift in Sources */,
-				20A3995018E9B8AE70685590 /* MonthProgress.swift in Sources */,
-				D4249B41F0BE125B364B2D0B /* SpendTotals.swift in Sources */,
-				6A37A62430E0F26ABDA7436C /* AppearanceTests.swift in Sources */,
-				47FFD557D98245565BD3AEB3 /* CashflowCalculatorTests.swift in Sources */,
-				5863B91EAC65F61AA4A387A9 /* CashflowChartTests.swift in Sources */,
-				6A6306C65429F70301A582B7 /* DateAndCodingTests.swift in Sources */,
-				BE81C05F4E5E528F81246703 /* EndDateTests.swift in Sources */,
-				E300E6D790F2855684376F35 /* GoalTests.swift in Sources */,
-				C082F5BE486350FD180ED372 /* IncomeScheduleTests.swift in Sources */,
-				E30CD615843ED65B8487CD8E /* IncomeStoreTests.swift in Sources */,
-				FB04C634F3A3272AF809A0F1 /* LanguageTests.swift in Sources */,
-				EEAA1C5B137CBD963DB13291 /* LedgerCalculatorTests.swift in Sources */,
-				A3ABAA105E6C1FAD4FE925A1 /* LedgerStoreTests.swift in Sources */,
-				A7E1608342462454067EA087 /* MigrationTests.swift in Sources */,
-				F1B016EFA83C0B37EDDC5FBD /* MoneyTests.swift in Sources */,
-				A1B61EB072E0699ECEE75577 /* MonthBalanceTests.swift in Sources */,
-				460D1FCBD2C2730D83221BBD /* PolishTests.swift in Sources */,
-				70DD1A94DD1D81AA39204835 /* RecurrenceCalculatorTests.swift in Sources */,
-				0E08455B6110E91BF72B72D1 /* ReviewFixesTests.swift in Sources */,
-				15A4D941CEA7FFF69A7F9374 /* RulesAndExportTests.swift in Sources */,
-				CD8D4F98451F43B99CB1E753 /* SampleDataTests.swift in Sources */,
-				C86FAB3EE4F82B4C90077797 /* ShareCalculatorTests.swift in Sources */,
-				5FAB6EEB76383C05778502BE /* SmokeTests.swift in Sources */,
-				D09BCC96A20980C348E30FCD /* StoreTests.swift in Sources */,
-				7162207036BD981222B4938A /* Fixture.swift in Sources */,
-				85B0A5087F1AE9D78C759EE2 /* Usage.swift in Sources */,
-				C5AB36B20AB332890CCBF8A1 /* TestPremiumTests.swift in Sources */,
-				4292A8F20AD36B278C7D86AD /* TotalsCalculatorTests.swift in Sources */,
-				6482CE59548491196BD7A202 /* TrendsItemFactoryTests.swift in Sources */,
-				FECE8A708752D6E7375046C2 /* UsageScenarioTests.swift in Sources */,
-				DFE51D137FBC6FDA62F52CA8 /* UserAssetTests.swift in Sources */,
-				7D7D9C8520D301177B70E450 /* UserGoalTests.swift in Sources */,
-				6FC1FA6ADA7D0D0328F2790E /* UserIncomeTests.swift in Sources */,
-				6E4321E36B8D5D6C377A06E5 /* UserJournalTests.swift in Sources */,
-				0668C360042FD6275CD5D133 /* UserPaymentTests.swift in Sources */,
-				1DB1552420F8496A51F858F2 /* UserPremiumTests.swift in Sources */,
-				5617656994E92526E0CF6091 /* UserTotalsTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -3792,8 +3869,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = AppIconBlack;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Zazuna/Resources/Zazuna.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -3818,6 +3895,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
@@ -3830,8 +3908,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = AppIconBlack;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Zazuna/Resources/Zazuna.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -3856,10 +3934,35 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		49B010FA15CA9598C701B744 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.ge-developer.zazuna.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
@@ -3886,42 +3989,13 @@
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
-		};
-		BEA82F807E36EF75EC7DD753 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = Background;
-				CODE_SIGN_ENTITLEMENTS = ZazunaWidget/Resources/ZazunaWidget.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6DCRFKN8GP;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = ZazunaWidget/Resources/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Zazuna;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.ge-developer.zazuna.widget";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
 		};
 		9DFE3740791C063996499A7A /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -3947,29 +4021,36 @@
 			};
 			name = Debug;
 		};
-		49B010FA15CA9598C701B744 /* Release */ = {
+		BEA82F807E36EF75EC7DD753 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Manual;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = Background;
+				CODE_SIGN_ENTITLEMENTS = ZazunaWidget/Resources/ZazunaWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 6DCRFKN8GP;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ZazunaWidget/Resources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Zazuna;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
-					"@executable_path/../Frameworks",
-					"@loader_path/../Frameworks",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.ge-developer.zazuna.tests";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.ge-developer.zazuna.widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SUPPORTED_PLATFORMS = macosx;
-				SWIFT_EMIT_LOC_STRINGS = NO;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
-			name = Release;
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -3992,20 +4073,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DFA7B0AA1D02B2E3A34F601C /* Build configuration list for PBXNativeTarget "ZazunaWidget" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				BEA82F807E36EF75EC7DD753 /* Debug */,
-				4F3A466D6FD8A83463978C2A /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		51C3E21E6B36961E74112468 /* Build configuration list for PBXNativeTarget "ZazunaTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9DFE3740791C063996499A7A /* Debug */,
 				49B010FA15CA9598C701B744 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DFA7B0AA1D02B2E3A34F601C /* Build configuration list for PBXNativeTarget "ZazunaWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BEA82F807E36EF75EC7DD753 /* Debug */,
+				4F3A466D6FD8A83463978C2A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

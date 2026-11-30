@@ -10,6 +10,7 @@ import Foundation
 enum AppLink {
     case privacy
     case terms
+    case developer
     case exchangeRates
     case iconSearch
     case serviceLogos
@@ -26,6 +27,7 @@ enum AppLink {
         switch self {
         case .privacy: Plist.get(.privacyPolicy)
         case .terms: Plist.get(.termsOfUse)
+        case .developer: Plist.get(.developerLink)
         case .exchangeRates: "https://github.com/fawazahmed0/exchange-api"
         case .iconSearch: "https://performance-partners.apple.com/search-api"
         case .serviceLogos: "https://simpleicons.org"

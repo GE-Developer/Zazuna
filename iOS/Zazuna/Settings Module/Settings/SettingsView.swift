@@ -107,6 +107,7 @@ extension SettingsView {
             link(vm.sourcesTitle, Image.system.sources) { DataSourcesView() }
             ExternalRow(title: vm.privacyTitle, image: Image.system.privacy, url: AppLink.privacy.url)
             ExternalRow(title: vm.termsTitle, image: Image.system.terms, url: AppLink.terms.url)
+            link(vm.projectTitle, Image.system.project) { AboutProjectView() }
         } header: {
             SectionTitle(title: vm.aboutTitle, isSecondary: true)
         }

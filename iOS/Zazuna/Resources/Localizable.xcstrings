@@ -27686,6 +27686,2687 @@
         }
       }
     },
+    "About.project" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عن المشروع"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layihə haqqında"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пра праект"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За проекта"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রজেক্ট সম্পর্কে"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre el projecte"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projektu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om projektet"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über das Projekt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σχετικά με το έργο"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Project"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Project"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Project"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Project"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre el proyecto"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca del proyecto"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projektist"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "درباره پروژه"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tietoa projektista"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tungkol sa Proyekto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos du projet"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos du projet"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "પ્રોજેક્ટ વિશે"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "על הפרויקט"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रोजेक्ट के बारे में"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projektu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A projektről"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Նախագծի մասին"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentang Proyek"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informazioni sul progetto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトについて"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "პროექტის შესახებ"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жоба туралы"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ಯೋಜನೆಯ ಬಗ್ಗೆ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트 소개"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apie projektą"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par projektu"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "പ്രോജക്റ്റിനെക്കുറിച്ച്"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रकल्पाबद्दल"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentang Projek"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om prosjektet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over het project"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ପ୍ରକଳ୍ପ ବିଷୟରେ"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਪ੍ਰੋਜੈਕਟ ਬਾਰੇ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projekcie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre o projeto"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre o projeto"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Despre proiect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О проекте"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projekte"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projektu"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О пројекту"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om projektet"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "திட்டம் பற்றி"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ప్రాజెక్ట్ గురించి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกี่ยวกับโปรเจกต์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proje hakkında"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Про проєкт"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پروجیکٹ کے بارے میں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loyiha haqida"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Về dự án"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關於專案"
+          }
+        }
+      }
+    },
+    "Project.developers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المطورون"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tərtibatçılar"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распрацоўшчыкі"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разработчици"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ডেভেলপার"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenvolupadors"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vývojáři"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udviklere"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwickler"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προγραμματιστές"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developers"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developers"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developers"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarrolladores"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarrolladores"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arendajad"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توسعه‌دهندگان"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kehittäjät"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mga Developer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développeurs"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développeurs"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ડેવલપર્સ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מפתחים"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डेवलपर"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programeri"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fejlesztők"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Մշակողներ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengembang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sviluppatori"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デベロッパ"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "დეველოპერები"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Әзірлеушілер"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ಡೆವಲಪರ್‌ಗಳು"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개발자"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kūrėjai"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izstrādātāji"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ഡെവലപ്പർമാർ"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डेव्हलपर"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembangun"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utviklere"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontwikkelaars"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଡେଭଲପର୍"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਡਿਵੈਲਪਰ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twórcy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenvolvedores"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programadores"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezvoltatori"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разработчики"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vývojári"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Razvijalci"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програмери"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utvecklare"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "டெவலப்பர்கள்"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "డెవలపర్లు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นักพัฒนา"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geliştiriciler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розробники"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ڈویلپرز"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dasturchilar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhà phát triển"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开发者"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開發者"
+          }
+        }
+      }
+    },
+    "Project.developer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مطور iOS"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS tərtibatçısı"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-распрацоўшчык"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS разработчик"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ডেভেলপার"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenvolupador d’iOS"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vývojář pro iOS"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-udvikler"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-Entwickler"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προγραμματιστής iOS"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Developer"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Developer"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Developer"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Developer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarrollador iOS"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarrollador iOS"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-i arendaja"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توسعه‌دهنده iOS"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-kehittäjä"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Developer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développeur iOS"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développeur iOS"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ડેવલપર"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מפתח iOS"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS डेवलपर"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS programer"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-fejlesztő"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ծրագրավորող"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengembang iOS"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sviluppatore iOS"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOSデベロッパ"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS დეველოპერი"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS әзірлеушісі"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ಡೆವಲಪರ್"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 개발자"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS kūrėjas"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS izstrādātājs"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ഡെവലപ്പർ"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS डेव्हलपर"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembangun iOS"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-utvikler"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-ontwikkelaar"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ଡେଭଲପର୍"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ਡਿਵੈਲਪਰ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programista iOS"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenvolvedor iOS"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programador iOS"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezvoltator iOS"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Разработчик"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vývojár pre iOS"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Razvijalec za iOS"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS програмер"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-utvecklare"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS டெவலப்பர்"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS డెవలపర్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นักพัฒนา iOS"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Geliştiricisi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS-розробник"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ڈویلپر"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS dasturchisi"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhà phát triển iOS"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 开发者"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 開發者"
+          }
+        }
+      }
+    },
+    "Project.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا كانت لديك اقتراحات أو أفكار أو تصحيحات، فيُرجى التواصل معنا بأي طريقة تناسبك."
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Təklif, fikir və ya düzəlişiniz varsa, sizin üçün uyğun olan istənilən üsulla bizimlə əlaqə saxlayın."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Калі ў вас ёсць прапановы, ідэі або заўвагі, звяжыцеся з намі любым зручным для вас спосабам."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ако имате предложения, идеи или корекции, свържете се с нас по удобен за вас начин."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার কোনো পরামর্শ, ধারণা বা সংশোধন থাকলে আপনার সুবিধামতো যেকোনো উপায়ে আমাদের সঙ্গে যোগাযোগ করুন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tens suggeriments, idees o correccions, contacta’ns per la via que et vagi millor."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máte-li návrhy, nápady nebo opravy, kontaktujte nás jakýmkoli způsobem, který vám vyhovuje."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har du forslag, idéer eller rettelser, så kontakt os på den måde, der passer dig bedst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du Vorschläge, Ideen oder Korrekturen hast, melde dich bei uns auf dem Weg, der dir am besten passt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αν έχετε προτάσεις, ιδέες ή διορθώσεις, επικοινωνήστε μαζί μας με όποιον τρόπο σας εξυπηρετεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you have any suggestions, ideas or corrections, contact us in any way that suits you."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you have any suggestions, ideas or corrections, contact us in any way that suits you."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you have any suggestions, ideas or corrections, contact us in any way that suits you."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you have any suggestions, ideas or corrections, contact us in any way that suits you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tienes alguna sugerencia, idea o corrección, contáctanos de la manera que te resulte más cómoda."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tienes alguna sugerencia, idea o corrección, contáctanos de la manera que te resulte más cómoda."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kui teil on ettepanekuid, ideid või parandusi, võtke meiega ühendust teile sobival viisil."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اگر پیشنهاد، ایده یا اصلاحی دارید، از هر راهی که برایتان راحت‌تر است با ما در تماس باشید."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jos sinulla on ehdotuksia, ideoita tai korjauksia, ota meihin yhteyttä sinulle sopivalla tavalla."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung may mungkahi, ideya o pagwawasto ka, makipag-ugnayan sa amin sa paraang maginhawa para sa iyo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous avez des suggestions, des idées ou des corrections, contactez-nous de la manière qui vous convient."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous avez des suggestions, des idées ou des corrections, contactez-nous de la manière qui vous convient."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "જો તમારી પાસે કોઈ સૂચનો, વિચારો કે સુધારા હોય, તો તમને અનુકૂળ કોઈપણ રીતે અમારો સંપર્ક કરો."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם יש הצעות, רעיונות או תיקונים, אפשר לפנות אלינו בכל דרך נוחה."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगर आपके पास कोई सुझाव, विचार या सुधार हैं, तो अपनी सुविधा के अनुसार किसी भी तरीके से हमसे संपर्क करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ako imate prijedloge, ideje ili ispravke, javite nam se na bilo koji način koji vam odgovara."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha javaslata, ötlete vagy javítása van, vegye fel velünk a kapcsolatot az Önnek legkényelmesebb módon."
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Եթե առաջարկներ, գաղափարներ կամ ուղղումներ ունեք, կապվեք մեզ հետ ձեզ հարմար ցանկացած եղանակով։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika Anda punya saran, ide, atau koreksi, hubungi kami dengan cara apa pun yang paling nyaman bagi Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se hai suggerimenti, idee o correzioni, contattaci nel modo che preferisci."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ご提案、アイデア、修正点などがありましたら、ご都合のよい方法でご連絡ください。"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "თუ გაქვთ რაიმე შემოთავაზება, იდეა ან შესწორება, გთხოვთ, დაგვიკავშირდეთ თქვენთვის მოსახერხებელი ნებისმიერი გზით."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ұсыныстарыңыз, идеяларыңыз немесе түзетулеріңіз болса, бізбен өзіңізге ыңғайлы кез келген жолмен хабарласыңыз."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ನಿಮ್ಮ ಬಳಿ ಯಾವುದೇ ಸಲಹೆಗಳು, ಆಲೋಚನೆಗಳು ಅಥವಾ ತಿದ್ದುಪಡಿಗಳಿದ್ದರೆ, ನಿಮಗೆ ಅನುಕೂಲವಾದ ಯಾವುದೇ ರೀತಿಯಲ್ಲಿ ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제안, 아이디어 또는 수정 사항이 있으면 편한 방법으로 연락해 주십시오."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jei turite pasiūlymų, idėjų ar pataisymų, susisiekite su mumis jums patogiu būdu."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja jums ir ieteikumi, idejas vai labojumi, sazinieties ar mums jebkurā jums ērtā veidā."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "നിങ്ങൾക്ക് എന്തെങ്കിലും നിർദ്ദേശങ്ങളോ ആശയങ്ങളോ തിരുത്തലുകളോ ഉണ്ടെങ്കിൽ, സൗകര്യപ്രദമായ ഏത് രീതിയിലും ഞങ്ങളെ ബന്ധപ്പെടൂ."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "तुमच्याकडे काही सूचना, कल्पना किंवा दुरुस्त्या असल्यास, तुमच्या सोयीच्या कोणत्याही मार्गाने आमच्याशी संपर्क साधा."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika anda mempunyai cadangan, idea atau pembetulan, hubungi kami melalui apa jua cara yang sesuai untuk anda."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvis du har forslag, ideer eller rettelser, kan du kontakte oss på den måten som passer deg best."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heb je suggesties, ideeën of correcties? Neem contact met ons op zoals het jou het beste uitkomt."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଯଦି ଆପଣଙ୍କ ପାଖରେ କୌଣସି ପରାମର୍ଶ, ଧାରଣା କିମ୍ବା ସଂଶୋଧନ ଅଛି, ତେବେ ଆପଣଙ୍କ ସୁବିଧା ଅନୁସାରେ ଯେକୌଣସି ଉପାୟରେ ଆମ ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਜੇ ਤੁਹਾਡੇ ਕੋਲ ਕੋਈ ਸੁਝਾਅ, ਵਿਚਾਰ ਜਾਂ ਸੋਧਾਂ ਹਨ, ਤਾਂ ਆਪਣੀ ਸਹੂਲਤ ਅਨੁਸਾਰ ਕਿਸੇ ਵੀ ਤਰੀਕੇ ਨਾਲ ਸਾਡੇ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeśli masz sugestie, pomysły lub poprawki, skontaktuj się z nami w dowolny wygodny dla ciebie sposób."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você tiver sugestões, ideias ou correções, entre em contato conosco da maneira que for mais conveniente para você."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se tiver sugestões, ideias ou correções, contacte-nos da forma que lhe for mais conveniente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dacă aveți sugestii, idei sau corecturi, contactați-ne prin orice mijloc vă este la îndemână."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если у вас есть предложения, идеи или исправления, свяжитесь с нами любым удобным для вас способом."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak máte návrhy, nápady alebo opravy, kontaktujte nás akýmkoľvek spôsobom, ktorý vám vyhovuje."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Če imate predloge, ideje ali popravke, stopite v stik z nami na kateri koli način, ki vam ustreza."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ако имате предлоге, идеје или исправке, јавите нам се на било који начин који вам одговара."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om du har förslag, idéer eller rättelser kan du kontakta oss på det sätt som passar dig bäst."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்களிடம் ஏதேனும் பரிந்துரைகள், யோசனைகள் அல்லது திருத்தங்கள் இருந்தால், உங்களுக்கு வசதியான எந்த வழியிலும் எங்களைத் தொடர்புகொள்ளுங்கள்."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "మీ దగ్గర ఏవైనా సూచనలు, ఆలోచనలు లేదా సవరణలు ఉంటే, మీకు అనుకూలమైన ఏ విధంగానైనా మమ్మల్ని సంప్రదించండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากคุณมีข้อเสนอแนะ ไอเดีย หรือข้อแก้ไข โปรดติดต่อเราด้วยวิธีที่สะดวกสำหรับคุณ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öneri, fikir veya düzeltmeleriniz varsa size uygun herhangi bir yolla bizimle iletişime geçin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо у вас є пропозиції, ідеї чи виправлення, зв’яжіться з нами будь-яким зручним для вас способом."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اگر آپ کے پاس کوئی تجاویز، خیالات یا اصلاحات ہیں تو اپنی سہولت کے مطابق کسی بھی طریقے سے ہم سے رابطہ کریں۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takliflaringiz, g‘oyalaringiz yoki tuzatishlaringiz bo‘lsa, o‘zingizga qulay istalgan usulda biz bilan bog‘laning."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu bạn có đề xuất, ý tưởng hoặc chỉnh sửa, hãy liên hệ với chúng tôi theo bất kỳ cách nào thuận tiện cho bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你有任何建议、想法或更正，欢迎通过任何方便的方式联系我们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你有任何建議、想法或更正，歡迎透過任何方便的方式聯絡我們。"
+          }
+        }
+      }
+    },
+    "Project.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المشروع"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layihə"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Праект"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проект"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রজেক্ট"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projecte"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έργο"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyecto"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyecto"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پروژه"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekti"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyekto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projet"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projet"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "પ્રોજેક્ટ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פרויקט"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रोजेक्ट"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Նախագիծ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyek"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progetto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクト"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "პროექტი"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жоба"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ಯೋಜನೆ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projektas"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekts"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "പ്രോജക്റ്റ്"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रकल्प"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projek"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prosjekt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ପ୍ରକଳ୍ପ"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਪ੍ਰੋਜੈਕਟ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proiect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проект"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пројекат"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "திட்டம்"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ప్రాజెక్ట్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรเจกต์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proje"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проєкт"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پروجیکٹ"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loyiha"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dự án"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案"
+          }
+        }
+      }
+    },
+    "Project.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عن مشروع Zazuna"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna layihəsi haqqında"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пра праект Zazuna"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За проекта Zazuna"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna প্রজেক্ট সম্পর্কে"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre el projecte Zazuna"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projektu Zazuna"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om Zazuna-projektet"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über das Zazuna-Projekt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σχετικά με το έργο Zazuna"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Zazuna Project"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Zazuna Project"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Zazuna Project"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Zazuna Project"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca del proyecto Zazuna"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca del proyecto Zazuna"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna projektist"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "درباره پروژه Zazuna"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna-projektista"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tungkol sa proyektong Zazuna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos du projet Zazuna"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos du projet Zazuna"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna પ્રોજેક્ટ વિશે"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "על פרויקט Zazuna"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna प्रोजेक्ट के बारे में"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projektu Zazuna"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Zazuna-projektről"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna նախագծի մասին"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentang Proyek Zazuna"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informazioni sul progetto Zazuna"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazunaプロジェクトについて"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna პროექტის შესახებ"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna жобасы туралы"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna ಯೋಜನೆಯ ಬಗ್ಗೆ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna 프로젝트 소개"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apie projektą „Zazuna“"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par projektu Zazuna"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna പ്രോജക്റ്റിനെക്കുറിച്ച്"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna प्रकल्पाबद्दल"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentang Projek Zazuna"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om Zazuna-prosjektet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over het Zazuna-project"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna ପ୍ରକଳ୍ପ ବିଷୟରେ"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna ਪ੍ਰੋਜੈਕਟ ਬਾਰੇ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projekcie Zazuna"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre o projeto Zazuna"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre o projeto Zazuna"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Despre proiectul Zazuna"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О проекте Zazuna"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projekte Zazuna"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projektu Zazuna"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О пројекту Zazuna"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om Zazuna-projektet"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna திட்டம் பற்றி"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna ప్రాజెక్ట్ గురించి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกี่ยวกับโปรเจกต์ Zazuna"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna projesi hakkında"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Про проєкт Zazuna"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna پروجیکٹ کے بارے میں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zazuna loyihasi haqida"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Về dự án Zazuna"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于 Zazuna 项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關於 Zazuna 專案"
+          }
+        }
+      }
+    },
+    "Project.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجمع **Zazuna** في مكان واحد الاشتراكات والدفعات الإلزامية والمصروفات الأخرى والدخل والأهداف والأصول.\n\n**تُحوَّل جميع المبالغ إلى عملتك**، فترى ما يُنفق كل شهر وما تبقّى عليك دفعه.\n\n**تبقى بياناتك على جهازك**: بلا حساب ولا إعلانات ولا تتبّع."
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** abunəliklərinizi, məcburi ödənişlərinizi, digər xərclərinizi, gəlirlərinizi, hədəflərinizi və aktivlərinizi bir yerdə toplayır.\n\n**Bütün məbləğlər sizin valyutanıza çevrilir**, beləliklə hər ay nə qədər pul getdiyini və hələ nə qədər ödəməli olduğunuzu görürsünüz.\n\n**Məlumatlarınız cihazınızda qalır**: hesab, reklam və izləmə yoxdur."
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** збірае ў адным месцы падпіскі, абавязковыя плацяжы, іншыя выдаткі, даходы, мэты і актывы.\n\n**Усе сумы пералічваюцца ў вашу валюту**, таму відаць, колькі сыходзіць кожны месяц і колькі яшчэ засталося заплаціць.\n\n**Даныя захоўваюцца толькі на вашай прыладзе**: без акаўнта, рэкламы і адсочвання."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** събира на едно място абонаменти, задължителни плащания, други разходи, приходи, цели и активи.\n\n**Всички суми се преизчисляват във вашата валута**, така че виждате колко излиза всеки месец и колко още остава за плащане.\n\n**Данните остават само на вашето устройство**: без акаунт, реклами и проследяване."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** সাবস্ক্রিপশন, জরুরি পেমেন্ট, অন্যান্য খরচ, আয়, লক্ষ্য ও সম্পদ এক জায়গায় রাখে।\n\n**সব অঙ্ক আপনার মুদ্রায় রূপান্তরিত হয়**, তাই প্রতি মাসে কত যায় আর কত দেওয়া এখনও বাকি, তা দেখতে পান।\n\n**আপনার ডেটা আপনার ডিভাইসেই থাকে**: কোনো অ্যাকাউন্ট, বিজ্ঞাপন বা ট্র্যাকিং নেই।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** reuneix en un sol lloc les subscripcions, despeses fixes i altres despeses, ingressos, objectius i actius.\n\n**Tots els imports es converteixen a la teva moneda**, així veus quant surt cada mes i quant et queda per pagar.\n\n**Les teves dades es queden al teu dispositiu**: sense compte, sense anuncis i sense seguiment."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** shromažďuje na jednom místě předplatná, povinné platby, další výdaje, příjmy, cíle a aktiva.\n\n**Všechny částky se přepočítávají na vaši měnu**, takže vidíte, kolik každý měsíc odchází a kolik ještě zbývá zaplatit.\n\n**Data zůstávají ve vašem zařízení**: bez účtu, reklam a sledování."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** samler dine abonnementer, faste udgifter, øvrige udgifter, indtægter, mål og aktiver ét sted.\n\n**Alle beløb omregnes til din valuta**, så du kan se, hvad der går ud hver måned, og hvad der stadig mangler at blive betalt.\n\n**Dine data bliver på din enhed**: ingen konto, ingen reklamer og ingen sporing."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** bündelt deine Abos, Fixkosten, übrigen Ausgaben, Einnahmen, Ziele und dein Vermögen an einem Ort.\n\n**Alle Beträge werden in deine Währung umgerechnet**, sodass du siehst, was jeden Monat abgeht und was noch zu zahlen ist.\n\n**Deine Daten bleiben auf deinem Gerät**: kein Konto, keine Werbung, kein Tracking."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το **Zazuna** συγκεντρώνει σε ένα σημείο συνδρομές, υποχρεωτικές πληρωμές, άλλα έξοδα, έσοδα, στόχους και περιουσία.\n\n**Όλα τα ποσά μετατρέπονται στο νόμισμά σας**, ώστε να βλέπετε πόσα φεύγουν κάθε μήνα και πόσα απομένουν να πληρωθούν.\n\n**Τα δεδομένα σας μένουν στη συσκευή σας**: χωρίς λογαριασμό, διαφημίσεις και παρακολούθηση."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** keeps your subscriptions, essential payments, expenses, income, goals and assets in one place.\n\n**Every amount is converted into your currency**, so you can see what goes out each month and what is still left to pay.\n\n**Your data stays on your device**: no account, no ads and no tracking."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** keeps your subscriptions, essential payments, expenses, income, goals and assets in one place.\n\n**Every amount is converted into your currency**, so you can see what goes out each month and what is still left to pay.\n\n**Your data stays on your device**: no account, no ads and no tracking."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** keeps your subscriptions, essential payments, expenses, income, goals and assets in one place.\n\n**Every amount is converted into your currency**, so you can see what goes out each month and what is still left to pay.\n\n**Your data stays on your device**: no account, no ads and no tracking."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** keeps your subscriptions, essential payments, expenses, income, goals and assets in one place.\n\n**Every amount is converted into your currency**, so you can see what goes out each month and what is still left to pay.\n\n**Your data stays on your device**: no account, no ads and no tracking."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** reúne en un solo lugar tus suscripciones, gastos fijos y demás gastos, ingresos, metas y patrimonio.\n\n**Todos los importes se convierten a tu moneda**, así ves cuánto sale cada mes y cuánto te queda por pagar.\n\n**Tus datos se quedan en tu dispositivo**: sin cuenta, sin anuncios y sin rastreo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** reúne en un solo lugar tus suscripciones, gastos fijos y demás gastos, ingresos, metas y activos.\n\n**Todos los montos se convierten a tu moneda**, así ves cuánto sale cada mes y cuánto te queda por pagar.\n\n**Tus datos se quedan en tu dispositivo**: sin cuenta, sin anuncios y sin rastreo."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** koondab ühte kohta tellimused, kohustuslikud maksed, muud kulud, tulud, eesmärgid ja varad.\n\n**Kõik summad arvestatakse ümber teie valuutasse**, nii et näete, kui palju iga kuu kulub ja kui palju on veel maksta.\n\n**Andmed jäävad teie seadmesse**: ilma kontota, reklaamideta ja jälgimiseta."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** اشتراک‌ها، پرداخت‌های ضروری، سایر هزینه‌ها، درآمدها، هدف‌ها و دارایی‌ها را یک‌جا جمع می‌کند.\n\n**همه مبالغ به واحد پول شما تبدیل می‌شوند**، پس می‌بینید هر ماه چقدر خرج می‌شود و چقدر دیگر باید پرداخت کنید.\n\n**داده‌های شما روی دستگاهتان می‌ماند**: بدون حساب کاربری، تبلیغات و ردیابی."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** kokoaa tilaukset, kiinteät menot, muut menot, tulot, tavoitteet ja omaisuuden yhteen paikkaan.\n\n**Kaikki summat muunnetaan valuuttaasi**, joten näet, mitä kuluu joka kuukausi ja mitä on vielä maksamatta.\n\n**Tietosi pysyvät laitteellasi**: ei tiliä, ei mainoksia eikä seurantaa."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinagsasama-sama ng **Zazuna** sa iisang lugar ang mga subscription, bayarin, iba pang gastos, kita, goal, at ari-arian mo.\n\n**Kino-convert ang lahat ng halaga sa currency mo**, kaya makikita mo kung magkano ang lumalabas bawat buwan at magkano pa ang babayaran.\n\n**Nananatili sa device mo ang data mo**: walang account, ads, o tracking."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** réunit au même endroit vos abonnements, charges fixes et autres dépenses, revenus, objectifs et patrimoine.\n\n**Tous les montants sont convertis dans votre devise**, pour voir ce qui part chaque mois et ce qu’il reste à payer.\n\n**Vos données restent sur votre appareil** : pas de compte, pas de publicité, pas de suivi."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** réunit au même endroit vos abonnements, charges fixes et autres dépenses, revenus, objectifs et patrimoine.\n\n**Tous les montants sont convertis dans votre devise**, pour voir ce qui part chaque mois et ce qu’il reste à payer.\n\n**Vos données restent sur votre appareil** : pas de compte, pas de publicité, pas de suivi."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** સબ્સ્ક્રિપ્શન, જરૂરી પેમેન્ટ, અન્ય ખર્ચ, આવક, લક્ષ્યો અને સંપત્તિને એક જ જગ્યાએ રાખે છે.\n\n**બધી રકમ તમારા ચલણમાં રૂપાંતરિત થાય છે**, જેથી તમે જોઈ શકો કે દર મહિને કેટલું જાય છે અને હજુ કેટલું ચૂકવવાનું બાકી છે.\n\n**તમારો ડેટા તમારા ડિવાઇસ પર જ રહે છે**: કોઈ એકાઉન્ટ નહીં, જાહેરાત નહીં, ટ્રેકિંગ નહીં."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** מרכזת במקום אחד מינויים, תשלומים קבועים, הוצאות נוספות, הכנסות, יעדים ונכסים.\n\n**כל הסכומים מומרים למטבע שלך**, כך שרואים כמה יוצא בכל חודש וכמה עוד נשאר לשלם.\n\n**הנתונים נשארים במכשיר**: בלי חשבון, בלי פרסומות ובלי מעקב."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** सब्सक्रिप्शन, ज़रूरी भुगतान, बाकी खर्च, आय, लक्ष्य और संपत्ति एक ही जगह रखता है।\n\n**सभी रकमें आपकी मुद्रा में बदली जाती हैं**, ताकि आप देख सकें कि हर महीने कितना जाता है और कितना चुकाना अभी बाकी है।\n\n**आपका डेटा आपके डिवाइस पर ही रहता है**: न अकाउंट, न विज्ञापन, न ट्रैकिंग।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** na jednom mjestu okuplja pretplate, obvezne troškove, ostale troškove, prihode, ciljeve i imovinu.\n\n**Svi se iznosi preračunavaju u vašu valutu**, pa vidite koliko odlazi svaki mjesec i koliko još trebate platiti.\n\n**Podaci ostaju na vašem uređaju**: bez računa, oglasa i praćenja."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A **Zazuna** egy helyen gyűjti össze az előfizetéseket, a fix kiadásokat, az egyéb kiadásokat, a bevételeket, a célokat és a vagyont.\n\n**Minden összeget átszámít az Ön pénznemére**, így látja, mennyi megy el havonta, és mennyit kell még kifizetnie.\n\n**Az adatai az eszközén maradnak**: nincs fiók, nincs hirdetés és nincs követés."
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna**-ն մեկ տեղում է հավաքում բաժանորդագրությունները, պարտադիր վճարումները, այլ ծախսերը, եկամուտները, նպատակներն ու ակտիվները։\n\n**Բոլոր գումարները վերահաշվարկվում են ձեր արժույթով**, ուստի տեսնում եք, թե ամեն ամիս որքան է ծախսվում և որքան է դեռ մնացել վճարելու։\n\n**Տվյալները մնում են ձեր սարքում**՝ առանց հաշվի, գովազդի և հետևման։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** mengumpulkan langganan, tagihan, pengeluaran lain, pemasukan, target, dan aset Anda di satu tempat.\n\n**Semua jumlah dikonversi ke mata uang Anda**, jadi Anda bisa melihat berapa yang keluar setiap bulan dan berapa yang masih harus dibayar.\n\n**Data Anda tetap di perangkat Anda**: tanpa akun, iklan, atau pelacakan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** riunisce in un unico posto abbonamenti, spese fisse, altre spese, entrate, obiettivi e patrimonio.\n\n**Tutti gli importi vengono convertiti nella tua valuta**, così vedi quanto esce ogni mese e quanto resta da pagare.\n\n**I tuoi dati restano sul tuo dispositivo**: niente account, niente pubblicità, niente tracciamento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna**は、サブスク、固定費、その他の支出、収入、目標、資産をひとつにまとめます。\n\n**すべての金額はメイン通貨に換算されます**。毎月いくら出ていくのか、あといくら払う必要があるのかがわかります。\n\n**データはデバイスの中だけに保存されます**。アカウント、広告、トラッキングはありません。"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** ერთ ადგილას აგროვებს გამოწერებს, სავალდებულო გადახდებს, სხვა ხარჯებს, შემოსავლებს, მიზნებსა და აქტივებს.\n\n**ყველა თანხა თქვენს ვალუტაში გადაიანგარიშება**, ასე რომ ხედავთ, რამდენი გადის ყოველთვიურად და რამდენი დაგრჩათ გადასახდელი.\n\n**მონაცემები მხოლოდ თქვენს მოწყობილობაზე ინახება**: ანგარიშის, რეკლამისა და თვალთვალის გარეშე."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** жазылымдарды, міндетті төлемдерді, басқа шығыстарды, кірістерді, мақсаттар мен активтерді бір жерге жинайды.\n\n**Барлық сомалар сіздің валютаңызға аударылады**, сондықтан ай сайын қанша кететінін және әлі қанша төлеу керектігін көресіз.\n\n**Деректер тек құрылғыңызда сақталады**: аккаунтсыз, жарнамасыз және бақылаусыз."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** ಸಬ್‌ಸ್ಕ್ರಿಪ್ಷನ್‌ಗಳು, ಅಗತ್ಯ ಪಾವತಿಗಳು, ಇತರ ಖರ್ಚುಗಳು, ಆದಾಯ, ಗುರಿಗಳು ಮತ್ತು ಆಸ್ತಿಗಳನ್ನು ಒಂದೇ ಕಡೆ ಇಡುತ್ತದೆ.\n\n**ಎಲ್ಲಾ ಮೊತ್ತಗಳನ್ನು ನಿಮ್ಮ ಕರೆನ್ಸಿಗೆ ಪರಿವರ್ತಿಸಲಾಗುತ್ತದೆ**, ಆದ್ದರಿಂದ ಪ್ರತಿ ತಿಂಗಳು ಎಷ್ಟು ಹೋಗುತ್ತದೆ ಮತ್ತು ಇನ್ನೂ ಎಷ್ಟು ಪಾವತಿಸಬೇಕಿದೆ ಎಂಬುದನ್ನು ನೀವು ನೋಡಬಹುದು.\n\n**ನಿಮ್ಮ ಡೇಟಾ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಉಳಿಯುತ್ತದೆ**: ಖಾತೆ, ಜಾಹೀರಾತುಗಳು ಅಥವಾ ಟ್ರ್ಯಾಕಿಂಗ್ ಇಲ್ಲ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna**는 구독, 고정 지출, 기타 지출, 수입, 목표, 자산을 한곳에 모아 줍니다.\n\n**모든 금액은 기본 통화로 환산됩니다**. 그래서 매달 얼마가 나가는지, 아직 얼마를 더 내야 하는지 알 수 있습니다.\n\n**데이터는 기기에만 저장됩니다**. 계정도, 광고도, 추적도 없습니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**„Zazuna“** vienoje vietoje surenka prenumeratas, privalomus mokėjimus, kitas išlaidas, pajamas, tikslus ir turtą.\n\n**Visos sumos perskaičiuojamos į jūsų valiutą**, todėl matote, kiek išleidžiama kas mėnesį ir kiek dar liko sumokėti.\n\n**Duomenys lieka jūsų įrenginyje**: be paskyros, reklamų ir sekimo."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** vienuviet apkopo abonementus, obligātos maksājumus, citus izdevumus, ienākumus, mērķus un aktīvus.\n\n**Visas summas tiek pārrēķinātas jūsu valūtā**, tāpēc redzat, cik aiziet katru mēnesi un cik vēl jāsamaksā.\n\n**Dati paliek jūsu ierīcē**: bez konta, reklāmām un izsekošanas."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** സബ്‌സ്‌ക്രിപ്‌ഷനുകൾ, അവശ്യ പേയ്‌മെന്റുകൾ, മറ്റ് ചെലവുകൾ, വരുമാനം, ലക്ഷ്യങ്ങൾ, ആസ്തികൾ എന്നിവ ഒരിടത്ത് സൂക്ഷിക്കുന്നു.\n\n**എല്ലാ തുകകളും നിങ്ങളുടെ കറൻസിയിലേക്ക് മാറ്റുന്നു**, അതിനാൽ ഓരോ മാസവും എത്ര പോകുന്നുവെന്നും ഇനി എത്ര അടയ്ക്കാനുണ്ടെന്നും കാണാം.\n\n**നിങ്ങളുടെ ഡാറ്റ നിങ്ങളുടെ ഉപകരണത്തിൽ മാത്രം നിൽക്കുന്നു**: അക്കൗണ്ടില്ല, പരസ്യങ്ങളില്ല, ട്രാക്കിംഗില്ല."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** सबस्क्रिप्शन, आवश्यक पेमेंट, इतर खर्च, उत्पन्न, लक्ष्ये आणि मालमत्ता एकाच ठिकाणी ठेवते.\n\n**सर्व रकमा तुमच्या चलनात रूपांतरित होतात**, त्यामुळे दर महिन्याला किती जातात आणि अजून किती भरायचे बाकी आहे ते दिसते.\n\n**तुमचा डेटा तुमच्या डिव्हाइसवरच राहतो**: खाते नाही, जाहिराती नाहीत, ट्रॅकिंग नाही."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** menghimpunkan langganan, komitmen, perbelanjaan lain, pendapatan, matlamat dan aset anda di satu tempat.\n\n**Semua jumlah ditukar kepada mata wang anda**, jadi anda boleh lihat berapa yang keluar setiap bulan dan berapa lagi yang perlu dibayar.\n\n**Data anda kekal pada peranti anda**: tiada akaun, iklan atau penjejakan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** samler abonnementer, faste utgifter, andre utgifter, inntekter, mål og eiendeler på ett sted.\n\n**Alle beløp regnes om til din valuta**, så du ser hva som går ut hver måned, og hva som gjenstår å betale.\n\n**Dataene dine blir værende på enheten din**: ingen konto, ingen reklame og ingen sporing."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** brengt je abonnementen, vaste lasten, uitgaven, inkomsten, doelen en bezittingen samen op één plek.\n\n**Alle bedragen worden omgerekend naar jouw valuta**, zodat je ziet wat er elke maand uitgaat en wat er nog betaald moet worden.\n\n**Je gegevens blijven op je apparaat**: geen account, geen advertenties en geen tracking."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍, ଜରୁରୀ ଖର୍ଚ୍ଚ, ଅନ୍ୟ ଖର୍ଚ୍ଚ, ଆୟ, ଲକ୍ଷ୍ୟ ଏବଂ ସମ୍ପତ୍ତିକୁ ଗୋଟିଏ ସ୍ଥାନରେ ରଖେ।\n\n**ସମସ୍ତ ରାଶି ଆପଣଙ୍କ ମୁଦ୍ରାରେ ବଦଳାଯାଏ**, ତେଣୁ ପ୍ରତି ମାସରେ କେତେ ଯାଉଛି ଏବଂ ଆଉ କେତେ ଦେବାକୁ ବାକି ଅଛି ତାହା ଆପଣ ଦେଖିପାରିବେ।\n\n**ଆପଣଙ୍କ ଡାଟା ଆପଣଙ୍କ ଡିଭାଇସରେ ହିଁ ରହେ**: କୌଣସି ଆକାଉଣ୍ଟ, ବିଜ୍ଞାପନ କିମ୍ବା ଟ୍ରାକିଂ ନାହିଁ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** ਸਬਸਕ੍ਰਿਪਸ਼ਨਾਂ, ਜ਼ਰੂਰੀ ਭੁਗਤਾਨ, ਹੋਰ ਖਰਚੇ, ਆਮਦਨ, ਟੀਚੇ ਅਤੇ ਸੰਪਤੀਆਂ ਇੱਕੋ ਥਾਂ ਰੱਖਦਾ ਹੈ।\n\n**ਸਾਰੀਆਂ ਰਕਮਾਂ ਤੁਹਾਡੀ ਮੁਦਰਾ ਵਿੱਚ ਬਦਲੀਆਂ ਜਾਂਦੀਆਂ ਹਨ**, ਤਾਂ ਜੋ ਤੁਸੀਂ ਦੇਖ ਸਕੋ ਕਿ ਹਰ ਮਹੀਨੇ ਕਿੰਨਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਹਾਲੇ ਕਿੰਨਾ ਭਰਨਾ ਬਾਕੀ ਹੈ।\n\n**ਤੁਹਾਡਾ ਡਾਟਾ ਤੁਹਾਡੇ ਡਿਵਾਈਸ ’ਤੇ ਹੀ ਰਹਿੰਦਾ ਹੈ**: ਨਾ ਖਾਤਾ, ਨਾ ਇਸ਼ਤਿਹਾਰ, ਨਾ ਟ੍ਰੈਕਿੰਗ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** zbiera w jednym miejscu subskrypcje, opłaty stałe, pozostałe wydatki, przychody, cele i aktywa.\n\n**Wszystkie kwoty są przeliczane na twoją walutę**, więc widzisz, ile wychodzi co miesiąc i ile zostało jeszcze do zapłaty.\n\n**Twoje dane zostają na twoim urządzeniu**: bez konta, reklam i śledzenia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O **Zazuna** reúne em um só lugar suas assinaturas, contas fixas, despesas, receitas, metas e patrimônio.\n\n**Todos os valores são convertidos para a sua moeda**, então você vê quanto sai a cada mês e quanto ainda falta pagar.\n\n**Seus dados ficam no seu dispositivo**: sem conta, sem anúncios e sem rastreamento."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A **Zazuna** reúne num só lugar as subscrições, despesas fixas, outras despesas, rendimentos, objetivos e património.\n\n**Todos os valores são convertidos para a sua moeda**, para que veja quanto sai todos os meses e quanto falta pagar.\n\n**Os seus dados ficam no seu dispositivo**: sem conta, sem publicidade e sem rastreio."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** adună într-un singur loc abonamentele, plățile obligatorii, celelalte cheltuieli, veniturile, obiectivele și activele.\n\n**Toate sumele sunt convertite în moneda dumneavoastră**, astfel încât vedeți cât se duce în fiecare lună și cât mai rămâne de plătit.\n\n**Datele rămân pe dispozitivul dumneavoastră**: fără cont, fără reclame și fără urmărire."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** собирает в одном месте подписки, обязательные платежи, расходы, доходы, цели и активы.\n\n**Все суммы пересчитываются в вашу валюту**, поэтому видно, сколько уходит каждый месяц и сколько ещё осталось заплатить.\n\n**Данные хранятся только на вашем устройстве**: без аккаунта, рекламы и отслеживания."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** zhromažďuje na jednom mieste predplatné, povinné platby, ďalšie výdavky, príjmy, ciele a aktíva.\n\n**Všetky sumy sa prepočítavajú na vašu menu**, takže vidíte, koľko každý mesiac odchádza a koľko ešte zostáva zaplatiť.\n\n**Údaje zostávajú vo vašom zariadení**: bez účtu, reklám a sledovania."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** na enem mestu zbere naročnine, obvezna plačila, druge stroške, prihodke, cilje in sredstva.\n\n**Vsi zneski se preračunajo v vašo valuto**, zato vidite, koliko gre vsak mesec in koliko je še treba plačati.\n\n**Podatki ostanejo v vaši napravi**: brez računa, oglasov in sledenja."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** окупља на једном месту претплате, обавезне трошкове, остале трошкове, приходе, циљеве и имовину.\n\n**Сви износи се прерачунавају у вашу валуту**, па видите колико одлази сваког месеца и колико још треба да платите.\n\n**Подаци остају на вашем уређају**: без налога, реклама и праћења."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** samlar dina prenumerationer, fasta utgifter, övriga utgifter, inkomster, mål och tillgångar på ett ställe.\n\n**Alla belopp räknas om till din valuta**, så att du ser vad som går ut varje månad och vad som återstår att betala.\n\n**Dina uppgifter stannar på din enhet**: inget konto, ingen reklam och ingen spårning."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** சந்தாக்கள், அத்தியாவசியக் கட்டணங்கள், பிற செலவுகள், வருமானம், இலக்குகள், சொத்துகள் அனைத்தையும் ஒரே இடத்தில் வைக்கிறது.\n\n**எல்லாத் தொகைகளும் உங்கள் நாணயத்திற்கு மாற்றப்படுகின்றன**, எனவே ஒவ்வொரு மாதமும் எவ்வளவு செல்கிறது, இன்னும் எவ்வளவு செலுத்த வேண்டியுள்ளது என்பதைப் பார்க்கலாம்.\n\n**உங்கள் தரவு உங்கள் சாதனத்திலேயே இருக்கும்**: கணக்கு, விளம்பரங்கள், கண்காணிப்பு எதுவும் இல்லை."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** సబ్‌స్క్రిప్షన్‌లు, తప్పనిసరి చెల్లింపులు, ఇతర ఖర్చులు, ఆదాయం, లక్ష్యాలు, ఆస్తులను ఒకే చోట ఉంచుతుంది.\n\n**అన్ని మొత్తాలు మీ కరెన్సీలోకి మార్చబడతాయి**, కాబట్టి ప్రతి నెలా ఎంత వెళ్తోందో, ఇంకా ఎంత చెల్లించాల్సి ఉందో మీరు చూడవచ్చు.\n\n**మీ డేటా మీ పరికరంలోనే ఉంటుంది**: ఖాతా, ప్రకటనలు, ట్రాకింగ్ ఏవీ లేవు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** รวมการสมัครรับ รายจ่ายประจำ รายจ่ายอื่น ๆ รายรับ เป้าหมาย และสินทรัพย์ไว้ในที่เดียว\n\n**ทุกยอดเงินจะถูกแปลงเป็นสกุลเงินของคุณ** คุณจึงเห็นว่าแต่ละเดือนมีเงินออกไปเท่าไรและยังต้องจ่ายอีกเท่าไร\n\n**ข้อมูลของคุณอยู่บนอุปกรณ์ของคุณเท่านั้น** ไม่ต้องมีบัญชี ไม่มีโฆษณา และไม่มีการติดตาม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** aboneliklerinizi, zorunlu ödemelerinizi, diğer harcamalarınızı, gelirlerinizi, hedeflerinizi ve varlıklarınızı tek bir yerde toplar.\n\n**Tüm tutarlar sizin para biriminize çevrilir**; böylece her ay ne kadar çıktığını ve daha ne kadar ödemeniz kaldığını görürsünüz.\n\n**Verileriniz cihazınızda kalır**: hesap yok, reklam yok, izleme yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** збирає в одному місці підписки, обов’язкові платежі, інші витрати, доходи, цілі та активи.\n\n**Усі суми перераховуються у вашу валюту**, тож видно, скільки йде щомісяця і скільки ще залишилося сплатити.\n\n**Дані зберігаються лише на вашому пристрої**: без облікового запису, реклами й стеження."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** سبسکرپشنز، لازمی ادائیگیاں، دیگر اخراجات، آمدنی، اہداف اور اثاثے ایک ہی جگہ رکھتا ہے۔\n\n**تمام رقمیں آپ کی کرنسی میں تبدیل ہو جاتی ہیں**، اس لیے آپ دیکھ سکتے ہیں کہ ہر مہینے کتنا جاتا ہے اور ابھی کتنا ادا کرنا باقی ہے۔\n\n**آپ کا ڈیٹا آپ کے آلے پر ہی رہتا ہے**: نہ اکاؤنٹ، نہ اشتہارات، نہ ٹریکنگ۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** obunalar, majburiy to‘lovlar, boshqa xarajatlar, daromadlar, maqsadlar va aktivlarni bir joyda jamlaydi.\n\n**Barcha summalar sizning valyutangizga o‘tkaziladi**, shuning uchun har oy qancha ketayotgani va yana qancha to‘lash kerakligini ko‘rasiz.\n\n**Ma’lumotlar faqat qurilmangizda saqlanadi**: hisobsiz, reklamasiz va kuzatuvsiz."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** gom gói đăng ký, khoản cố định, các khoản chi tiêu khác, thu nhập, mục tiêu và tài sản của bạn về một nơi.\n\n**Mọi số tiền đều được quy đổi sang đơn vị tiền tệ của bạn**, nhờ đó bạn thấy mỗi tháng chi ra bao nhiêu và còn phải trả bao nhiêu.\n\n**Dữ liệu của bạn chỉ nằm trên thiết bị**: không tài khoản, không quảng cáo, không theo dõi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** 把订阅、固定支出、其他支出、收入、目标和资产集中在一处。\n\n**所有金额都会换算成你的货币**，让你清楚每月花出去多少、还剩多少要付。\n\n**数据只保存在你的设备上**：没有账户，没有广告，也没有跟踪。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Zazuna** 將訂閱、固定支出、其他支出、收入、目標和資產集中在一處。\n\n**所有金額都會換算成你的貨幣**，讓你清楚每月花出去多少、還剩多少要付。\n\n**資料只會儲存在你的裝置上**：沒有帳號，沒有廣告，也沒有追蹤。"
+          }
+        }
+      }
+    },
     "About.rate" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -116,6 +116,10 @@ final class SettingsViewModel {
         L10n("Paywall.terms")
     }
     
+    var projectTitle: String {
+        L10n("About.project")
+    }
+    
     var versionText: String {
         String(format: L10n("Settings.version"), version)
     }

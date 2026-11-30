@@ -253,19 +253,10 @@ struct DeepLinkQATests {
         }
     }
     
-    @Test func premiumProductsMatchTheStoreKitFile() throws {
-        let file = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "Zazuna.storekit")
-        let json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        let lifetime = (json["products"] as? [[String: Any]])?.compactMap { $0["productID"] as? String } ?? []
-        let groups = json["subscriptionGroups"] as? [[String: Any]] ?? []
-        let monthly = groups.flatMap { ($0["subscriptions"] as? [[String: Any]]) ?? [] }.compactMap { $0["productID"] as? String }
-        
-        #expect(lifetime == [PremiumProduct.lifetime.id])
-        #expect(monthly == [PremiumProduct.monthly.id])
-        #expect(Set(PremiumProduct.allCases.map(\.id)) == Set(lifetime + monthly))
+    @Test func premiumProductsMatchAppStoreConnect() {
+        #expect(PremiumProduct.monthly.id == "zazuna.premium.monthly")
+        #expect(PremiumProduct.lifetime.id == "zazuna.premium.lifetime")
+        #expect(PremiumProduct.allCases.count == 2)
     }
     
     @MainActor

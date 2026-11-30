@@ -10,6 +10,7 @@ import SwiftUI
 extension Image {
     static let system = SystemImage()
     static let brandLogo = Image("Logo")
+    static let developer = Image("Developer")
     
     static func logo(_ name: String) -> Image {
         Image("logo-\(name)")
@@ -48,6 +49,7 @@ struct SystemImage {
     let sources = Image(systemName: "cylinder.split.1x2")
     let privacy = Image(systemName: "hand.raised")
     let terms = Image(systemName: "doc.text")
+    let project = Image(systemName: "hammer")
     let rate = Image(systemName: "star")
     let kind = Image(systemName: "square.grid.2x2")
     let endDate = Image(systemName: "flag.checkered")
