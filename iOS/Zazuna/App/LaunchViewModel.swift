@@ -25,7 +25,9 @@ final class LaunchViewModel {
     var retryTitle: String {
         L10n("Store.retry")
     }
-    
+
+    let isStatusBarHidden = UserDefaults.standard.bool(forKey: AppStorageKey.isStatusBarHidden.key)
+
     private let stack = CoreDataStack.shared
     private let haptics = HapticsManager.shared
     

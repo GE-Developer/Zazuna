@@ -870,6 +870,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		1FE6F45730BD009B00D160B0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1F6F659730B606EF00512E18 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1F6F659E30B606F000512E18;
+			remoteInfo = Zazuna;
+		};
 		E4ED43E1CE16DBE403D121BB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1F6F659730B606EF00512E18 /* Project object */;
@@ -973,6 +980,7 @@
 		1F5A15B6091F71AFC23B80B2 /* CostFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CostFooter.swift; sourceTree = "<group>"; };
 		1F6F659F30B606F000512E18 /* Zazuna.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zazuna.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1FCFA15F9CD57CA4FF7C37BE /* CashflowChartFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CashflowChartFactory.swift; sourceTree = "<group>"; };
+		1FE6F45130BD009B00D160B0 /* ZazunaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZazunaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		208CA0F1156967EB220CEA9A /* ExpensePreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpensePreset.swift; sourceTree = "<group>"; };
 		20EFF75964F07748A91360C5 /* HistoryRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryRow.swift; sourceTree = "<group>"; };
 		21A35B65794672A1944DCCCF /* AddCircleButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddCircleButton.swift; sourceTree = "<group>"; };
@@ -1472,8 +1480,23 @@
 		FFFBA1BFC50E9C7278B46FF0 /* IncomePlanEntity + Ext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IncomePlanEntity + Ext.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		1FE6F45230BD009B00D160B0 /* ZazunaUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ZazunaUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		1F6F659C30B606F000512E18 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1FE6F44E30BD009B00D160B0 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1711,6 +1734,7 @@
 				F1DB362E1B22FB4E0C9B84CD /* Zazuna */,
 				ECA97EF0E81E50F27DFF32C7 /* ZazunaWidget */,
 				BF58A355513AA873ED52196A /* ZazunaTests */,
+				1FE6F45230BD009B00D160B0 /* ZazunaUITests */,
 				1F6F65A030B606F000512E18 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -1721,6 +1745,7 @@
 				1F6F659F30B606F000512E18 /* Zazuna.app */,
 				6F9A1917669D5240DD64C7D3 /* ZazunaTests.xctest */,
 				237FD3B712EECBF20EF7C918 /* ZazunaWidget.appex */,
+				1FE6F45130BD009B00D160B0 /* ZazunaUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -2687,6 +2712,29 @@
 			productReference = 1F6F659F30B606F000512E18 /* Zazuna.app */;
 			productType = "com.apple.product-type.application";
 		};
+		1FE6F45030BD009B00D160B0 /* ZazunaUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1FE6F45B30BD009B00D160B0 /* Build configuration list for PBXNativeTarget "ZazunaUITests" */;
+			buildPhases = (
+				1FE6F44D30BD009B00D160B0 /* Sources */,
+				1FE6F44E30BD009B00D160B0 /* Frameworks */,
+				1FE6F44F30BD009B00D160B0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1FE6F45830BD009B00D160B0 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				1FE6F45230BD009B00D160B0 /* ZazunaUITests */,
+			);
+			name = ZazunaUITests;
+			packageProductDependencies = (
+			);
+			productName = ZazunaUITests;
+			productReference = 1FE6F45130BD009B00D160B0 /* ZazunaUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		3D43AFCF71BAC5808E8553C9 /* ZazunaTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 51C3E21E6B36961E74112468 /* Build configuration list for PBXNativeTarget "ZazunaTests" */;
@@ -2737,6 +2785,10 @@
 				TargetAttributes = {
 					1F6F659E30B606F000512E18 = {
 						CreatedOnToolsVersion = 16.2;
+					};
+					1FE6F45030BD009B00D160B0 = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = 1F6F659E30B606F000512E18;
 					};
 					3D43AFCF71BAC5808E8553C9 = {
 						CreatedOnToolsVersion = 16.2;
@@ -2825,6 +2877,7 @@
 				1F6F659E30B606F000512E18 /* Zazuna */,
 				674BFA94F852AF614FEBDB76 /* ZazunaWidget */,
 				3D43AFCF71BAC5808E8553C9 /* ZazunaTests */,
+				1FE6F45030BD009B00D160B0 /* ZazunaUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -2841,6 +2894,13 @@
 				61C2921FB33AD66AE74872B3 /* PrivacyInfo.xcprivacy in Resources */,
 				332F1D0D9EAE38C3FF1B18CF /* Property List.plist in Resources */,
 				08B2842B0E903B18191C80F8 /* Services.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1FE6F44F30BD009B00D160B0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3615,6 +3675,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1FE6F44D30BD009B00D160B0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		672A5F09B5CE4455E9421EE2 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -3737,6 +3804,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1FE6F45830BD009B00D160B0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1F6F659E30B606F000512E18 /* Zazuna */;
+			targetProxy = 1FE6F45730BD009B00D160B0 /* PBXContainerItemProxy */;
+		};
 		C8C7569DEDF81F71FC06D371 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 674BFA94F852AF614FEBDB76 /* ZazunaWidget */;
@@ -3942,6 +4014,42 @@
 			};
 			name = Release;
 		};
+		1FE6F45930BD009B00D160B0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6DCRFKN8GP;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "GE-Developer.ZazunaUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Zazuna;
+			};
+			name = Debug;
+		};
+		1FE6F45A30BD009B00D160B0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6DCRFKN8GP;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "GE-Developer.ZazunaUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Zazuna;
+			};
+			name = Release;
+		};
 		49B010FA15CA9598C701B744 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -4069,6 +4177,15 @@
 			buildConfigurations = (
 				1F6F65AE30B606F400512E18 /* Debug */,
 				1F6F65AF30B606F400512E18 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1FE6F45B30BD009B00D160B0 /* Build configuration list for PBXNativeTarget "ZazunaUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1FE6F45930BD009B00D160B0 /* Debug */,
+				1FE6F45A30BD009B00D160B0 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

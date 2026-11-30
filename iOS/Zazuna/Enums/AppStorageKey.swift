@@ -30,7 +30,8 @@ enum AppStorageKey {
     case isPremium
     case premiumUntil
     case isTestPremium
-    
+    case isStatusBarHidden
+
     var key: String {
         switch self {
         case .theme: "theme"
@@ -54,6 +55,7 @@ enum AppStorageKey {
         case .isPremium: "isPremium"
         case .premiumUntil: "premiumUntil"
         case .isTestPremium: "isTestPremium"
+        case .isStatusBarHidden: "isStatusBarHidden"
         }
     }
 }
