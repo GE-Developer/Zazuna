@@ -20,6 +20,11 @@ struct WidgetStore {
             .flatMap { try? JSONDecoder().decode(WidgetSnapshot.self, from: $0) }
     }
     
+    func remove() -> Bool {
+        guard let file else { return false }
+        return (try? FileManager.default.removeItem(at: file)) != nil
+    }
+    
     func save(_ snapshot: WidgetSnapshot) -> Bool {
         guard
             let file,

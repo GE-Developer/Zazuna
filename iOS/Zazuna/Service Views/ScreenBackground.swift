@@ -12,6 +12,7 @@ struct ScreenBackground: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.isPresented) private var isPresented
+    @Environment(\.isSheetContent) private var isSheetContent
     
     let glow: [Color]
     var field = PolyField.screen
@@ -71,7 +72,7 @@ extension ScreenBackground {
 // MARK: - Logic
 extension ScreenBackground {
     private var hasMesh: Bool {
-        !glow.isEmpty && contrast == .standard && motion.backgroundIntensity > 0
+        !glow.isEmpty && (field == .paywall || !isSheetContent) && contrast == .standard && motion.backgroundIntensity > 0
     }
     
     private var isStatic: Bool {

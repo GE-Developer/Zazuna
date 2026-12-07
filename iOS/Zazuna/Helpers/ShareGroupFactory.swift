@@ -98,6 +98,24 @@ struct ShareGroupFactory {
         )
     }
     
+    func debts(_ items: [DebtItem]) -> ShareGroup {
+        var summary = CostSummary()
+        let slices = items.compactMap { item -> ShareCalculator.Slice? in
+            guard let amount = currency.convertToBase(item.leftAmount, from: item.debt.currencyCode) else {
+                summary.excludedCount += 1
+                return nil
+            }
+            
+            summary.amount += amount
+            return (id: item.debt.id.uuidString, title: item.debt.name, color: item.color, amount: amount)
+        }
+        
+        return ShareGroup(
+            shares: shareCalculator.shares(slices, otherTitle: L10n("Goals.others"), excluding: ShareColor.goalExcluded),
+            summary: summary
+        )
+    }
+    
     func ledger(_ entries: [AssetEntry], code: String) -> ShareGroup {
         ledgerCalculator.shareGroup(
             of: entries,

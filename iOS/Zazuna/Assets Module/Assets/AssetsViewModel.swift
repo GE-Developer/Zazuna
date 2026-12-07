@@ -10,6 +10,11 @@ import Foundation
 @MainActor
 @Observable
 final class AssetsViewModel {
+    var segment: AssetsSegment {
+        get { router.assetsSegment }
+        set { router.assetsSegment = newValue }
+    }
+    
     var items: [AssetItem] {
         let today = self.today
         return calculator.sorted(shownAssets, convert: currency.convertToBase).map { factory.item(for: $0, today: today) }
@@ -36,7 +41,36 @@ final class AssetsViewModel {
     }
     
     var notes: [String] {
-        shownSummary.footerNotes
+        let unvalued = shownAssets.filter { $0.amount == nil }.count
+        return shownSummary.footerNotes + (unvalued > 0 ? [String(format: L10n("Assets.unvalued"), unvalued)] : [])
+    }
+    
+    var isHeaderShown: Bool {
+        segment == .assets ? hasAssets : debts.hasActiveDebts
+    }
+    
+    var headerTitle: String {
+        segment == .assets ? totalTitle : debts.headerTitle
+    }
+    
+    var headerAmount: MoneyStrings {
+        segment == .assets ? totalAmount : debts.headerAmount
+    }
+    
+    var headerShares: [CostShare] {
+        segment == .assets ? shares : debts.shares
+    }
+    
+    var headerFocus: ShareFocus {
+        segment == .assets ? focus : debts.focus
+    }
+    
+    var headerNotes: [String] {
+        segment == .assets ? notes : debts.notes
+    }
+    
+    var needText: String? {
+        segment == .debts ? debts.needText : nil
     }
     
     var title: String {
@@ -48,7 +82,11 @@ final class AssetsViewModel {
     }
     
     var addTitle: String {
-        L10n("Assets.add")
+        segment.addTitle
+    }
+    
+    var segmentTitle: String {
+        L10n("Segment.title")
     }
     
     var editTitle: String {
@@ -103,6 +141,7 @@ final class AssetsViewModel {
     }
     
     let actions = AssetActions()
+    let debts = DebtListViewModel()
     let focus = ShareFocus()
     let router = AppRouter.shared
     
@@ -115,12 +154,23 @@ final class AssetsViewModel {
     private let shareCache = KeyedCache<ShareGroup>()
     private let ledger = AssetLedgerCalculator()
     
+    func add() {
+        router.add(segment)
+    }
+    
+    func segmentChanged() {
+        focus.clear()
+        debts.focus.clear()
+    }
+    
     func keepFocus() {
         focus.keep(in: shares)
+        debts.keepFocus()
     }
     
     func refreshToday() {
         today = .now
+        debts.refreshToday()
     }
     
     func addKinds(for asset: Asset) -> [AssetEntryKind] {

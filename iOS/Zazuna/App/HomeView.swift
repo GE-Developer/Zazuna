@@ -22,6 +22,8 @@ struct HomeView: View {
             .sheet(item: $router.incomePlanForm, content: incomePlanForm)
             .sheet(item: $router.goalForm, content: goalForm)
             .sheet(item: $router.goalMoveForm, content: goalMoveForm)
+            .sheet(item: $router.debtForm, content: debtForm)
+            .sheet(item: $router.debtPaymentForm, content: debtPaymentForm)
             .paywall($router.paywall, onDismiss: router.continueAdding)
     }
 }
@@ -99,6 +101,22 @@ extension HomeView {
     private func goalMoveForm(_ move: GoalMove) -> some View {
         NavigationStack {
             GoalMoveFormView(move: move)
+        }
+        .barStyle()
+        .trackedSheet()
+    }
+    
+    private func debtForm(_ debt: Debt) -> some View {
+        NavigationStack {
+            DebtFormView(debt: debt)
+        }
+        .barStyle()
+        .trackedSheet()
+    }
+    
+    private func debtPaymentForm(_ payment: DebtPayment) -> some View {
+        NavigationStack {
+            DebtPaymentFormView(payment: payment)
         }
         .barStyle()
         .trackedSheet()

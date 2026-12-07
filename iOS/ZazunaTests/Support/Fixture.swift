@@ -24,6 +24,13 @@ enum Fixture {
         CoreDataStack(storeURL: URL(filePath: "/dev/null"), upgrades: [.seedCategories])
     }
     
+    @MainActor
+    static func syncDevice(_ tag: Int64) throws -> CoreDataStack {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "Sync \(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return CoreDataStack(storeURL: folder.appending(path: "Store.sqlite"), upgrades: DataUpgrade.allCases, clock: SyncClock(tag: tag))
+    }
+    
     static func day(_ text: String) -> Date {
         calendar.date(fromDay: text)!
     }
@@ -131,5 +138,11 @@ enum Fixture {
             day: Fixture.day(day),
             createdAt: Date(timeIntervalSinceNow: -minutesAgo * 60)
         )
+    }
+}
+
+extension Payment {
+    mutating func setPaidAmount(_ amount: Decimal?, on date: Date) {
+        paidAmounts[Calendar.zazuna.dayString(from: date)] = amount
     }
 }

@@ -44,7 +44,7 @@ final class GoalActions {
     }
     
     func complete(_ goal: Goal) {
-        var goal = goal
+        var goal = store.goal(id: goal.id) ?? goal
         goal.completedAt = .now
         changes.run(.success) { try store.save(goal) }
     }
@@ -55,7 +55,7 @@ final class GoalActions {
             return
         }
         
-        var goal = goal
+        var goal = store.goal(id: goal.id) ?? goal
         goal.completedAt = nil
         changes.run { try store.save(goal) }
     }

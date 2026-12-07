@@ -15,10 +15,15 @@ struct AssetsView: View {
             .rootTitle(vm.title)
             .toolbar { toolbar }
             .assetAlerts(vm.actions)
+            .debtAlerts(vm.debts.actions)
             .assetDetails(vm.actions)
+            .debtDetails(vm.debts.actions)
             .onDayChange(perform: vm.refreshToday)
+            .onChange(of: vm.segment) { vm.segmentChanged() }
             .onChange(of: vm.shares) { vm.keepFocus() }
+            .onChange(of: vm.debts.shares) { vm.keepFocus() }
             .onChange(of: vm.lastAddedAsset) { vm.revealLastAdded() }
+            .onChange(of: vm.debts.lastAddedDebt) { vm.debts.revealLastAdded() }
     }
 }
 
@@ -26,17 +31,64 @@ struct AssetsView: View {
 extension AssetsView {
     private var content: some View {
         List {
-            header
-            
             Section {
-                ForEach(vm.items, content: row)
+                segmentPicker
+                header
             }
             
-            locked
+            switch vm.segment {
+            case .assets: assets
+            case .debts: DebtList(vm: vm.debts)
+            }
         }
         .compactTopMargin()
-        .emptyState(!vm.hasAssets) { emptyState }
         .listScreenStyle(glow: Color.zazuna.glow)
+    }
+    
+    private var segmentPicker: some View {
+        SegmentedPicker(
+            title: vm.segmentTitle,
+            values: AssetsSegment.allCases,
+            selection: $vm.segment,
+            label: \.title
+        )
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.zazuna.clear)
+    }
+    
+    @ViewBuilder
+    private var header: some View {
+        if vm.isHeaderShown {
+            CostHeader(
+                title: vm.headerTitle,
+                amount: vm.headerAmount,
+                shares: vm.headerShares,
+                focus: vm.headerFocus,
+                topInset: Metrics.segmentGap
+            ) {
+                EmptyView()
+            } footer: {
+                CostFooter(notes: vm.headerNotes) {
+                    if let needText = vm.needText {
+                        Text(needText)
+                    }
+                }
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var assets: some View {
+        if vm.hasAssets {
+            Section {
+                CardRows(items: vm.items) { row($0) }
+            }
+        } else {
+            emptyState
+        }
+        
+        locked
     }
     
     private var locked: some View {
@@ -51,16 +103,6 @@ extension AssetsView {
         }
     }
     
-    private var header: some View {
-        Section {
-            CostHeader(title: vm.totalTitle, amount: vm.totalAmount, shares: vm.shares, focus: vm.focus) {
-                EmptyView()
-            } footer: {
-                CostFooter(notes: vm.notes)
-            }
-        }
-    }
-    
     private var emptyState: some View {
         EmptyStateView(
             title: vm.emptyTitle,
@@ -68,6 +110,7 @@ extension AssetsView {
             actionTitle: vm.addTitle,
             action: vm.router.addAsset
         )
+        .listRowBackground(Color.zazuna.clear)
     }
     
     @ToolbarContentBuilder
@@ -77,7 +120,7 @@ extension AssetsView {
         }
         
         ToolbarItem(placement: .primaryAction) {
-            AddButton(title: vm.addTitle, action: vm.router.addAsset)
+            AddButton(title: vm.addTitle, action: vm.add)
         }
     }
     
@@ -89,7 +132,6 @@ extension AssetsView {
         .swipeActions { deleteButton(for: item.asset).tint(Color.zazuna.destructive) }
         .contextMenu { menu(for: item.asset) }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     @ViewBuilder

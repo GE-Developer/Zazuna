@@ -12,6 +12,7 @@ struct SettingsRow: View {
     
     let title: String
     let image: Image
+    var isDestructive = false
     var value = ""
     var money: MoneyStrings?
     var valueTruncation: Text.TruncationMode?
@@ -28,11 +29,11 @@ extension SettingsRow {
         ListRow(height: .line, valueShare: money == nil ? nil : Metrics.moneyShare) {
             image
                 .imageScale(.large)
-                .foregroundStyle(Color.zazuna.mainText)
+                .foregroundStyle(tint)
                 .accessibilityHidden(true)
         } title: {
             Text(title)
-                .foregroundStyle(Color.zazuna.mainText)
+                .foregroundStyle(tint)
                 .multilineTextAlignment(.leading)
                 .layoutPriority(1)
         } value: {
@@ -54,5 +55,12 @@ extension SettingsRow {
             Text(value)
                 .foregroundStyle(Color.zazuna.secondaryText)
         }
+    }
+}
+
+// MARK: - Logic
+extension SettingsRow {
+    private var tint: Color {
+        isDestructive ? Color.zazuna.destructive : Color.zazuna.mainText
     }
 }

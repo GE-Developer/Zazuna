@@ -1,0 +1,38 @@
+//
+//  LinkButtonStyle.swift
+//  Zazuna
+//
+//  Created by GE-Developer
+//
+
+import SwiftUI
+
+struct LinkButtonStyle: ButtonStyle {
+    var isSubtle = false
+    
+    func makeBody(configuration: Configuration) -> some View {
+        LinkButtonLabel(configuration: configuration, isSubtle: isSubtle)
+    }
+}
+
+private struct LinkButtonLabel: View {
+    @Environment(\.isEnabled) private var isEnabled
+    
+    let configuration: ButtonStyleConfiguration
+    let isSubtle: Bool
+    
+    var body: some View {
+        configuration.label
+            .font(isSubtle ? .footnote.weight(.medium) : .subheadline.weight(.medium))
+            .foregroundStyle(color)
+            .multilineTextAlignment(.center)
+            .opacity(configuration.isPressed ? Metrics.pressedFillOpacity : 1)
+            .frame(minHeight: Metrics.hitTarget)
+            .contentShape(.rect)
+    }
+    
+    private var color: Color {
+        if !isEnabled { return Color.zazuna.tertiaryText }
+        return isSubtle ? Color.zazuna.secondaryText : Color.zazuna.accent
+    }
+}

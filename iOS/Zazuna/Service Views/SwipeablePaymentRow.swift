@@ -14,6 +14,7 @@ struct SwipeablePaymentRow: View {
     let item: PaymentItem
     let actions: PaymentActions
     var isHighlighted = false
+    var position = RowPosition.single
     
     var body: some View {
         content
@@ -22,7 +23,7 @@ struct SwipeablePaymentRow: View {
             .contextMenu { menu }
             .contentShape(.dragPreview, .rect(cornerRadius: Metrics.rowPreviewRadius, style: .continuous))
             .listRowInsets(EdgeInsets())
-            .listRowBackground(background.animation(.zazuna(reduceMotion: reduceMotion), value: isHighlighted))
+            .listRowBackground(RowBackground(position: position, color: backgroundColor).animation(.zazuna(reduceMotion: reduceMotion), value: isHighlighted))
     }
 }
 
@@ -33,10 +34,6 @@ extension SwipeablePaymentRow {
             PaymentRow(item: item)
                 .rowPadding()
         }
-    }
-    
-    private var background: some View {
-        isHighlighted ? Color.zazuna.selection(.tone(.hamster), isDark: colorScheme == .dark) : Color.zazuna.groupBackground
     }
     
     @ViewBuilder
@@ -73,6 +70,10 @@ extension SwipeablePaymentRow {
 
 // MARK: - Logic
 extension SwipeablePaymentRow {
+    private var backgroundColor: Color {
+        isHighlighted ? Color.zazuna.selection(.tone(.hamster), isDark: colorScheme == .dark) : Color.zazuna.groupBackground
+    }
+    
     private func toggleActivity() {
         withAnimation(.zazuna(reduceMotion: reduceMotion)) {
             actions.toggleActivity(of: item.payment)

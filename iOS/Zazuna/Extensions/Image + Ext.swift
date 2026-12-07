@@ -10,6 +10,7 @@ import SwiftUI
 extension Image {
     static let system = SystemImage()
     static let brandLogo = Image("Logo")
+    static let launchLogo = Image("Launch Logo")
     static let developer = Image("Developer")
     
     static func logo(_ name: String) -> Image {
@@ -61,6 +62,8 @@ struct SystemImage {
     let haptics = Image(systemName: "hand.tap")
     let edit = Image(systemName: "pencil")
     let share = Image(systemName: "square.and.arrow.up")
+    let importData = Image(systemName: "square.and.arrow.down")
+    let ai = Image(systemName: "sparkles")
     let storeFailure = Image(systemName: "externaldrive.badge.exclamationmark")
     let purpose = Image(systemName: "text.quote")
     let category = Image(systemName: "folder")
@@ -68,7 +71,6 @@ struct SystemImage {
     let link = Image(systemName: "link")
     let reminder = Image(systemName: "bell")
     let allPaid = Image(systemName: "checkmark.seal")
-    let external = Image(systemName: "arrow.up.forward.square")
     let spends = Image(systemName: "cart")
     let recurring = Image(systemName: "arrow.triangle.2.circlepath")
     let paid = Image(systemName: "checkmark.circle")

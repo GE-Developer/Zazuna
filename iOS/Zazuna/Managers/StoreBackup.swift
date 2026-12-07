@@ -12,20 +12,12 @@ struct StoreBackup {
         pendingFolder.appending(path: storeURL.lastPathComponent)
     }
     
-    var lastURL: URL {
-        lastFolder.appending(path: storeURL.lastPathComponent)
-    }
-    
     private var folder: URL {
         storeURL.deletingLastPathComponent().appending(path: "StoreBackup")
     }
     
     private var pendingFolder: URL {
         folder.appending(path: "Pending")
-    }
-    
-    private var lastFolder: URL {
-        folder.appending(path: "Last")
     }
     
     private var partialFolder: URL {
@@ -61,7 +53,7 @@ struct StoreBackup {
         if hasPending, !isCurrent {
             try restore()
         } else {
-            keep()
+            removeAll()
             try makeIfMigrating()
         }
     }
@@ -71,21 +63,12 @@ struct StoreBackup {
         try coordinator.replacePersistentStore(at: storeURL, withPersistentStoreFrom: pendingURL, type: .sqlite)
     }
     
-    func keep() {
-        guard hasPending else { return }
-        
-        try? files.removeItem(at: lastFolder)
-        
-        if (try? files.moveItem(at: pendingFolder, to: lastFolder)) == nil {
-            try? files.removeItem(at: pendingFolder)
-        }
+    func removeAll() {
+        try? files.removeItem(at: folder)
     }
     
     private func makeIfMigrating() throws {
         guard needsMigration else { return }
-        
-        try? files.removeItem(at: partialFolder)
-        try? files.removeItem(at: pendingFolder)
         
         do {
             try files.createDirectory(at: partialFolder, withIntermediateDirectories: true)
@@ -100,5 +83,4 @@ struct StoreBackup {
             throw error
         }
     }
-    
 }

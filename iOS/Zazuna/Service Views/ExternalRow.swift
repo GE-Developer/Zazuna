@@ -29,10 +29,6 @@ extension ExternalRow {
     }
     
     private var label: some View {
-        HStack(spacing: 8) {
-            SettingsRow(title: title, image: image, value: value, valueTruncation: valueTruncation)
-            Image.system.external
-                .foregroundStyle(Color.zazuna.secondaryText)
-        }
+        SettingsRow(title: title, image: image, value: value, valueTruncation: valueTruncation)
     }
 }

@@ -34,6 +34,14 @@ private enum Stores {
         return older
     }
     
+    static func backupFolder(of url: URL) -> URL {
+        url.deletingLastPathComponent().appending(path: "StoreBackup")
+    }
+    
+    static func exists(_ url: URL) -> Bool {
+        FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+    }
+    
     static func url() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: "Application Support \(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -177,7 +185,7 @@ struct StoreMigrationTests {
         
         #expect(stack.isReady)
         #expect(try Stores.count("PaymentEntity", in: stack) == 1)
-        #expect(FileManager.default.fileExists(atPath: backup.lastURL.path(percentEncoded: false)))
+        #expect(!Stores.exists(Stores.backupFolder(of: url)))
     }
     
     @Test func emptyPendingFolderDoesNotBlockTheMigration() throws {
@@ -189,7 +197,7 @@ struct StoreMigrationTests {
         let stack = CoreDataStack(storeURL: url)
         
         #expect(stack.isReady)
-        #expect(FileManager.default.fileExists(atPath: backup.lastURL.path(percentEncoded: false)))
+        #expect(!Stores.exists(Stores.backupFolder(of: url)))
     }
     
     @Test func successfulRetryReloadsStoresCreatedWhileTheStoreWasClosed() throws {
@@ -216,15 +224,13 @@ struct StoreMigrationTests {
         _ = payments
     }
     
-    @Test func olderSchemaIsBackedUpAndOpens() throws {
+    @Test func olderSchemaOpensAndLeavesNoCopyBehind() throws {
         let url = try Stores.url()
         _ = try Stores.make(at: url, model: Stores.olderModel())
         let stack = CoreDataStack(storeURL: url)
-        let backup = StoreBackup(storeURL: url, model: NSManagedObjectModel())
         
         #expect(stack.isReady)
-        #expect(FileManager.default.fileExists(atPath: backup.lastURL.path(percentEncoded: false)))
-        #expect(!FileManager.default.fileExists(atPath: backup.pendingURL.path(percentEncoded: false)))
+        #expect(!Stores.exists(Stores.backupFolder(of: url)))
         #expect(try Stores.count("PaymentEntity", in: stack) == 1)
     }
     
@@ -232,10 +238,9 @@ struct StoreMigrationTests {
         let url = try Stores.url()
         _ = try Stores.make(at: url, model: Stores.model(.current))
         let stack = CoreDataStack(storeURL: url)
-        let backup = StoreBackup(storeURL: url, model: NSManagedObjectModel())
         
         #expect(stack.isReady)
-        #expect(!FileManager.default.fileExists(atPath: backup.lastURL.deletingLastPathComponent().path(percentEncoded: false)))
+        #expect(!Stores.exists(Stores.backupFolder(of: url)))
     }
     
     @Test func incompatibleStoreFailsWithoutCrashAndKeepsItsData() throws {
@@ -283,8 +288,7 @@ extension StoreMigrationTests {
         
         #expect(stack.isReady)
         #expect(try stack.count(of: PaymentEntity.self) == 0)
-        #expect(!FileManager.default.fileExists(atPath: backup.pendingURL.path(percentEncoded: false)))
-        #expect(FileManager.default.fileExists(atPath: backup.lastURL.path(percentEncoded: false)))
+        #expect(!Stores.exists(Stores.backupFolder(of: url)))
     }
 }
 

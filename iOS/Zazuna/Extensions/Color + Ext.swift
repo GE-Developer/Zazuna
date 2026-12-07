@@ -48,6 +48,11 @@ struct ZazunaColor {
     let info = Color("Info")
     let income = Color("Income")
     let outflow = Color("Outflow")
+    let ai = Color("Accent Purple")
+    let tertiaryText = Color("Secondary Text").opacity(0.6)
+    let hairline = Color("Secondary Text").opacity(0.25)
+    let appleFill = Color("Apple Fill")
+    let appleLabel = Color("Apple Label")
     let timeline = Color("Secondary Text").opacity(0.3)
     let shadow = Color("Shadow")
     let clear = Color.clear

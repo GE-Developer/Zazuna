@@ -18,6 +18,10 @@
 	<string>zazuna.premium.monthly</string>
 	<key>Privacy Policy</key>
 	<string>https://ge-developer.github.io/Zazuna/privacy.html</string>
+	<key>Supabase Key</key>
+	<string>sb_publishable_QielrjJ1D0CIzH_pBqsDMQ_qm2D8IYz</string>
+	<key>Supabase URL</key>
+	<string>https://qoydvklzbwqabfkzlllr.supabase.co</string>
 	<key>Terms of Use</key>
 	<string>https://www.apple.com/legal/internet-services/itunes/dev/stdeula/</string>
 </dict>

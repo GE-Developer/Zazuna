@@ -31,6 +31,11 @@ final class ReminderManager: NSObject {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus != .denied
     }
     
+    func removeAll() {
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+    }
+    
     func reschedule(for payments: [Payment], until end: Date?, now: Date = .now) {
         center.removeAllPendingNotificationRequests()
         

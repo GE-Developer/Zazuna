@@ -10,12 +10,21 @@ import Foundation
 @MainActor
 @Observable
 final class MotionManager {
+    @ObservationIgnored var onAnimationChange: (() -> Void)?
+    @ObservationIgnored var onIntensityChange: (() -> Void)?
+    
     var isBackgroundAnimated: Bool {
-        didSet { defaults.set(isBackgroundAnimated, forKey: key) }
+        didSet {
+            defaults.set(isBackgroundAnimated, forKey: key)
+            onAnimationChange?()
+        }
     }
     
     var backgroundIntensity: Double {
-        didSet { defaults.set(backgroundIntensity, forKey: intensityKey) }
+        didSet {
+            defaults.set(backgroundIntensity, forKey: intensityKey)
+            onIntensityChange?()
+        }
     }
     
     var canAnimateBackground: Bool {

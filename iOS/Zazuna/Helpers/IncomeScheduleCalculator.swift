@@ -83,6 +83,7 @@ struct IncomeScheduleCalculator {
         let plan = expectation.plan
         
         return Spend(
+            id: .receipt(plan: plan.id, day: expectation.day),
             kind: .income,
             amount: plan.amount ?? 0,
             currencyCode: plan.currencyCode,

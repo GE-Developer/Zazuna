@@ -14,7 +14,7 @@ struct MoneyLabel: View {
         content
             .lineLimit(1)
             .accessibilityElement()
-            .accessibilityLabel(money.full)
+            .accessibilityLabel(money.spokenText)
     }
 }
 

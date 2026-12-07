@@ -49,6 +49,25 @@ ask_password() {
     fi
 }
 
+confirm_password() {
+    read -rsp "Repeat password: " again
+    echo
+
+    if [ "$password" != "$again" ]; then
+        echo "Passwords do not match" >&2
+        exit 1
+    fi
+
+    if printf '%s' "$password" | LC_ALL=C grep -q '[^ -~]'; then
+        read -rp "The password has non-Latin characters, check the keyboard layout. Continue? (y/n) " answer
+
+        if [ "$answer" != "y" ]; then
+            echo "Nothing changed"
+            exit 1
+        fi
+    fi
+}
+
 show_status() {
     for folder in $folders; do
         [ -d "$folder" ] || continue
@@ -105,22 +124,7 @@ lock() {
     ask_password
 
     if [ "$known" -eq 0 ]; then
-        read -rsp "Repeat password: " again
-        echo
-
-        if [ "$password" != "$again" ]; then
-            echo "Passwords do not match" >&2
-            exit 1
-        fi
-
-        if printf '%s' "$password" | LC_ALL=C grep -q '[^ -~]'; then
-            read -rp "The password has non-Latin characters, check the keyboard layout. Continue? (y/n) " answer
-
-            if [ "$answer" != "y" ]; then
-                echo "Nothing changed"
-                exit 1
-            fi
-        fi
+        confirm_password
     fi
 
     for folder in $folders; do
@@ -248,11 +252,64 @@ unlock() {
     echo "Encrypt again before committing."
 }
 
+change_password() {
+    found=0
+
+    for folder in $folders; do
+        if [ -n "$(archive_of "$folder")" ]; then
+            found=1
+        fi
+    done
+
+    if [ "$found" -eq 0 ]; then
+        echo "Nothing to change: no encrypted archives yet, encrypt first (e)" >&2
+        exit 1
+    fi
+
+    echo "Current password"
+    ask_password
+
+    for folder in $folders; do
+        old="$(archive_of "$folder")"
+        [ -n "$old" ] || continue
+
+        if ! decrypt "$old" "$work/old/$folder" 2>/dev/null; then
+            echo "Wrong current password for $old, nothing changed" >&2
+            exit 1
+        fi
+    done
+
+    echo "New password"
+    ask_password
+    confirm_password
+
+    for folder in $folders; do
+        [ -d "$work/old/$folder" ] || continue
+        archived_files "$work/old/$folder" > "$work/$folder.list"
+        tar -czf "$work/$folder.tar.gz" -C "$work/old/$folder" -T "$work/$folder.list"
+        encrypt "$work/$folder.tar.gz" "$work/$folder.enc"
+
+        if ! decrypt "$work/$folder.enc" "$work/check/$folder" || ! same "$work/check/$folder" "$work/old/$folder" "$folder.enc"; then
+            echo "$folder: archive check failed, nothing changed" >&2
+            exit 1
+        fi
+    done
+
+    for folder in $folders; do
+        [ -f "$work/$folder.enc" ] || continue
+        mv "$work/$folder.enc" "$(archive_of "$folder")"
+        echo "$folder: password changed"
+    done
+
+    echo "Copies already in git history still open with the old password."
+}
+
 show_status
-read -rp "Encrypt or decrypt? (e/d) " action
+read -rp "Encrypt, decrypt or change the password? (e/d/p) " action
 
 case "$action" in
     e) lock ;;
     d) unlock ;;
+    p) change_password ;;
     *) echo "Nothing changed" ;;
 esac

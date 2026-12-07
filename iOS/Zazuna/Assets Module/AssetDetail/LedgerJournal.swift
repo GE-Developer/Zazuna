@@ -40,7 +40,7 @@ extension LedgerJournal {
     
     private func section(_ group: LedgerGroup) -> some View {
         Section {
-            ForEach(group.items, content: row)
+            CardRows(items: group.items) { row($0) }
         } header: {
             TotalSectionHeader(title: group.title, total: group.total)
         }
@@ -55,7 +55,6 @@ extension LedgerJournal {
         .swipeActions(edge: .leading, allowsFullSwipe: false) { repeatButton(for: item).tint(Color.zazuna.info) }
         .contextMenu { menu(for: item) }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     @ViewBuilder

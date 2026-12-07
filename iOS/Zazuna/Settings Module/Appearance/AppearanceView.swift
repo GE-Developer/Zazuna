@@ -19,6 +19,7 @@ struct AppearanceView: View {
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
             .paywall($vm.paywall)
+            .environment(\.isSheetContent, false)
     }
 }
 

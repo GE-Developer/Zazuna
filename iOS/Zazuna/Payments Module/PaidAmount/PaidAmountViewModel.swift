@@ -75,8 +75,6 @@ final class PaidAmountViewModel {
     }
     
     private func mark(_ amount: Decimal?) -> Bool {
-        var payment = store.payment(id: payment.id) ?? payment
-        payment.setPaidAmount(amount, on: date)
-        return actions.save(payment)
+        actions.changes.run(.success) { try store.setPaidAmount(amount, on: date, of: payment.id) }
     }
 }

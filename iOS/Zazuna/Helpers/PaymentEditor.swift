@@ -19,13 +19,26 @@ struct PaymentEditor {
         
         if edited.currencyCode != initial.currencyCode {
             edited.pastPrices = []
-            edited.paidAmounts = [:]
-        } else if edited.firstBillDate != initial.firstBillDate || edited.cycle != initial.cycle {
-            edited.paidAmounts = mover.moved(edited.paidAmounts, in: edited)
+        }
+        
+        if let carried = paidAmounts(edited.paidAmounts, after: initial, becomes: edited) {
+            edited.paidAmounts = carried
         }
         
         edited.lastBillDate = draft.lastBillDate.map { max($0, draft.firstBillDate) }
         return edited
+    }
+    
+    func paidAmounts(_ amounts: [String: Decimal], after old: Payment, becomes new: Payment) -> [String: Decimal]? {
+        if new.currencyCode != old.currencyCode {
+            return [:]
+        }
+        
+        if new.firstBillDate != old.firstBillDate || new.cycle != old.cycle {
+            return mover.moved(amounts, in: new)
+        }
+        
+        return nil
     }
     
     func priced(_ edited: Payment, keepingOldPrice: Bool, from initial: Payment, today: Date) -> Payment {

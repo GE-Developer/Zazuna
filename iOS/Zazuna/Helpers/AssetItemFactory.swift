@@ -20,16 +20,16 @@ struct AssetItemFactory {
     func item(for asset: Asset, today: Date = .now) -> AssetItem {
         AssetItem(
             asset: asset,
-            amount: money.trimmedStrings(asset.amount, code: asset.currencyCode),
+            amount: asset.amount.map { money.trimmedStrings($0, code: asset.currencyCode) } ?? .noValue,
             convertedText: convertedText(for: asset),
             ledger: ledger.line(for: asset, entries: entryStore.entries(of: asset.id), today: today)
         )
     }
     
     private func convertedText(for asset: Asset) -> String? {
-        guard asset.currencyCode != currency.baseCode else { return nil }
+        guard let value = asset.amount, asset.currencyCode != currency.baseCode else { return nil }
         
-        guard let amount = currency.convertToBase(asset.amount, from: asset.currencyCode) else {
+        guard let amount = currency.convertToBase(value, from: asset.currencyCode) else {
             return L10n("Assets.noRate")
         }
         

@@ -106,8 +106,8 @@ struct AssetLedgerCalculator {
         return DateInterval(start: start, end: tomorrow)
     }
     
-    func trend(of entries: [AssetEntry], value: Decimal, code: String, today: Date, exchange: Exchange) -> LedgerTrend? {
-        guard value > 0, let window = trailingYear(today: today) else { return nil }
+    func trend(of entries: [AssetEntry], value: Decimal?, code: String, today: Date, exchange: Exchange) -> LedgerTrend? {
+        guard let window = trailingYear(today: today) else { return nil }
         
         let recent = entries.filter { contains($0, in: window) }
         guard let first = recent.map(\.day).min() else { return nil }
@@ -115,6 +115,8 @@ struct AssetLedgerCalculator {
         let summary = summary(of: recent, code: code, exchange: exchange)
         
         guard !recent.contains(where: { $0.kind == .income }) else {
+            guard let value, value > 0 else { return nil }
+            
             return .yield(
                 net: summary.net,
                 ratio: NSDecimalNumber(decimal: summary.net / value).doubleValue,

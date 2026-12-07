@@ -40,7 +40,7 @@ final class PaymentActions {
     }
     
     func toggleActivity(of payment: Payment) {
-        var payment = payment
+        var payment = store.payment(id: payment.id) ?? payment
         payment.togglePause(today: .now)
         
         if changes.run(.light, { try store.save(payment) }) {

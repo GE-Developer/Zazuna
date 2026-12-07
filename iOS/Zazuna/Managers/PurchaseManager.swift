@@ -14,7 +14,7 @@ final class PurchaseManager {
     var isTestPremium: Bool {
         didSet {
             defaults.set(isTestPremium, forKey: testKey)
-            isPremium = !owned.isEmpty || isTestPremium
+            isPremium = !owned.isEmpty || isTestPremium || hasServerEntitlement
         }
     }
     
@@ -31,6 +31,7 @@ final class PurchaseManager {
     private(set) var plans: [PremiumPlan] = []
     private(set) var isLoadingPlans = false
     private(set) var isAwaitingApproval = false
+    private(set) var hasServerEntitlement = false
     
     private var purchased: [PremiumProduct: Date] = [:]
     private var startedGeneration = 0
@@ -52,6 +53,11 @@ final class PurchaseManager {
         isTestPremium = defaults.bool(forKey: testKey)
         isPremium = defaults.bool(forKey: key)
         premiumUntil = defaults.object(forKey: untilKey) as? Date
+    }
+    
+    func applyServerEntitlement(_ isActive: Bool) {
+        hasServerEntitlement = isActive
+        isPremium = !owned.isEmpty || isTestPremium || isActive
     }
     
     func start() async {
@@ -162,7 +168,7 @@ final class PurchaseManager {
         self.owned = owned
         isSubscriptionRenewing = owned.contains(.monthly) && isRenewing
         premiumUntil = owned.contains(.lifetime) ? nil : end
-        isPremium = !owned.isEmpty || isTestPremium
+        isPremium = !owned.isEmpty || isTestPremium || hasServerEntitlement
         waitForExpiration()
     }
     

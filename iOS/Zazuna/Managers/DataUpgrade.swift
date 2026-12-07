@@ -24,7 +24,7 @@ enum DataUpgrade: Int, CaseIterable {
         
         for kind in CategoryKind.allCases where !stored.contains(kind.rawValue) {
             for (order, preset) in DefaultCategory.presets(for: kind).enumerated() {
-                CategoryEntity(context: context).update(from: PaymentCategory(preset: preset, kind: kind, sortOrder: order))
+                CategoryEntity(context: context).update(from: PaymentCategory(id: .preset(preset, kind: kind), preset: preset, kind: kind, sortOrder: order))
             }
         }
     }

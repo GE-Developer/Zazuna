@@ -41,7 +41,7 @@ final class AssetFormViewModel {
     }
     
     var canSave: Bool {
-        !editedAsset.name.isEmpty && editedAsset.amount > 0
+        !editedAsset.name.isEmpty
     }
     
     var nameHint: String? {
@@ -49,7 +49,7 @@ final class AssetFormViewModel {
     }
     
     var amountHint: String? {
-        editedAsset.amount > 0 ? nil : L10n("AssetForm.value.hint")
+        editedAsset.amount == nil ? L10n("AssetForm.value.hint") : nil
     }
     
     var unnamedTitle: String {
@@ -76,7 +76,7 @@ final class AssetFormViewModel {
         var edited = asset
         edited.name = asset.name.trimmingCharacters(in: .whitespacesAndNewlines)
         edited.note = asset.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.amount = amount.value ?? 0
+        edited.amount = amount.value
         return edited
     }
     

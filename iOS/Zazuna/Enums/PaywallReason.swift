@@ -10,6 +10,7 @@ enum PaywallReason: String, Identifiable {
     case limit
     case assetLimit
     case goalLimit
+    case debtLimit
     case locked
     case reminders
     case export
@@ -28,6 +29,7 @@ enum PaywallReason: String, Identifiable {
         case .limit: L10n("Paywall.message.limit")
         case .assetLimit: L10n("Paywall.message.assetLimit")
         case .goalLimit: L10n("Paywall.message.goalLimit")
+        case .debtLimit: L10n("Paywall.message.debtLimit")
         case .locked: L10n("Paywall.message.locked")
         case .reminders: L10n("Paywall.message.reminders")
         case .export: L10n("Paywall.message.export")

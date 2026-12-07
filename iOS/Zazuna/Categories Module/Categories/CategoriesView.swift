@@ -53,7 +53,6 @@ extension CategoriesView {
         } header: {
             SectionTitle(title: vm.kindTitle, isSecondary: true)
         }
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     private var emptyState: some View {
@@ -97,6 +96,7 @@ extension CategoriesView {
                 .tint(Color.zazuna.destructive)
         }
         .contextMenu { menu(for: category) }
+        .listRowBackground(RowBackground(position: RowPosition(of: category, in: vm.categories)))
     }
     
     @ViewBuilder

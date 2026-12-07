@@ -42,6 +42,13 @@ final class RemoteImageStore {
         return loaded?.image
     }
     
+    func removeAll() {
+        loading.values.forEach { $0.cancel() }
+        loading = [:]
+        memory.removeAllObjects()
+        try? FileManager.default.removeItem(at: folder)
+    }
+    
     func saveMissing(_ urls: Set<String>) async -> Bool {
         var hasNew = false
         

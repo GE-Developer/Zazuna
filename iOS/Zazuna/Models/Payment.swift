@@ -59,10 +59,6 @@ struct Payment: Identifiable, Hashable, Recurring, Pausable {
         return calendar.date(byAdding: .day, value: 1, to: day) ?? day
     }
     
-    mutating func setPaidAmount(_ amount: Decimal?, on date: Date) {
-        paidAmounts[Calendar.zazuna.dayString(from: date)] = amount
-    }
-    
     mutating func rememberPrice(_ price: Decimal?, until today: Date) {
         let day = Calendar.zazuna.startOfDay(for: today)
         

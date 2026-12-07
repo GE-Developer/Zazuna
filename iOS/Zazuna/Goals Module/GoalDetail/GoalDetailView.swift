@@ -156,7 +156,7 @@ extension GoalDetailView {
     
     private func section(_ group: GoalMoveGroup) -> some View {
         Section {
-            ForEach(group.items, content: row)
+            CardRows(items: group.items) { row($0) }
         } header: {
             TotalSectionHeader(title: group.title, total: group.total)
         }
@@ -176,7 +176,6 @@ extension GoalDetailView {
             deleteButton(for: item, role: .destructive)
         }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     private func deleteButton(for item: GoalMoveItem, role: ButtonRole? = nil) -> some View {

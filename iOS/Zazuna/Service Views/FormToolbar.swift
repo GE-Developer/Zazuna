@@ -13,8 +13,6 @@ struct FormToolbar: ToolbarContent {
     var isCloseShown = true
     let close: () -> Void
     let save: () -> Void
-    var done: (() -> Void)?
-    var isEditing = false
     
     var body: some ToolbarContent {
         if isCloseShown {
@@ -34,26 +32,5 @@ struct FormToolbar: ToolbarContent {
             .disabled(!canSave)
             .keyboardShortcut(.return, modifiers: .command)
         }
-        
-        if isEditing, let done {
-            ToolbarItemGroup(placement: .keyboard) {
-                keyboardBar(done: done)
-            }
-        }
-    }
-    
-    @ViewBuilder
-    private func keyboardBar(done: @escaping () -> Void) -> some View {
-        Button(titles.done, action: done)
-        
-        Spacer()
-        
-        Button(action: save) {
-            Text(titles.save)
-                .fontWeight(.semibold)
-        }
-        .tint(Color.zazuna.accent)
-        .disabled(!canSave)
-        .id(canSave)
     }
 }

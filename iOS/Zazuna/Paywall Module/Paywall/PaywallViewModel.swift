@@ -115,7 +115,7 @@ final class PaywallViewModel {
     }
     
     var yearlyText: String? {
-        guard reason != .assetLimit, reason != .locked else { return nil }
+        guard reason != .assetLimit, reason != .debtLimit, reason != .locked else { return nil }
         
         let payments = store.payments.filter { !$0.isArchived }
         let summary = totals.summary(of: payments, mode: .timeAdjusted, period: .year, today: .now) {

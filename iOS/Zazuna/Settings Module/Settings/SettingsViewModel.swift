@@ -47,12 +47,18 @@ final class SettingsViewModel {
     
     var currencyCode: String {
         get { currency.baseCode }
-        set { currency.baseCode = newValue }
+        set {
+            currency.baseCode = newValue
+            SyncManager.shared.settingsChanged([SyncSettingsField.baseCurrency])
+        }
     }
     
     var entryChoice: String? {
         get { currency.entryChoice }
-        set { currency.entryChoice = newValue }
+        set {
+            currency.entryChoice = newValue
+            SyncManager.shared.settingsChanged([SyncSettingsField.entryCurrency])
+        }
     }
     
     var entryText: String {
@@ -76,6 +82,14 @@ final class SettingsViewModel {
         Language.nativeName(of: language.currentLanguageID)
     }
     
+    var accountTitle: String {
+        L10n("Account.title")
+    }
+    
+    var accountText: String {
+        auth.email ?? ""
+    }
+    
     var title: String {
         L10n("Settings.title")
     }
@@ -84,7 +98,7 @@ final class SettingsViewModel {
         L10n("Settings.close")
     }
     
-    var customizeTitle: String {
+    var preferencesTitle: String {
         L10n("Settings.Section.customize")
     }
     
@@ -144,6 +158,18 @@ final class SettingsViewModel {
         L10n("Export.format")
     }
     
+    var importTitle: String {
+        L10n("Settings.import")
+    }
+    
+    var customizationTitle: String {
+        L10n("Settings.Section.personalize")
+    }
+    
+    var dataTitle: String {
+        L10n("Settings.Section.data")
+    }
+    
     var premiumTitle: String {
         L10n("Paywall.title")
     }
@@ -162,13 +188,14 @@ final class SettingsViewModel {
     
     let subscriptionsURL = AppLink.subscriptions.url
     let appStoreURL = AppLink.appStore.url
-    let appName = Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String ?? ""
     
     private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     private let purchases = PurchaseManager.shared
+    private let auth = AuthManager.shared
     private let currency = CurrencyManager.shared
     private let language = LanguageManager.shared
     private let haptics = HapticsManager.shared
+    private let profile = ProfileManager.shared
     
     init() {
         isHapticsOn = haptics.isHapticsOn
@@ -176,6 +203,16 @@ final class SettingsViewModel {
     
     func refreshPurchases() async {
         await purchases.refreshOwned()
+    }
+    
+    func greeting(at date: Date) -> String {
+        let period = DayPeriod(date: date)
+        guard let name = profile.name, !name.isEmpty else { return period.greeting }
+        return period.greeting(name: name)
+    }
+    
+    func shortGreeting(at date: Date) -> String {
+        DayPeriod(date: date).greeting
     }
     
     func armVersion() {

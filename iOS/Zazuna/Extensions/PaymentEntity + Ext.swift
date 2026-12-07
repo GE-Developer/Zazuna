@@ -8,6 +8,10 @@
 import Foundation
 
 extension PaymentEntity {
+    var chargeEntities: [PaymentChargeEntity] {
+        (charges as? Set<PaymentChargeEntity>).map(Array.init) ?? []
+    }
+    
     var payment: Payment? {
         guard
             let id,
@@ -34,7 +38,7 @@ extension PaymentEntity {
             isArchived: isArchived,
             pauses: PauseCoder().pauses(from: pauses ?? ""),
             pastPrices: PastPriceCoder().prices(from: pastPrices ?? ""),
-            paidAmounts: PaidAmountCoder().amounts(from: paidAmounts ?? ""),
+            paidAmounts: paidAmounts(in: currencyCode),
             sortOrder: Int(sortOrder),
             createdAt: createdAt ?? firstBillDate
         )
@@ -57,9 +61,19 @@ extension PaymentEntity {
         isArchived = payment.isArchived
         pauses = PauseCoder().text(from: payment.pauses)
         pastPrices = PastPriceCoder().text(from: payment.pastPrices)
-        paidAmounts = PaidAmountCoder().text(from: payment.paidAmounts)
         sortOrder = Int32(payment.sortOrder)
         createdAt = payment.createdAt
         self.category = category
+    }
+    
+    private func paidAmounts(in currencyCode: String) -> [String: Decimal] {
+        var amounts: [String: Decimal] = [:]
+        
+        for charge in chargeEntities where charge.currencyCode == currencyCode {
+            guard let day = charge.billDay, let amount = charge.amount as Decimal? else { continue }
+            amounts[day] = amount
+        }
+        
+        return amounts
     }
 }

@@ -9,9 +9,15 @@ import CoreHaptics
 import UIKit
 
 @MainActor
+@Observable
 final class HapticsManager {
+    @ObservationIgnored var onChange: (() -> Void)?
+    
     var isHapticsOn: Bool {
-        didSet { defaults.set(isHapticsOn, forKey: key) }
+        didSet {
+            defaults.set(isHapticsOn, forKey: key)
+            onChange?()
+        }
     }
     
     static let shared = HapticsManager()

@@ -27,6 +27,25 @@ extension View {
     }
     
     @ViewBuilder
+    func floatingButtonStyle() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            buttonStyle(.glass)
+        } else {
+            materialButtonStyle()
+        }
+        #else
+        materialButtonStyle()
+        #endif
+    }
+    
+    private func materialButtonStyle() -> some View {
+        buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .background(.regularMaterial, in: .capsule)
+    }
+    
+    @ViewBuilder
     func readableTabBar() -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26, *) {
@@ -230,6 +249,25 @@ extension View {
         ))
     }
     
+    func linkButtonStyle(isSubtle: Bool = false) -> some View {
+        buttonStyle(LinkButtonStyle(isSubtle: isSubtle))
+    }
+    
+    func keyboardDone(_ title: String, isActive: Bool, action: @escaping () -> Void) -> some View {
+        modifier(KeyboardDoneModifier(title: title, isActive: isActive, action: action))
+    }
+    
+    func errorAlert(_ title: String, okTitle: String, message: Binding<String?>) -> some View {
+        alert(title, isPresented: Binding(
+            get: { message.wrappedValue != nil },
+            set: { if !$0 { message.wrappedValue = nil } }
+        )) {
+            Button(okTitle) {}
+        } message: {
+            Text(message.wrappedValue ?? "")
+        }
+    }
+    
     func discardAlert(isPresented: Binding<Bool>, titles: FormTitles, discard: @escaping () -> Void) -> some View {
         modifier(DiscardAlertModifier(isPresented: isPresented, titles: titles, discard: discard))
     }
@@ -268,6 +306,18 @@ extension View {
     
     func goalDetails(_ actions: GoalActions) -> some View {
         modifier(DetailModifier(item: Bindable(actions).goalToShow) { GoalDetailView(goal: $0) })
+    }
+    
+    func debtAlerts(_ actions: DebtActions) -> some View {
+        modifier(DebtAlertsModifier(actions: actions))
+    }
+    
+    func debtPaymentAlerts(_ actions: DebtPaymentActions) -> some View {
+        modifier(DebtPaymentAlertsModifier(actions: actions))
+    }
+    
+    func debtDetails(_ actions: DebtActions) -> some View {
+        modifier(DetailModifier(item: Bindable(actions).debtToShow) { DebtDetailView(debt: $0) })
     }
     
     func incomePlanAlerts(_ actions: IncomePlanActions) -> some View {

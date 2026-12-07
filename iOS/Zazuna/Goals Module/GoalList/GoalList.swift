@@ -41,7 +41,7 @@ extension GoalList {
         
         if !items.isEmpty {
             Section {
-                ForEach(items, content: row)
+                CardRows(items: items) { row($0) }
             }
         }
     }
@@ -64,7 +64,7 @@ extension GoalList {
         
         if !items.isEmpty {
             Section {
-                ForEach(items, content: completedRow)
+                CardRows(items: items) { completedRow($0) }
             } header: {
                 SectionTitle(title: vm.completedTitle)
             }
@@ -80,7 +80,6 @@ extension GoalList {
         .swipeActions { deleteButton(for: item.goal).tint(Color.zazuna.destructive) }
         .contextMenu { menu(for: item) }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     private func completedRow(_ item: GoalItem) -> some View {
@@ -94,7 +93,6 @@ extension GoalList {
             deleteButton(for: item.goal, role: .destructive)
         }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     @ViewBuilder

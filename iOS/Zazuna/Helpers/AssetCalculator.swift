@@ -15,14 +15,14 @@ struct AssetCalculator {
         
         return CostSummary(
             amount: values.reduce(0) { $0 + $1.amount },
-            excludedCount: assets.count - values.count
+            excludedCount: assets.filter { $0.amount != nil }.count - values.count
         )
     }
     
     func values(of assets: [Asset], convert: Conversion) -> [(asset: Asset, amount: Decimal)] {
         assets
             .compactMap { asset in
-                convert(asset.amount, asset.currencyCode).map { (asset: asset, amount: $0) }
+                asset.amount.flatMap { convert($0, asset.currencyCode) }.map { (asset: asset, amount: $0) }
             }
             .sorted {
                 $0.amount == $1.amount ? isOrdered($0.asset, $1.asset) : $0.amount > $1.amount

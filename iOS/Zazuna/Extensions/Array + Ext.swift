@@ -16,6 +16,12 @@ extension Array {
         result.insert(contentsOf: moving, at: target)
         return result
     }
+    
+    func chunked(into size: Int) -> [[Element]] {
+        stride(from: 0, to: count, by: Swift.max(size, 1)).map {
+            Array(self[$0..<Swift.min($0 + size, count)])
+        }
+    }
 }
 
 extension Array where Element == PaymentCategory {

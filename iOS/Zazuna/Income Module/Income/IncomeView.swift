@@ -136,7 +136,7 @@ extension IncomeView {
     private func expectedSection(_ items: [ExpectedItem]) -> some View {
         if !items.isEmpty {
             Section {
-                ForEach(items, content: expectedRow)
+                CardRows(items: items) { expectedRow($0) }
             } header: {
                 SectionTitle(title: vm.expectedTitle)
             }
@@ -147,7 +147,7 @@ extension IncomeView {
     private func planSection(_ items: [IncomePlanItem], title: String) -> some View {
         if !items.isEmpty {
             Section {
-                ForEach(items, content: planRow)
+                CardRows(items: items) { planRow($0) }
             } header: {
                 SectionTitle(title: title)
             }
@@ -192,7 +192,6 @@ extension IncomeView {
             .swipeActions(edge: .trailing, allowsFullSwipe: false) { skipButton(for: item).tint(Color.zazuna.warning) }
             .contextMenu { expectedMenu(for: item) }
             .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.zazuna.groupBackground)
     }
     
     @ViewBuilder
@@ -231,7 +230,6 @@ extension IncomeView {
         .swipeActions(edge: .leading, allowsFullSwipe: false) { activityButton(for: item.plan).tint(Color.zazuna.warning) }
         .contextMenu { planMenu(for: item.plan) }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     @ViewBuilder

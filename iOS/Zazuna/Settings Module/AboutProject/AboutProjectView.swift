@@ -55,24 +55,19 @@ extension AboutProjectView {
     private var developer: some View {
         if let url = vm.developerURL {
             Link(destination: url) {
-                HStack(spacing: 8) {
-                    ListRow(height: .avatar) {
-                        photo
-                    } title: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(vm.developerTitle)
-                                .foregroundStyle(Color.zazuna.mainText)
-                            
-                            Text(vm.developerName)
-                                .font(.caption)
-                                .foregroundStyle(Color.zazuna.secondaryText)
-                        }
-                        .multilineTextAlignment(.leading)
-                    } value: {}
-                    
-                    Image.system.external
-                        .foregroundStyle(Color.zazuna.secondaryText)
-                }
+                ListRow(height: .avatar) {
+                    photo
+                } title: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(vm.developerTitle)
+                            .foregroundStyle(Color.zazuna.mainText)
+                        
+                        Text(vm.developerName)
+                            .font(.caption)
+                            .foregroundStyle(Color.zazuna.secondaryText)
+                    }
+                    .multilineTextAlignment(.leading)
+                } value: {}
             }
         }
     }

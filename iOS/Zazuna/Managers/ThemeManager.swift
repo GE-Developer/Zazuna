@@ -10,8 +10,13 @@ import Foundation
 @MainActor
 @Observable
 final class ThemeManager {
+    @ObservationIgnored var onChange: (() -> Void)?
+    
     var theme: AppTheme {
-        didSet { defaults.set(theme.id, forKey: key) }
+        didSet {
+            defaults.set(theme.id, forKey: key)
+            onChange?()
+        }
     }
     
     static let shared = ThemeManager()

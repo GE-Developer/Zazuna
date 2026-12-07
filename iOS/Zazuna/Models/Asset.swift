@@ -10,7 +10,7 @@ import Foundation
 struct Asset: Identifiable, Hashable {
     var id = UUID()
     var name = ""
-    var amount: Decimal = 0
+    var amount: Decimal?
     var currencyCode: String
     var category = AssetCategory.realEstate
     var customIcon: AssetIcon?

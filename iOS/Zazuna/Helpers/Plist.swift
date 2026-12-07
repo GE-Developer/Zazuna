@@ -18,6 +18,8 @@ struct Plist {
         case exchangeRatesURL = "Exchange Rates URL"
         case exchangeRatesMirrorURL = "Exchange Rates Mirror URL"
         case iconSearchURL = "Icon Search URL"
+        case supabaseURL = "Supabase URL"
+        case supabaseKey = "Supabase Key"
     }
     
     static private let plistName = "Property List"

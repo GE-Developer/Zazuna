@@ -14,6 +14,7 @@ struct TrackedSheetModifier: ViewModifier {
     
     func body(content: Content) -> some View {
         content
+            .environment(\.isSheetContent, true)
             .onAppear(perform: router.sheetAppeared)
             .onDisappear(perform: router.sheetDisappeared)
             .onChange(of: router.dismissCount) { dismiss() }

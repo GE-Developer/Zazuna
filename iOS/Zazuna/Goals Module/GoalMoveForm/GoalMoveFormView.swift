@@ -64,23 +64,9 @@ extension GoalMoveFormView {
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
-    private var principal: some View {
-        VStack(spacing: 0) {
-            Text(vm.title)
-                .font(.headline)
-                .foregroundStyle(Color.zazuna.mainText)
-            Text(vm.subtitle)
-                .font(.caption)
-                .foregroundStyle(Color.zazuna.secondaryText)
-        }
-        .fitsOneLine()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-    
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            principal
+            FormPrincipal(title: vm.title, subtitle: vm.subtitle)
         }
     }
 }

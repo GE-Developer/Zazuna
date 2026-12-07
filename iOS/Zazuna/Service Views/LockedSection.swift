@@ -32,7 +32,7 @@ extension LockedSection {
     
     private var section: some View {
         Section {
-            ForEach(items, content: lockedRow)
+            CardRows(items: items) { lockedRow($0) }
         } header: {
             SectionTitle(title: kind.title)
         } footer: {
@@ -49,7 +49,6 @@ extension LockedSection {
         .swipeActions { deleteButton(for: item).tint(Color.zazuna.destructive) }
         .contextMenu { deleteButton(for: item, role: .destructive) }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     private func deleteButton(for item: Item, role: ButtonRole? = nil) -> some View {

@@ -62,7 +62,7 @@ final class ExportViewModel {
     
     private var journalKey: String {
         let rates = currency.rates?.updatedAt.timeIntervalSinceReferenceDate ?? 0
-        return "\(spendStore.revision)-\(incomeStore.revision)-\(goalMoves.revision)-\(goalStore.goals.hashValue)-\(currency.baseCode)-\(language.currentLanguageID)-\(rates)"
+        return "\(spendStore.revision)-\(incomeStore.revision)-\(goalMoves.revision)-\(goalStore.goals.hashValue)-\(debtStore.revision)-\(currency.baseCode)-\(language.currentLanguageID)-\(rates)"
     }
     
     private var goalsFile: CSVFile {
@@ -79,6 +79,8 @@ final class ExportViewModel {
     private let goalStore = GoalStore.shared
     private let goalMoves = GoalMoveStore.shared
     private let goalExporter = GoalExporter()
+    private let debtStore = DebtStore.shared
+    private let debtExporter = DebtExporter()
     private let categoryStore = CategoryStore.shared
     private let purchases = PurchaseManager.shared
     private let currency = CurrencyManager.shared
@@ -106,7 +108,7 @@ final class ExportViewModel {
         switch section {
         case .payments:
             return L10n("Export.payments.detail") + "\n" + L10n("\(count) Export.records")
-        case .spends, .income, .goals:
+        case .spends, .income, .goals, .debts:
             return L10n("\(count) Export.records")
         }
     }
@@ -137,6 +139,7 @@ final class ExportViewModel {
         case .spends: spendStore.allSpends().count
         case .income: incomeStore.allSpends().count
         case .goals: goalMoves.allMoves.count
+        case .debts: debtStore.debts.count
         }
     }
     
@@ -149,6 +152,7 @@ final class ExportViewModel {
         case .spends: journalFile(.spending)
         case .income: journalFile(.income)
         case .goals: goalsFile
+        case .debts: debtExporter.file(for: debtStore.debts, today: .now) { debtStore.payments(of: $0) }
         }
         
         cachedFiles[section] = (key: key, file: file)

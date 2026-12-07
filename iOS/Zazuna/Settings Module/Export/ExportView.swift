@@ -16,7 +16,6 @@ struct ExportView: View {
         content
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
-            .safeAreaInset(edge: .bottom, spacing: 0) { shareBar }
             .paywall($vm.paywall)
     }
 }
@@ -28,6 +27,7 @@ extension ExportView {
             intro
             sections
             files
+            share
         }
         .listScreenStyle()
     }
@@ -102,8 +102,15 @@ extension ExportView {
         }
     }
     
-    @ViewBuilder
-    private var shareBar: some View {
+    private var share: some View {
+        Section {
+            shareButton
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.zazuna.clear)
+        }
+    }
+    
+    private var shareButton: some View {
         Group {
             if vm.isPremium {
                 ShareLink(items: vm.files, preview: { SharePreview($0.name) }) {
@@ -118,9 +125,6 @@ extension ExportView {
         .prominentButtonStyle()
         .tint(Color.zazuna.accent)
         .disabled(!vm.canShare)
-        .padding(.horizontal)
-        .padding(.vertical, Metrics.barInset)
-        .frame(maxWidth: Metrics.readableWidth)
     }
     
     private func shareLabel(image: Image) -> some View {

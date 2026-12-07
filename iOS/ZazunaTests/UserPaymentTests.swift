@@ -116,9 +116,7 @@ struct UserPaymentTests {
     @Test func markingADifferentPaidAmountChangesOnlyThatCharge() throws {
         let usage = try Usage()
         let payment = try usage.payment("Интернет", 1_000, kind: .expense, first: "2026-01-15")
-        var paid = try #require(usage.payments.payment(id: payment.id))
-        paid.setPaidAmount(1_200, on: Fixture.day("2026-10-15"))
-        try usage.payments.save(paid)
+        try usage.payments.setPaidAmount(1_200, on: Fixture.day("2026-10-15"), of: payment.id)
 
         var reopened = try usage.reopened()
         var history = try reopened.paymentHistory(payment.id)
@@ -130,9 +128,7 @@ struct UserPaymentTests {
         #expect(try #require(reopened.month("2026-09-15")).outgoing.amount == 1_000)
         #expect(reopened.header(.expense).amount == 1_000)
 
-        var unmarked = try #require(reopened.payments.payment(id: payment.id))
-        unmarked.setPaidAmount(nil, on: Fixture.day("2026-10-15"))
-        try reopened.payments.save(unmarked)
+        try reopened.payments.setPaidAmount(nil, on: Fixture.day("2026-10-15"), of: payment.id)
         reopened = try reopened.reopened()
         history = try reopened.paymentHistory(payment.id)
 
@@ -150,9 +146,7 @@ struct UserPaymentTests {
         #expect(usage.header(.expense, mode: .billedSoFar).amount == 0)
         #expect(try usage.paymentHistory(payment.id).entries.first?.date == due)
 
-        var paid = try #require(usage.payments.payment(id: payment.id))
-        paid.setPaidAmount(45_000, on: due)
-        try usage.payments.save(paid)
+        try usage.payments.setPaidAmount(45_000, on: due, of: payment.id)
 
         let reopened = try usage.reopened()
         let history = try reopened.paymentHistory(payment.id)
@@ -169,6 +163,7 @@ struct UserPaymentTests {
         payment.setPaidAmount(450, on: Fixture.day("2026-08-15"))
         payment.rememberPrice(400, until: Fixture.day("2026-04-01"))
         try usage.payments.save(payment)
+        try usage.payments.setPaidAmount(450, on: Fixture.day("2026-08-15"), of: payment.id)
 
         var draft = try #require(usage.payments.payment(id: payment.id))
         let initial = draft
@@ -188,10 +183,9 @@ struct UserPaymentTests {
 
     @Test func movingTheFirstDateCarriesPaidAmountsAlong() throws {
         let usage = try Usage()
-        var payment = try usage.payment("Телефон", 600, kind: .expense, first: "2026-01-15")
-        payment.setPaidAmount(650, on: Fixture.day("2026-09-15"))
-        payment.setPaidAmount(700, on: Fixture.day("2026-10-15"))
-        try usage.payments.save(payment)
+        let payment = try usage.payment("Телефон", 600, kind: .expense, first: "2026-01-15")
+        try usage.payments.setPaidAmount(650, on: Fixture.day("2026-09-15"), of: payment.id)
+        try usage.payments.setPaidAmount(700, on: Fixture.day("2026-10-15"), of: payment.id)
 
         var draft = try #require(usage.payments.payment(id: payment.id))
         let initial = draft
@@ -207,13 +201,11 @@ struct UserPaymentTests {
 
     @Test func switchingToQuarterlyAndBackLosesNoPaidAmount() throws {
         let usage = try Usage()
-        var payment = try usage.payment("Страховка", 1_000, kind: .expense, first: "2026-01-15")
+        let payment = try usage.payment("Страховка", 1_000, kind: .expense, first: "2026-01-15")
 
         for (day, amount) in [("2026-09-15", Decimal(1_100)), ("2026-10-15", 1_200), ("2026-11-15", 1_300)] {
-            payment.setPaidAmount(amount, on: Fixture.day(day))
+            try usage.payments.setPaidAmount(amount, on: Fixture.day(day), of: payment.id)
         }
-
-        try usage.payments.save(payment)
 
         let monthly = try #require(usage.payments.payment(id: payment.id))
         var quarterly = monthly
@@ -239,9 +231,10 @@ struct UserPaymentTests {
     @Test func changingCurrencyStartsTheHistoryInTheNewCurrencyAsTheDialogWarns() throws {
         let usage = try Usage()
         var payment = try usage.payment("iCloud", 299, first: "2026-01-15")
-        payment.setPaidAmount(349, on: Fixture.day("2026-10-15"))
         payment.rememberPrice(199, until: Fixture.day("2026-03-01"))
         try usage.payments.save(payment)
+        try usage.payments.setPaidAmount(349, on: Fixture.day("2026-10-15"), of: payment.id)
+        #expect(try #require(usage.payments.payment(id: payment.id)).paidAmounts.count == 1)
 
         var draft = try #require(usage.payments.payment(id: payment.id))
         let initial = draft

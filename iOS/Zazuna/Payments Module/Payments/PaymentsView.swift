@@ -206,7 +206,12 @@ extension PaymentsView {
     private func section(_ section: PaymentSection) -> some View {
         Section {
             ForEach(section.items) { item in
-                SwipeablePaymentRow(item: item, actions: vm.actions, isHighlighted: item.id == vm.highlightedID)
+                SwipeablePaymentRow(
+                    item: item,
+                    actions: vm.actions,
+                    isHighlighted: item.id == vm.highlightedID,
+                    position: RowPosition(of: item, in: section.items)
+                )
                     .moveDisabled(!vm.canReorder)
             }
             .onMove { vm.move(from: $0, to: $1, in: section) }

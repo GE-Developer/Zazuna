@@ -14,7 +14,7 @@ enum ModelVersion: Int, CaseIterable {
     
     var checksum: String {
         switch self {
-        case .v1: "yEnn694GAD5bHKZ24JwVySb4YXAWtEPOKnNKU91W8T4="
+        case .v1: "BTd3JzNHSusLK46TUQTIk42f5TG4BXfI+2WCNBo701U="
         }
     }
     

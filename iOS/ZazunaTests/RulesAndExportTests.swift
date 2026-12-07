@@ -360,7 +360,7 @@ struct ExportFileTests {
         #expect(lines(spendFile).count - 1 == spends.allSpends().count)
         #expect(lines(incomeFile).count - 1 == incomes.allSpends().count)
         #expect(lines(spendFile).dropFirst().map { String($0.prefix(10)) } == ["2025-12-31", "2026-10-01", "2026-11-01"])
-        #expect(ExportSection.allCases == [.payments, .spends, .income, .goals])
+        #expect(ExportSection.allCases == [.payments, .spends, .income, .goals, .debts])
         #expect(paymentFile.name == builder.fileName(ExportSection.payments.title, today: today))
         #expect(spendFile.name == builder.fileName(ExportSection.spends.title, today: today))
         #expect(incomeFile.name == builder.fileName(ExportSection.income.title, today: today))

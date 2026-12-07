@@ -39,7 +39,7 @@ struct IncomeItemFactory {
             isOverdue: expectation.date < calendar.startOfDay(for: today),
             amount: amount,
             categoryTitle: categoryTitle,
-            accessibilityLabel: [plan.name, subtitle, amount.full, categoryTitle].joined(separator: ", "),
+            accessibilityLabel: [plan.name, subtitle, amount.spokenText, categoryTitle].joined(separator: ", "),
             markLabel: String(format: L10n("Income.mark.a11y"), "\(plan.name), \(amount.full)")
         )
     }

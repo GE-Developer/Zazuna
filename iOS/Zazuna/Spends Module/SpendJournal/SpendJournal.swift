@@ -73,7 +73,7 @@ extension SpendJournal {
     
     private func section(_ day: SpendDay) -> some View {
         Section {
-            ForEach(day.items, content: row)
+            CardRows(items: day.items) { row($0) }
         } header: {
             TotalSectionHeader(title: day.title, total: day.total)
         }
@@ -92,7 +92,6 @@ extension SpendJournal {
         }
         .contextMenu { menu(for: item) }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.groupBackground)
     }
     
     @ViewBuilder

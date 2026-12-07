@@ -5,7 +5,7 @@
 //  Created by GE-Developer
 //
 
-enum AppStorageKey {
+enum AppStorageKey: CaseIterable {
     // MARK: - User Settings
     case theme
     case haptics
@@ -21,6 +21,7 @@ enum AppStorageKey {
     case costPeriod
     case paymentsSegment
     case incomeSegment
+    case assetsSegment
     case incomePeriod
     case trendsFirstMonth
     case trendsLastMonth
@@ -30,6 +31,19 @@ enum AppStorageKey {
     case isPremium
     case premiumUntil
     case isTestPremium
+    
+    // MARK: - Account
+    case installID
+    case pendingPasswordAccount
+    case pendingAppleNames
+    case pendingSignUpName
+    case serverLinks
+    case cachedEntitlement
+    case profileName
+    case termsAcceptedAt
+    case wipeRequested
+    case ownerUserID
+    case keptDataSince
     
     var key: String {
         switch self {
@@ -47,6 +61,7 @@ enum AppStorageKey {
         case .costPeriod: "costPeriod"
         case .paymentsSegment: "paymentsSegment"
         case .incomeSegment: "incomeSegment"
+        case .assetsSegment: "assetsSegment"
         case .incomePeriod: "incomePeriod"
         case .trendsFirstMonth: "trendsFirstMonth"
         case .trendsLastMonth: "trendsLastMonth"
@@ -54,6 +69,24 @@ enum AppStorageKey {
         case .isPremium: "isPremium"
         case .premiumUntil: "premiumUntil"
         case .isTestPremium: "isTestPremium"
+        case .installID: "installID"
+        case .pendingPasswordAccount: "pendingPasswordAccount"
+        case .pendingAppleNames: "pendingAppleNames"
+        case .pendingSignUpName: "pendingSignUpName"
+        case .serverLinks: "serverLinks"
+        case .cachedEntitlement: "cachedEntitlement"
+        case .profileName: "profileName"
+        case .termsAcceptedAt: "termsAcceptedAt"
+        case .wipeRequested: "wipeRequested"
+        case .ownerUserID: "ownerUserID"
+        case .keptDataSince: "keptDataSince"
+        }
+    }
+    
+    var isUserScoped: Bool {
+        switch self {
+        case .profileName, .termsAcceptedAt, .wipeRequested, .cachedEntitlement, .ownerUserID, .keptDataSince, .baseCurrency, .entryCurrency: true
+        default: false
         }
     }
 }

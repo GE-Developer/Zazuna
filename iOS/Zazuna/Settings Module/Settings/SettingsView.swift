@@ -33,24 +33,39 @@ extension SettingsView {
     private var content: some View {
         List {
             header
+            account
             premium
-            customize
+            preferences
+            customization
             manage
             about
         }
         .listScreenStyle()
     }
     
+    private var account: some View {
+        Section {
+            NavigationLink {
+                NavigationLazyView(AccountView())
+            } label: {
+                SettingsRow(title: vm.accountTitle, image: Image.system.account, value: vm.accountText, valueTruncation: .middle)
+            }
+        }
+        .listRowBackground(Color.zazuna.groupBackground)
+    }
+    
     @ViewBuilder
     private var premium: some View {
         if vm.isPremium {
             Section {
-                SettingsRow(title: vm.premiumTitle, image: Image.system.premium, value: vm.premiumText)
+                PremiumRow(title: vm.premiumTitle, value: vm.premiumText)
+                    .listRowBackground(PremiumShine())
                 
                 if vm.hasSubscription {
                     Button(action: manageSubscription) {
                         SettingsRow(title: vm.manageSubscriptionTitle, image: Image.system.manage)
                     }
+                    .listRowBackground(Color.zazuna.groupBackground)
                 }
             } footer: {
                 if vm.hasDoublePremium {
@@ -58,7 +73,6 @@ extension SettingsView {
                         .foregroundStyle(Color.zazuna.secondaryText)
                 }
             }
-            .listRowBackground(Color.zazuna.groupBackground)
         } else {
             Section {
                 Button(action: { vm.paywall = .general }) {
@@ -69,8 +83,7 @@ extension SettingsView {
         }
     }
     
-    @ViewBuilder
-    private var customize: some View {
+    private var preferences: some View {
         Section {
             link(vm.currencyTitle, Image.system.currency, vm.currencyCode) {
                 CurrencyPickerView(selection: $vm.currencyCode)
@@ -79,16 +92,20 @@ extension SettingsView {
                 CurrencyPickerView(selection: $vm.entryChoice, follow: vm.entryFollow)
             }
         } header: {
-            SectionTitle(title: vm.customizeTitle, isSecondary: true)
+            SectionTitle(title: vm.preferencesTitle, isSecondary: true)
         } footer: {
             FormHint(text: vm.currencyFooter)
         }
         .listRowBackground(Color.zazuna.groupBackground)
-        
+    }
+    
+    private var customization: some View {
         Section {
             link(vm.appearanceTitle, Image.system.appearance) { AppearanceView() }
             link(vm.languageTitle, Image.system.language, vm.languageText) { LanguageView() }
             hapticsToggle
+        } header: {
+            SectionTitle(title: vm.customizationTitle, isSecondary: true)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
@@ -96,6 +113,15 @@ extension SettingsView {
     private var manage: some View {
         Section {
             link(vm.exportTitle, Image.system.share, vm.exportFormat) { ExportView() }
+            HStack(spacing: 8) {
+                SettingsRow(title: vm.importTitle, image: Image.system.importData)
+                Image.system.ai
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Color.zazuna.ai)
+                    .accessibilityHidden(true)
+            }
+        } header: {
+            SectionTitle(title: vm.dataTitle, isSecondary: true)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
@@ -126,14 +152,15 @@ extension SettingsView {
     private var header: some View {
         Section {
             AppVersion(
-                name: vm.appName,
+                greeting: { vm.greeting(at: $0) },
+                shortGreeting: { vm.shortGreeting(at: $0) },
                 version: vm.versionText,
                 isHighlighted: vm.isVersionArmed,
                 onLongPress: vm.armVersion,
                 onTaps: vm.openDeveloper
             )
             .onDisappear(perform: vm.disarmVersion)
-                .listRowBackground(Color.zazuna.clear)
+            .listRowBackground(Color.zazuna.clear)
         }
     }
     

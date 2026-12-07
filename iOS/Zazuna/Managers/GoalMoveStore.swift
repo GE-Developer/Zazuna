@@ -138,7 +138,7 @@ final class GoalMoveStore {
             guard let goal = try stack.first(GoalEntity.self, id: goalID) else { continue }
             
             let move = GoalMoveEntity(context: stack.context)
-            move.id = UUID()
+            move.id = .incomePart(income: spend.id, goal: goalID)
             move.kind = GoalMoveKind.deposit.rawValue
             move.createdAt = .now
             move.goal = goal

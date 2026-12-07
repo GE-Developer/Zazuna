@@ -10,57 +10,54 @@ import Foundation
 @MainActor
 @Observable
 final class RootViewModel {
-    var widgetSource: WidgetSource {
-        widgets.source
+    var phase: RootPhase {
+        switch auth.gate {
+        case .checking: .loading
+        case .signingIn: .auth
+        case .needsPassword: .setPassword
+        case .signedIn: sync.isRestoring ? .restoring : .session
+        }
+    }
+    
+    var restoringTitle: String {
+        L10n("Sync.restoring")
+    }
+    
+    var sessionID: String {
+        "\(auth.userID?.uuidString ?? "")-\(userData.resetCount)"
     }
     
     var languageID: String {
         language.currentLanguageID
     }
     
-    var payments: [Payment] {
-        paymentStore.payments
-    }
-    
     var isPremium: Bool {
         purchases.isPremium
-    }
-    
-    var premiumUntil: Date? {
-        purchases.premiumUntil
-    }
-    
-    var timeZoneRevision: Int {
-        timeZone.revision
     }
     
     private var wasInBackground = false
     
     let language = LanguageManager.shared
     
-    private let paymentStore = PaymentStore.shared
+    private let auth = AuthManager.shared
+    private let userData = UserDataManager.shared
+    private let sync = SyncManager.shared
     private let purchases = PurchaseManager.shared
-    private let widgets = WidgetUpdater.shared
-    private let reminders = ReminderManager.shared
     private let currency = CurrencyManager.shared
     private let icons = AppIconManager.shared
-    private let timeZone = TimeZoneObserver.shared
     
     func start() async {
+        auth.start()
         await purchases.start()
     }
     
-    func refreshDay() {
-        rescheduleReminders()
-        updateWidgets()
+    func appBecameActive() {
+        userData.appBecameActive()
+        auth.revalidateIfNeeded()
     }
     
-    func updateWidgets() {
-        widgets.update()
-    }
-    
-    func rescheduleReminders() {
-        reminders.reschedule(for: isPremium ? payments : [], until: premiumUntil)
+    func watchSession() async {
+        await auth.watchSession()
     }
     
     func resetIconIfNeeded() async {
@@ -68,6 +65,9 @@ final class RootViewModel {
     }
     
     func sceneChanged(isActive: Bool, isBackground: Bool) async {
+        if isBackground {
+            userData.appMovedToBackground()
+        }
         wasInBackground = wasInBackground || isBackground
         guard isActive else { return }
         

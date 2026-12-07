@@ -10,8 +10,13 @@ import Foundation
 @MainActor
 @Observable
 final class AccentColorManager {
+    @ObservationIgnored var onChange: (() -> Void)?
+    
     var currentColor: AccentColor {
-        didSet { defaults.set(currentColor.id, forKey: key) }
+        didSet {
+            defaults.set(currentColor.id, forKey: key)
+            onChange?()
+        }
     }
     
     static let shared = AccentColorManager()

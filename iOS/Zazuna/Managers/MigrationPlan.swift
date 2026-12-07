@@ -21,9 +21,10 @@ struct MigrationPlan {
     
     let modelURL: URL
     
-    func manager() -> NSStagedMigrationManager {
+    func manager() -> NSStagedMigrationManager? {
         let versions = ModelVersion.allCases
-        return NSStagedMigrationManager(zip(versions, versions.dropFirst()).map(stage))
+        guard versions.count > 1 else { return nil }
+        return NSStagedMigrationManager(zip(versions, versions.dropFirst()).map { stage(from: $0, to: $1) })
     }
     
     func url(of version: ModelVersion) -> URL {
@@ -37,11 +38,6 @@ struct MigrationPlan {
     private func stage(from current: ModelVersion, to next: ModelVersion) -> NSCustomMigrationStage {
         let stage = NSCustomMigrationStage(migratingFrom: reference(current), to: reference(next))
         stage.label = "\(current.rawValue)-\(next.rawValue)"
-        
-        switch next {
-        case .v1: break
-        }
-        
         return stage
     }
 }

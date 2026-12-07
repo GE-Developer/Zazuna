@@ -63,6 +63,11 @@ final class CurrencyManager {
         }
     }
     
+    func reset(locale: Locale = .current) {
+        baseCode = Self.regionCode(of: locale)
+        entryChoice = nil
+    }
+    
     func convertToBase(_ amount: Decimal, from code: String) -> Decimal? {
         guard code != baseCode else { return amount }
         return rates?.convert(amount, from: code, to: baseCode)
@@ -103,5 +108,25 @@ final class CurrencyManager {
             withIntermediateDirectories: true
         )
         try? JSONEncoder().encode(rates).write(to: cacheURL, options: .atomic)
+    }
+}
+
+// MARK: - Sync
+extension CurrencyManager: SyncSettings {
+    var syncFields: [String: SyncValue] {
+        [
+            SyncSettingsField.baseCurrency: .string(baseCode),
+            SyncSettingsField.entryCurrency: entryChoice.map(SyncValue.string) ?? .null
+        ]
+    }
+    
+    func applySync(_ fields: [String: SyncValue]) {
+        if let code = fields[SyncSettingsField.baseCurrency]?.string, codes.contains(code) {
+            baseCode = code
+        }
+        
+        if let value = fields[SyncSettingsField.entryCurrency] {
+            entryChoice = value.string
+        }
     }
 }

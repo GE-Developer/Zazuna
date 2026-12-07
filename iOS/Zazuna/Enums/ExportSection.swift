@@ -10,6 +10,7 @@ enum ExportSection: String, CaseIterable, Identifiable {
     case spends
     case income
     case goals
+    case debts
     
     var id: String { rawValue }
     
@@ -20,6 +21,7 @@ enum ExportSection: String, CaseIterable, Identifiable {
         case .spends: L10n("Export.spends")
         case .income: L10n("Export.income")
         case .goals: L10n("Segment.goals")
+        case .debts: L10n("Segment.debts")
         }
     }
 }

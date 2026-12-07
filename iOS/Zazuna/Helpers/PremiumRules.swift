@@ -9,6 +9,7 @@ struct PremiumRules {
     static let freePayments = 2
     static let freeAssets = 1
     static let freeGoals = 1
+    static let freeDebts = 1
     static let freeTrendMonths = 6
     
     static func available<Item>(_ items: [Item], limit: Int, isPremium: Bool) -> [Item] {
@@ -25,5 +26,9 @@ struct PremiumRules {
     
     static func canAddGoal(to count: Int, isPremium: Bool) -> Bool {
         isPremium || count < freeGoals
+    }
+    
+    static func canAddDebt(to count: Int, isPremium: Bool) -> Bool {
+        isPremium || count < freeDebts
     }
 }

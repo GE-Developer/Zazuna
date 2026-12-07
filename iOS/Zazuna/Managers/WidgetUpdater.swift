@@ -58,6 +58,11 @@ final class WidgetUpdater {
         Task { await savePictures(for: snapshot) }
     }
     
+    func clear() {
+        guard store.remove() else { return }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+    
     private func savePictures(for snapshot: WidgetSnapshot) async {
         if await pictures.saveMissing(snapshot.pictureURLs) {
             WidgetCenter.shared.reloadAllTimelines()
