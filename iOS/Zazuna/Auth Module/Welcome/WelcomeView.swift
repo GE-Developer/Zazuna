@@ -19,8 +19,9 @@ struct WelcomeView: View {
     var body: some View {
         content
             .toolbar(.hidden, for: .navigationBar)
+            .task { await vm.loadLegalLinks() }
             .alert(vm.noticeTitle, isPresented: $vm.isShowingNotice) {
-                Button(vm.okTitle) {}
+                Button(vm.titles.ok) {}
             } message: {
                 Text(vm.noticeMessage)
             }
@@ -71,19 +72,15 @@ extension WelcomeView {
                 }
             }
         } label: {
-            Label {
-                Text(vm.languageName)
-            } icon: {
-                Image.system.language
-            }
-            .labelStyle(.titleAndIcon)
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(Color.zazuna.mainText)
-            .padding(.horizontal, Metrics.spaceM)
-            .frame(minHeight: Metrics.pillHeight)
-            .background(Color.zazuna.groupBackground, in: .capsule)
-            .frame(minHeight: Metrics.hitTarget)
-            .contentShape(.rect)
+            IconLabel(title: vm.languageName, image: Image.system.language)
+                .labelStyle(.titleAndIcon)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Color.zazuna.mainText)
+                .padding(.horizontal, Metrics.spaceM)
+                .frame(minHeight: Metrics.pillHeight)
+                .background(Color.zazuna.groupBackground, in: .capsule)
+                .frame(minHeight: Metrics.hitTarget)
+                .contentShape(.rect)
         }
         .pointerHighlight(.capsule)
         .disabled(vm.isLoading)
@@ -106,18 +103,7 @@ extension WelcomeView {
             }
             
             signUpButton
-            
-            Toggle(isOn: $vm.isTermsAccepted.animation()) {
-                Text(vm.termsText)
-            }
-            .toggleStyle(.checkCircle)
-            .accessibilityActions {
-                ForEach(vm.legalLinks) { link in
-                    Button(link.title) {
-                        openURL(link.url)
-                    }
-                }
-            }
+            termsToggle
         }
     }
     
@@ -164,7 +150,7 @@ extension WelcomeView {
             .frame(maxWidth: .infinity, minHeight: Metrics.hitTarget)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableText)
         .disabled(!vm.canSignUp)
         .opacity(vm.isTermsAccepted ? 1 : Metrics.disabledOpacity)
         .accessibilityLabel(vm.signUpTitle)
@@ -178,6 +164,20 @@ extension WelcomeView {
         Text(vm.signUpTitle)
             .fontWeight(.semibold)
             .foregroundStyle(Color.zazuna.accent)
+    }
+    
+    private var termsToggle: some View {
+        Toggle(isOn: $vm.isTermsAccepted.animation(.feedback)) {
+            Text(vm.termsText)
+        }
+        .toggleStyle(.checkCircle)
+        .accessibilityActions {
+            ForEach(vm.legalLinks) { link in
+                Button(link.title) {
+                    openURL(link.url)
+                }
+            }
+        }
     }
 }
 

@@ -64,7 +64,7 @@ extension AuthField {
         }
         .contentShape(shape)
         .onTapGesture { focus = kind }
-        .animation(.default, value: isFocused)
+        .animation(.feedback, value: isFocused)
     }
     
     private var input: some View {
@@ -103,7 +103,7 @@ extension AuthField {
     
     private var revealButton: some View {
         Button {
-            isRevealed.toggle()
+            withAnimation(.feedback) { isRevealed.toggle() }
         } label: {
             Label {
                 Text(revealTitle ?? title)
@@ -116,7 +116,7 @@ extension AuthField {
             .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .pointerHighlight(.circle)
         .opacity(text.isEmpty ? 0 : 1)
         .disabled(text.isEmpty)

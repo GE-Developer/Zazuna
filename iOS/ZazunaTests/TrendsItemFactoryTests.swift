@@ -153,23 +153,6 @@ struct TrendsLinkTests {
         #expect(url.absoluteString == "zazuna://payments")
         #expect(DeepLink(url) == .payments)
     }
-    
-    @Test func ledgerPresenceIsKnownWithoutReadingAmounts() throws {
-        let stack = CoreDataStack(storeURL: URL(fileURLWithPath: "/dev/null"))
-        let assets = AssetStore(stack: stack)
-        let entries = AssetEntryStore(stack: stack, assetStore: assets)
-        let flat = Asset(name: "Квартира", amount: 1_000_000, currencyCode: "RUB", category: .realEstate)
-        let entry = Fixture.entry(.income, 40_000, on: "2026-11-10", category: .rent, assetID: flat.id)
-        
-        #expect(!entries.hasEntries)
-        
-        try assets.save(flat)
-        try entries.save(entry)
-        #expect(entries.hasEntries)
-        
-        try entries.delete(entry)
-        #expect(!entries.hasEntries)
-    }
 }
 
 @MainActor
@@ -303,7 +286,6 @@ struct TrendsWindowContentTests {
     @Test func missingRatesOfLockedMonthsAreNotMentioned() {
         var locked = FlowMonth(start: Fixture.day("2026-05-01"))
         locked.excluded = [UUID()]
-        locked.unpriced = [UUID()]
         var open = FlowMonth(start: Fixture.day("2026-06-01"))
         open.outgoing = CostSummary(amount: 10)
         open.amounts = [FlowKey(kind: .spending, categoryID: nil): 10]
@@ -397,10 +379,9 @@ struct TrendsWindowContentTests {
         #expect(focused.chart.bars.map(\.value) == [120])
     }
     
-    @Test(.enabled(if: !UserDefaults.standard.bool(forKey: AppStorageKey.isPremium.key)))
-    func lockedPaymentsStayOutOfTheDynamics() throws {
+    @Test func lockedPaymentsStayOutOfTheDynamics() throws {
         let stack = CoreDataStack(storeURL: URL(fileURLWithPath: "/dev/null"))
-        let store = PaymentStore(stack: stack)
+        let store = PaymentStore(stack: stack, purchases: Fixture.purchases())
         
         for (index, name) in ["Первый", "Второй", "Третий"].enumerated() {
             var payment = Fixture.payment(name: name, amount: Decimal(100 * (index + 1)), first: "2026-11-02")

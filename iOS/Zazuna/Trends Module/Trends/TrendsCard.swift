@@ -18,43 +18,44 @@ struct TrendsCard: View {
     private let regularHeight: CGFloat = 300
     private let valuesHeight: CGFloat = 44
     private let notedValuesHeight: CGFloat = 60
-    private let setAsideOpacity = 0.45
     private let pagerSize: CGFloat = 28
+    private let chartLeading: CGFloat = 6
     
     var body: some View {
         content
-            .padding(.vertical, 12)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.zazuna.groupBackground)
+            .padding(.top, pagerInset)
+            .padding(.bottom, Metrics.cardInset)
+            .cardSurface()
     }
 }
 
 // MARK: - Builder
 extension TrendsCard {
     private var content: some View {
-        VStack(alignment: .leading, spacing: Metrics.blockSpacing) {
+        VStack(alignment: .leading, spacing: 0) {
             top
                 .padding(.leading, Metrics.cardInset)
-                .padding(.trailing, Metrics.cardInset - (Metrics.hitTarget - pagerSize) / 2)
+                .padding(.trailing, pagerInset)
             
             values
                 .padding(.horizontal, Metrics.cardInset)
             
             chart
-                .padding(.leading, 6)
-                .padding(.trailing, 12)
+                .padding(.top, Metrics.spaceM)
+                .padding(.leading, chartLeading)
+                .padding(.trailing, Metrics.spaceM)
         }
     }
     
     private var top: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.spaceS) {
             ZStack(alignment: .leading) {
                 period
-                    .animation(.zazuna(reduceMotion: reduceMotion)) { $0.opacity(vm.selectedTitle == nil ? 1 : 0) }
+                    .animation(.feedback) { $0.opacity(vm.selectedTitle == nil ? 1 : 0) }
                     .accessibilityHidden(vm.selectedTitle != nil)
                 
                 selectedMonth
-                    .animation(.zazuna(reduceMotion: reduceMotion)) { $0.opacity(vm.selectedTitle == nil ? 0 : 1) }
+                    .animation(.feedback) { $0.opacity(vm.selectedTitle == nil ? 0 : 1) }
                     .disabled(vm.selectedTitle == nil)
                     .accessibilityHidden(vm.selectedTitle == nil)
             }
@@ -68,19 +69,16 @@ extension TrendsCard {
     @ViewBuilder
     private var period: some View {
         if vm.isCustom {
-            Button(action: vm.showRange) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Button(action: { vm.showRange() }) {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.spaceXS) {
                     periodText
                     
-                    Image.system.expand
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Color.zazuna.secondaryText)
-                        .accessibilityHidden(true)
+                    ExpandMark(font: .caption.weight(.bold))
                 }
                 .frame(minHeight: Metrics.hitTarget)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .pointerHighlight(.capsule)
             .accessibilityHint(vm.changeRangeHint)
         } else {
@@ -98,25 +96,19 @@ extension TrendsCard {
     }
     
     private var selectedMonth: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Metrics.labelGap) {
             Text(vm.selectedTitle ?? "")
                 .font(.headline)
                 .foregroundStyle(Color.zazuna.mainText)
                 .fitsOneLine()
             
-            Button(action: vm.clearSelection) {
-                Image.system.close
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Color.zazuna.secondaryText)
-                    .frame(width: pagerSize, height: pagerSize)
-                    .background(Color.zazuna.background, in: .circle)
-                    .frame(minWidth: Metrics.hitTarget, minHeight: Metrics.hitTarget)
-                    .contentShape(.rect)
+            Button(action: { vm.clearSelection() }) {
+                circleIcon(Image.system.close, color: Color.zazuna.secondaryText)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .pointerHighlight(.circle)
             .keyboardShortcut(.cancelAction)
-            .accessibilityLabel(vm.closeTitle)
+            .accessibilityLabel(vm.titles.close)
         }
     }
     
@@ -139,12 +131,14 @@ extension TrendsCard {
     @ViewBuilder
     private var values: some View {
         if vm.isWindowLocked {
-            LinkButton(title: vm.lockedTitle, action: vm.showPremium)
+            LinkButton(title: vm.lockedTitle, action: { vm.showPremium() })
                 .accessibilityHint(vm.premiumHint)
                 .frame(height: shownValuesHeight, alignment: .leading)
         } else {
-            HStack(alignment: .top, spacing: 12) {
-                ForEach(vm.values, content: tile)
+            HStack(alignment: .top, spacing: Metrics.spaceM) {
+                ForEach(vm.values) { tile in
+                    FlowTileView(tile: tile, clearHint: vm.clearTitle, clear: tile.isClearable ? { vm.clearFocus() } : nil)
+                }
             }
             .frame(height: shownValuesHeight, alignment: .top)
         }
@@ -158,95 +152,49 @@ extension TrendsCard {
             descriptor: CashflowChartDescriptor(
                 title: vm.chartTitle,
                 summary: vm.summary,
-                monthTitle: vm.monthAxisTitle,
-                amountTitle: vm.amountAxisTitle,
+                monthTitle: vm.titles.month,
+                amountTitle: vm.titles.amount,
                 incomeTitle: vm.incomeTitle,
                 outflowTitle: vm.outflowTitle,
                 code: vm.code,
                 data: data,
                 locale: vm.locale
             ),
-            lockedText: vm.lockedText,
-            lockedHint: vm.premiumHint,
-            lockedLabel: vm.lockedLabel,
             emptyText: vm.emptyChartText,
-            tap: vm.tap,
-            unlock: vm.showPremium
+            controls: CashflowChartControls(
+                lockedText: vm.lockedText,
+                lockedLabel: vm.lockedLabel,
+                lockedHint: vm.premiumHint,
+                tap: { vm.tap($0) },
+                unlock: { vm.showPremium() }
+            )
         )
         .animation(.zazuna(reduceMotion: reduceMotion), value: data.selection)
         .id(vm.windowID)
         .transition(.opacity)
         .frame(height: horizontalSizeClass == .regular ? regularHeight : compactHeight)
-        .animation(.zazuna(reduceMotion: reduceMotion), value: vm.windowID)
+        .animation(.feedback, value: vm.windowID)
     }
     
     private func pageButton(_ image: Image, title: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            image
-                .font(.caption.weight(.bold))
-                .foregroundStyle(Color.zazuna.mainText)
-                .frame(width: pagerSize, height: pagerSize)
-                .background(Color.zazuna.background, in: .circle)
-                .frame(minWidth: Metrics.hitTarget, minHeight: Metrics.hitTarget)
-                .contentShape(.rect)
+            circleIcon(image, color: Color.zazuna.mainText)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .pointerHighlight(.circle)
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.35)
+        .opacity(isEnabled ? 1 : Metrics.disabledOpacity)
         .accessibilityLabel(title)
     }
     
-    @ViewBuilder
-    private func tile(_ tile: FlowTile) -> some View {
-        if tile.isClearable {
-            Button(action: vm.clearFocus) {
-                tileLabel(tile)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(vm.clearTitle)
-        } else {
-            tileLabel(tile)
-        }
-    }
-    
-    private func tileLabel(_ tile: FlowTile) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                FlowMarkerView(marker: tile.marker, color: tile.color)
-                
-                Text(tile.heading)
-                    .fitsOneLine()
-                
-                if tile.isClearable {
-                    Image.system.close
-                        .font(.caption2.weight(.bold))
-                        .accessibilityHidden(true)
-                }
-            }
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(Color.zazuna.secondaryText)
-            
-            MoneyLabel(money: tile.amount)
-                .font(.headline)
-                .fontDesign(.monospaced)
-                .foregroundStyle(tile.isIncome ? Color.zazuna.income : Color.zazuna.mainText)
-            
-            if let note = tile.note {
-                HStack(spacing: 6) {
-                    FlowMarkerView(marker: tile.marker, color: tile.color)
-                        .opacity(setAsideOpacity)
-                    
-                    Text(note)
-                        .fitsOneLine()
-                }
-                .font(.caption)
-                .foregroundStyle(Color.zazuna.secondaryText)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+    private func circleIcon(_ image: Image, color: Color) -> some View {
+        image
+            .font(.caption.weight(.bold))
+            .foregroundStyle(color)
+            .frame(width: pagerSize, height: pagerSize)
+            .background(Color.zazuna.background, in: .circle)
+            .frame(minWidth: Metrics.hitTarget, minHeight: Metrics.hitTarget)
+            .contentShape(.rect)
     }
 }
 
@@ -262,5 +210,9 @@ extension TrendsCard {
     
     private var shownValuesHeight: CGFloat {
         vm.hasSetAside ? notedValuesHeight : valuesHeight
+    }
+    
+    private var pagerInset: CGFloat {
+        Metrics.cardInset - (Metrics.hitTarget - pagerSize) / 2
     }
 }

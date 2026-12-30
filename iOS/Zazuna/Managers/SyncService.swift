@@ -15,6 +15,7 @@ struct SyncService: SyncTransport {
         let settingsAt: String?
         let limit: Int
         let appVersion: String
+        let stream: String
         
         enum CodingKeys: String, CodingKey {
             case cursor = "p_cursor"
@@ -22,6 +23,7 @@ struct SyncService: SyncTransport {
             case settingsAt = "p_settings_at"
             case limit = "p_limit"
             case appVersion = "p_app_version"
+            case stream = "p_stream"
         }
     }
     
@@ -61,9 +63,16 @@ struct SyncService: SyncTransport {
     private let upgradeRequiredStatus = 426
     private let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     
-    func pull(after cursor: Int64, epoch: Int64?, settingsAt: String?, limit: Int) async throws -> SyncPage {
+    func pull(after cursor: Int64, epoch: Int64?, settingsAt: String?, limit: Int, stream: SyncStream) async throws -> SyncPage {
         let function = pullFunction
-        let params = PullParams(cursor: cursor, epoch: epoch, settingsAt: settingsAt, limit: limit, appVersion: appVersion)
+        let params = PullParams(
+            cursor: cursor,
+            epoch: epoch,
+            settingsAt: settingsAt,
+            limit: limit,
+            appVersion: appVersion,
+            stream: stream.rawValue
+        )
         
         return try await call { db in
             try await db
@@ -105,8 +114,9 @@ struct SyncService: SyncTransport {
                 try await operation(db)
             }
         } catch {
-            guard isUpdateRequired(error) else { throw error }
-            throw SyncUpdateRequired()
+            if isUpdateRequired(error) { throw SyncUpdateRequired() }
+            guard let refusal = error as? PostgrestError else { throw error }
+            throw SyncRefused(code: refusal.code, details: String(describing: refusal))
         }
     }
     

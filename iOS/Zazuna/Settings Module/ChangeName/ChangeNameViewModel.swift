@@ -26,15 +26,15 @@ final class ChangeNameViewModel {
     let title: String
     let nameTitle = L10n("Auth.name")
     let namePrompt = L10n("Auth.Name.prompt")
-    let saveTitle = L10n("PaymentForm.save")
-    let doneTitle = L10n("Payments.Action.done")
+    let titles = CommonTitles()
     
     private let profile = ProfileManager.shared
     private let changes = ChangeRunner()
     
     init() {
-        name = ProfileManager.shared.name ?? ""
-        title = NameAction(name: ProfileManager.shared.name).title
+        let currentName = ProfileManager.shared.name
+        name = currentName ?? ""
+        title = NameAction(name: currentName).title
     }
     
     func save() -> Bool {

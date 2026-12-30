@@ -10,6 +10,8 @@ import Foundation
 @MainActor
 @Observable
 final class CurrencyManager {
+    @ObservationIgnored var onChange: ((Set<String>) -> Void)?
+    
     var baseCode: String {
         didSet { defaults.set(baseCode, forKey: key) }
     }
@@ -26,10 +28,24 @@ final class CurrencyManager {
         entryChoice.map { !codes.contains($0) } ?? true
     }
     
-    private(set) var rates: ExchangeRates?
-    private(set) var isRefreshing = false
+    var snapshot: CurrencySnapshot {
+        CurrencySnapshot(baseCode: baseCode, rates: rates)
+    }
     
-    static let shared = CurrencyManager()
+    var conversion: TotalsCalculator.Conversion {
+        snapshot.conversion
+    }
+    
+    var exchange: ConversionCalculator.Exchange {
+        snapshot.exchange
+    }
+    
+    private(set) var rates: ExchangeRates? {
+        didSet { ratesRevision += 1 }
+    }
+    
+    private(set) var ratesRevision = 0
+    private(set) var isRefreshing = false
     
     let codes = CurrencyManager.supportedCodes
     
@@ -63,23 +79,31 @@ final class CurrencyManager {
         }
     }
     
-    func reset(locale: Locale = .current) {
-        baseCode = Self.regionCode(of: locale)
+    func reset() {
+        baseCode = Self.regionCode(of: .current)
         entryChoice = nil
     }
     
+    func choose(base code: String) {
+        baseCode = code
+        onChange?([SyncSettingsField.baseCurrency])
+    }
+    
+    func choose(entry choice: String?) {
+        entryChoice = choice
+        onChange?([SyncSettingsField.entryCurrency])
+    }
+    
     func convertToBase(_ amount: Decimal, from code: String) -> Decimal? {
-        guard code != baseCode else { return amount }
-        return rates?.convert(amount, from: code, to: baseCode)
+        snapshot.toBase(amount, from: code)
     }
     
     func convert(_ amount: Decimal, from source: String, to target: String) -> Decimal? {
-        guard source != target else { return amount }
-        return rates?.convert(amount, from: source, to: target)
+        snapshot.convert(amount, from: source, to: target)
     }
     
-    func refreshIfNeeded(now: Date = .now) async {
-        guard now >= rates?.nextUpdateAt ?? .distantPast else { return }
+    func refreshIfNeeded() async {
+        guard AppDependencies.now >= rates?.nextUpdateAt ?? .distantPast else { return }
         await refresh()
     }
     
@@ -90,7 +114,7 @@ final class CurrencyManager {
         isRefreshing = true
         defer { isRefreshing = false }
         
-        guard let newRates = try? await service.fetch() else { return false }
+        guard let newRates = await Log.currency.attempt("Exchange rates not loaded", { try await service.fetch() }) else { return false }
         
         rates = newRates
         saveToCache(newRates)
@@ -111,12 +135,21 @@ final class CurrencyManager {
     }
 }
 
+// MARK: - Shared
+extension CurrencyManager {
+    static var shared: CurrencyManager {
+        AppDependencies.scoped?.currency ?? live
+    }
+    
+    private static let live = CurrencyManager()
+}
+
 // MARK: - Sync
 extension CurrencyManager: SyncSettings {
     var syncFields: [String: SyncValue] {
         [
             SyncSettingsField.baseCurrency: .string(baseCode),
-            SyncSettingsField.entryCurrency: entryChoice.map(SyncValue.string) ?? .null
+            SyncSettingsField.entryCurrency: entryChoice.map { SyncValue.string($0) } ?? .null
         ]
     }
     

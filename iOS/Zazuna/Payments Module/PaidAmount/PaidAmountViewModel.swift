@@ -13,8 +13,8 @@ final class PaidAmountViewModel {
     var amount: AmountInput
     
     var canSave: Bool {
-        guard amount.text.isEmpty || (amount.value ?? 0) > 0 else { return false }
-        return amount.hasChanges || !isMarked && amount.value != nil
+        guard let value = amount.value, value > 0 else { return false }
+        return amount.hasChanges || !isMarked
     }
     
     var hasChanges: Bool {
@@ -42,39 +42,28 @@ final class PaidAmountViewModel {
         L10n("PaidAmount.mark")
     }
     
-    var unmarkTitle: String {
-        L10n("PaidAmount.unmark")
-    }
-    
-    var hint: String {
-        payment.amount == nil ? L10n("PaidAmount.hint") : L10n("PaidAmount.hint.priced")
-    }
-    
     let actions = PaymentActions()
-    let titles = FormTitles()
-    let isMarked: Bool
+    let titles = CommonTitles()
     
+    private let isMarked: Bool
     private let payment: Payment
     private let date: Date
     private let store = PaymentStore.shared
     
-    init(payment: Payment, date: Date) {
+    init(payment: Payment, date: Date, amount named: Decimal? = nil) {
         self.payment = payment
         self.date = date
-        isMarked = payment.paidAmount(on: date) != nil
-        amount = AmountInput(payment.paidAmount(on: date) ?? payment.price(on: date))
+        let paidAmount = payment.paidAmount(on: date)
+        isMarked = paidAmount != nil
+        amount = AmountInput(paidAmount ?? payment.price(on: date))
+        
+        if let named {
+            amount.fill(named)
+        }
     }
     
     func save() -> Bool {
-        guard canSave else { return false }
-        return mark(amount.value)
-    }
-    
-    func unmark() -> Bool {
-        mark(nil)
-    }
-    
-    private func mark(_ amount: Decimal?) -> Bool {
-        actions.changes.run(.success) { try store.setPaidAmount(amount, on: date, of: payment.id) }
+        guard canSave, let value = amount.value else { return false }
+        return actions.changes.run(.success) { try store.setPaidAmount(value, on: date, of: payment.id) }
     }
 }

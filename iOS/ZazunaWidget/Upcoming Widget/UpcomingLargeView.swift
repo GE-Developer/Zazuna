@@ -29,8 +29,8 @@ extension UpcomingLargeView {
     }
     
     private var summary: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: Metrics.spaceM) {
+            VStack(alignment: .leading, spacing: Metrics.spaceXXS) {
                 FittingText(text: vm.leftTitle, shortText: vm.leftShortTitle)
                     .font(.footnote.weight(.medium))
                 MoneyLabel(money: vm.leftAmount)

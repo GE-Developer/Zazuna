@@ -9,7 +9,7 @@ import SwiftUI
 
 struct DeleteSection: View {
     let title: String
-    let action: () -> Void
+    let action: @MainActor () -> Void
     
     var body: some View {
         Section {

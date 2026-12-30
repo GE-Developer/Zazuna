@@ -35,7 +35,7 @@ struct PaymentEditor {
         }
         
         if new.firstBillDate != old.firstBillDate || new.cycle != old.cycle {
-            return mover.moved(amounts, in: new)
+            return mover.moved(amounts, in: new, notAfter: new.cycle == old.cycle ? nil : AppDependencies.now)
         }
         
         return nil
@@ -51,5 +51,14 @@ struct PaymentEditor {
         }
         
         return edited
+    }
+    
+    func needsCurrencyQuestion(_ edited: Payment, initial: Payment, hasPastPayments: Bool) -> Bool {
+        edited.currencyCode != initial.currencyCode && hasPastPayments
+    }
+    
+    func needsPriceQuestion(_ edited: Payment, initial: Payment, hasPastPayments: Bool) -> Bool {
+        guard edited.amount != initial.amount, edited.currencyCode == initial.currencyCode else { return false }
+        return hasPastPayments
     }
 }

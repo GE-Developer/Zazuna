@@ -11,11 +11,14 @@ struct RowTitles: View {
     let title: String
     let subtitle: String?
     var subtitleImage: Image?
+    var titleColor = Color.zazuna.mainText
     var subtitleColor = Color.zazuna.secondaryText
+    var subtitleFont = Font.caption
+    var lines: Int? = 2
     
     var body: some View {
         content
-            .lineLimit(2)
+            .lineLimit(lines)
             .multilineTextAlignment(.leading)
     }
 }
@@ -23,13 +26,13 @@ struct RowTitles: View {
 // MARK: - Builder
 extension RowTitles {
     private var content: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Metrics.spaceXXS) {
             Text(title)
-                .foregroundStyle(Color.zazuna.mainText)
+                .foregroundStyle(titleColor)
             
             if let subtitle {
                 subtitleLine(subtitle)
-                    .font(.caption)
+                    .font(subtitleFont)
                     .foregroundStyle(subtitleColor)
             }
         }

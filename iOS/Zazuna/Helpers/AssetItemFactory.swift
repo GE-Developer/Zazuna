@@ -17,7 +17,7 @@ struct AssetItemFactory {
     private let entryStore = AssetEntryStore.shared
     private let ledger = LedgerItemFactory()
     
-    func item(for asset: Asset, today: Date = .now) -> AssetItem {
+    func item(for asset: Asset, today: Date = AppDependencies.now) -> AssetItem {
         AssetItem(
             asset: asset,
             amount: asset.amount.map { money.trimmedStrings($0, code: asset.currencyCode) } ?? .noValue,
@@ -29,10 +29,7 @@ struct AssetItemFactory {
     private func convertedText(for asset: Asset) -> String? {
         guard let value = asset.amount, asset.currencyCode != currency.baseCode else { return nil }
         
-        guard let amount = currency.convertToBase(value, from: asset.currencyCode) else {
-            return L10n("Assets.noRate")
-        }
-        
-        return String(format: L10n("Assets.converted"), money.strings(amount, code: currency.baseCode).rounded)
+        let amount = currency.convertToBase(value, from: asset.currencyCode)
+        return money.convertedText(amount, code: currency.baseCode)
     }
 }

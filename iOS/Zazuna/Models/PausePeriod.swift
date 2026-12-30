@@ -8,8 +8,14 @@
 import Foundation
 
 struct PausePeriod: Hashable {
-    let start: Date
     var end: Date?
+    
+    let start: Date
+    
+    init(start: Date, end: Date? = nil) {
+        self.start = start
+        self.end = end
+    }
     
     func contains(_ date: Date) -> Bool {
         date >= start && end.map { date < $0 } ?? true

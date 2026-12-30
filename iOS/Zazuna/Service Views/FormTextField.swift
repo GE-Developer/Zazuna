@@ -9,7 +9,6 @@ import SwiftUI
 
 struct FormTextField: View {
     let title: String
-    var placeholder = ""
     var axis = Axis.horizontal
     let field: InputField
     
@@ -17,9 +16,11 @@ struct FormTextField: View {
     
     @FocusState.Binding var focus: InputField?
     
+    private let placeholder = ""
+    
     var body: some View {
         content
-            .onChange(of: text, limitText)
+            .onChange(of: text) { limitText() }
     }
 }
 

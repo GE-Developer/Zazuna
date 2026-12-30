@@ -14,7 +14,7 @@ struct ShareCalculator {
     
     func shares(_ slices: [Slice], otherTitle: String, excluding: Set<Int> = []) -> [CostShare] {
         let positive = slices.filter { $0.amount > 0 }
-        let named = positive.filter { $0.id != CostShare.otherID }.sorted(by: isOrdered)
+        let named = sorted(positive.filter { $0.id != CostShare.otherID })
         let kept = positive.count > limit ? Array(named.prefix(limit - 1)) : named
         let rest = positive.filter { slice in !kept.contains { $0.id == slice.id } }
         let other: [Slice] = rest.isEmpty ? [] : [(
@@ -29,7 +29,7 @@ struct ShareCalculator {
     
     func shares(inOrder slices: [Slice], excluding: Set<Int> = []) -> [CostShare] {
         let total = slices.reduce(Decimal(0)) { $0 + $1.amount }
-        let fractions = slices.map { total > 0 ? NSDecimalNumber(decimal: $0.amount / total).doubleValue : 0 }
+        let fractions = slices.map { total > 0 ? ($0.amount / total).double : 0 }
         let percents = roundedPercents(of: fractions)
         let colors = distinctColors(slices.map(\.color), excluding: excluding)
         
@@ -45,9 +45,18 @@ struct ShareCalculator {
         }
     }
     
+    func sorted(_ slices: [Slice]) -> [Slice] {
+        slices.sorted { first, second in
+            guard first.amount == second.amount else { return first.amount > second.amount }
+            
+            let order = first.title.localizedStandardCompare(second.title)
+            return order == .orderedSame ? first.id < second.id : order == .orderedAscending
+        }
+    }
+    
     private func distinctColors(_ colors: [ShareColor], excluding: Set<Int>) -> [ShareColor] {
         let palette = (0..<ShareColor.paletteSize).filter { !excluding.contains($0) }
-        let preferred = Set(colors.compactMap(slot(of:)))
+        let preferred = Set(colors.compactMap { slot(of: $0) })
         var used: Set<Int> = []
         
         return colors.map { color in
@@ -81,12 +90,5 @@ struct ShareCalculator {
         }
         
         return result
-    }
-    
-    private func isOrdered(_ first: Slice, _ second: Slice) -> Bool {
-        guard first.amount == second.amount else { return first.amount > second.amount }
-        
-        let order = first.title.localizedStandardCompare(second.title)
-        return order == .orderedSame ? first.id < second.id : order == .orderedAscending
     }
 }

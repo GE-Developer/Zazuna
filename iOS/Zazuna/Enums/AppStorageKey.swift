@@ -5,16 +5,17 @@
 //  Created by GE-Developer
 //
 
-enum AppStorageKey: CaseIterable {
+enum AppStorageKey: String, CaseIterable {
     // MARK: - User Settings
     case theme
-    case haptics
-    case language
+    case haptics = "isHapticsOn"
+    case language = "AppleLanguages"
     case accentColor
-    case backgroundAnimation
+    case backgroundAnimation = "isBackgroundAnimated"
     case backgroundIntensity
     case baseCurrency
     case entryCurrency
+    case balance = "isBalanceOn"
     case paymentSort
     case isGroupedByCategory
     case costMode
@@ -26,11 +27,11 @@ enum AppStorageKey: CaseIterable {
     case trendsFirstMonth
     case trendsLastMonth
     case exportExcluded
+    case assistantShown
+    case aiConsent
     
     // MARK: - App State
-    case isPremium
-    case premiumUntil
-    case isTestPremium
+    case testTier
     
     // MARK: - Account
     case installID
@@ -38,7 +39,7 @@ enum AppStorageKey: CaseIterable {
     case pendingAppleNames
     case pendingSignUpName
     case serverLinks
-    case cachedEntitlement
+    case cachedGrant
     case profileName
     case termsAcceptedAt
     case wipeRequested
@@ -46,46 +47,12 @@ enum AppStorageKey: CaseIterable {
     case keptDataSince
     
     var key: String {
-        switch self {
-        case .theme: "theme"
-        case .haptics: "isHapticsOn"
-        case .language: "AppleLanguages"
-        case .accentColor: "accentColor"
-        case .backgroundAnimation: "isBackgroundAnimated"
-        case .backgroundIntensity: "backgroundIntensity"
-        case .baseCurrency: "baseCurrency"
-        case .entryCurrency: "entryCurrency"
-        case .paymentSort: "paymentSort"
-        case .isGroupedByCategory: "isGroupedByCategory"
-        case .costMode: "costMode"
-        case .costPeriod: "costPeriod"
-        case .paymentsSegment: "paymentsSegment"
-        case .incomeSegment: "incomeSegment"
-        case .assetsSegment: "assetsSegment"
-        case .incomePeriod: "incomePeriod"
-        case .trendsFirstMonth: "trendsFirstMonth"
-        case .trendsLastMonth: "trendsLastMonth"
-        case .exportExcluded: "exportExcluded"
-        case .isPremium: "isPremium"
-        case .premiumUntil: "premiumUntil"
-        case .isTestPremium: "isTestPremium"
-        case .installID: "installID"
-        case .pendingPasswordAccount: "pendingPasswordAccount"
-        case .pendingAppleNames: "pendingAppleNames"
-        case .pendingSignUpName: "pendingSignUpName"
-        case .serverLinks: "serverLinks"
-        case .cachedEntitlement: "cachedEntitlement"
-        case .profileName: "profileName"
-        case .termsAcceptedAt: "termsAcceptedAt"
-        case .wipeRequested: "wipeRequested"
-        case .ownerUserID: "ownerUserID"
-        case .keptDataSince: "keptDataSince"
-        }
+        rawValue
     }
     
     var isUserScoped: Bool {
         switch self {
-        case .profileName, .termsAcceptedAt, .wipeRequested, .cachedEntitlement, .ownerUserID, .keptDataSince, .baseCurrency, .entryCurrency: true
+        case .profileName, .termsAcceptedAt, .wipeRequested, .cachedGrant, .ownerUserID, .keptDataSince, .baseCurrency, .entryCurrency, .balance, .assistantShown, .aiConsent: true
         default: false
         }
     }

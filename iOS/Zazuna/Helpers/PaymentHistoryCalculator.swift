@@ -12,7 +12,7 @@ struct PaymentHistoryCalculator {
     
     func history(of payment: Payment, today: Date) -> PaymentHistory {
         let recurrence = RecurrenceCalculator(calendar: calendar)
-        let settled = payment.settledEnd(today: today, calendar: calendar)
+        let settled = payment.isArchived ? dayAfter(today) : payment.settledEnd(today: today, calendar: calendar)
         
         let past = recurrence
             .dueDates(for: payment, from: payment.firstBillDate, until: settled)
@@ -36,8 +36,12 @@ struct PaymentHistoryCalculator {
         
         return PaymentHistory(
             entries: [upcoming].compactMap(\.self) + past.reversed(),
-            totalSpent: isUnknown ? nil : prices.reduce(0, +),
-            unpricedCount: past.count - prices.count
+            totalSpent: isUnknown ? nil : prices.reduce(0, +)
         )
+    }
+    
+    private func dayAfter(_ today: Date) -> Date {
+        let day = calendar.startOfDay(for: today)
+        return calendar.date(byAdding: .day, value: 1, to: day) ?? day
     }
 }

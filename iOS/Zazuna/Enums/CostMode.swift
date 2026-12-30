@@ -5,7 +5,7 @@
 //  Created by GE-Developer
 //
 
-enum CostMode: String, CaseIterable, Identifiable {
+enum CostMode: String, Codable, CaseIterable, Identifiable {
     case timeAdjusted
     case stillToPay
     case billedSoFar

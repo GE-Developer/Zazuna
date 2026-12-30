@@ -11,37 +11,35 @@ struct PaymentsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var vm = PaymentsViewModel()
+    @State private var cascade = CascadeClock()
     
     var body: some View {
         content
             .rootTitle(vm.title)
             .toolbar { toolbar }
-            .paymentAlerts(vm.actions)
-            .spendAlerts(vm.journal.actions)
+            .actionAlerts(vm.actions)
+            .spendJournal(vm.journal, query: vm.journalQuery)
             .paymentDetails(vm.actions)
             .paymentEditor(vm.actions)
-            .spendDetails(vm.journal.actions)
             .navigationDestination(isPresented: Bindable(vm.journal).isShowingComparison) { comparison }
-            .closableSheet(isPresented: $vm.isShowingCalculation, closeTitle: vm.closeTitle) { TotalCalculationView(scope: .payments) }
-            .closableSheet(isPresented: Bindable(vm.journal).isShowingMonths, closeTitle: vm.closeTitle) { JournalMonthsView(vm: vm.journal) }
-            .onDayChange(perform: vm.refreshToday)
+            .closableSheet(isPresented: $vm.isShowingCalculation, closeTitle: vm.titles.close) { TotalCalculationView(scope: .payments) }
+            .onDayChange { vm.refreshToday() }
             .onChange(of: vm.router.paymentToOpen, initial: true) { vm.openRequestedPayment() }
             .onChange(of: vm.router.isOpeningSpends, initial: true) { vm.openRequestedSpends() }
-            .onChange(of: vm.journal.saveCount) { withTransaction(Transaction(animation: nil)) { vm.journal.showLastSaved() } }
             .onChange(of: vm.segment) { vm.clearFocus() }
-            .onChange(of: vm.isSearchActive) { vm.clearFocus() }
+            .onChange(of: vm.search.isActive) { vm.clearFocus() }
             .onChange(of: vm.shares) { vm.keepFocus() }
             .onChange(of: vm.journal.shares) { vm.keepFocus() }
             .onChange(of: vm.lastAddedPayment) { vm.revealLastAdded() }
-            .onChange(of: vm.journal.lastAddedSpend) { vm.journal.revealLastAdded() }
             .task(id: vm.highlightedID) { await vm.fadeHighlight() }
+            .task(id: vm.moveSettler.moves) { await vm.moveSettler.settle() }
     }
 }
 
 // MARK: - Builder
 extension PaymentsView {
     private var content: some View {
-        ScrollViewReader(content: list)
+        ScrollViewReader { list($0) }
     }
     
     private func list(_ proxy: ScrollViewProxy) -> some View {
@@ -49,54 +47,33 @@ extension PaymentsView {
         let lockedItems = vm.lockedItems
         
         return List {
-            Section {
-                segmentPicker
+            ControlSection {
+                SegmentedPicker(title: vm.titles.segment, values: PaymentsSegment.allCases, selection: $vm.segment, label: { $0.title })
+            } content: {
                 header(proxy)
             }
             
             switch vm.segment {
             case .subscriptions, .bills: payments(sections, lockedItems: lockedItems)
-            case .spends: SpendJournal(vm: vm.journal, query: vm.query)
+            case .spends: SpendJournal(vm: vm.journal, query: vm.journalQuery)
             }
         }
-        .searchOnDemand(
-            isShown: $vm.isSearchShown,
-            text: $vm.searchText,
-            isPresented: $vm.isSearchPresented,
-            prompt: vm.searchPrompt
-        )
+        .searchOnDemand(vm.search, prompt: vm.titles.search)
         .compactTopMargin()
         .listScreenStyle(glow: Color.zazuna.glow)
+        .cascade(cascade, key: vm.segment)
         .onChange(of: vm.actions.toggleCount) { reveal(vm.actions.toggledID, with: proxy) }
-    }
-    
-    private var segmentPicker: some View {
-        SegmentedPicker(
-            title: vm.segmentTitle,
-            values: PaymentsSegment.allCases,
-            selection: $vm.segment,
-            label: \.title
-        )
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.zazuna.clear)
     }
     
     @ViewBuilder
     private func header(_ proxy: ScrollViewProxy) -> some View {
-        if vm.isHeaderShown {
-            CostHeader(
-                title: vm.headerTitle,
-                amount: vm.headerAmount,
-                shares: vm.headerShares,
-                focus: vm.headerFocus,
-                topInset: Metrics.segmentGap
-            ) {
-                caption
+        if let header = vm.header {
+            CostHeader(title: header.title, amount: header.amount, shares: header.shares, focus: header.focus) {
+                caption(header)
             } footer: {
-                CostFooter(notes: vm.headerNotes) {
+                CostFooter(notes: header.notes) {
                     if let pausedText = vm.pausedText {
-                        FooterLink(title: pausedText, image: Image.system.expand, hint: vm.pausedHint) {
+                        FooterLink(title: pausedText, hint: vm.pausedHint) {
                             showPaused(with: proxy)
                         }
                     }
@@ -106,18 +83,18 @@ extension PaymentsView {
     }
     
     @ViewBuilder
-    private var caption: some View {
+    private func caption(_ header: HeaderContent) -> some View {
         if vm.kind == nil {
-            CaptionButton(title: vm.headerTitle, hint: vm.journal.monthHint, action: vm.journal.showMonths)
+            CaptionButton(title: header.title, hint: vm.journal.monthHint, action: { vm.journal.showMonths() })
         } else {
-            CaptionButton(title: vm.headerTitle, hint: vm.costHint, action: vm.showCalculation)
+            CaptionButton(title: header.title, hint: vm.costHint, action: { vm.showCalculation() })
         }
     }
     
     @ViewBuilder
     private func payments(_ sections: [PaymentSection], lockedItems: [PaymentItem]) -> some View {
         if vm.hasPayments {
-            ForEach(sections, content: section)
+            ForEach(sections) { section($0) }
             
             if vm.hasNoResults {
                 noResults
@@ -131,11 +108,10 @@ extension PaymentsView {
     
     @ViewBuilder
     private var noResults: some View {
-        EmptyStateView(image: Image.system.search, title: vm.noResultsTitle, message: vm.noResultsMessage)
-            .listRowBackground(Color.zazuna.clear)
+        EmptyStateView(image: Image.system.search, title: vm.titles.noResults, message: vm.noResultsMessage)
         
         if let otherResultsText = vm.otherResultsText {
-            LinkButton(title: otherResultsText, action: vm.showOtherResults)
+            LinkButton(title: otherResultsText, action: { vm.showOtherResults() })
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.zazuna.clear)
         }
@@ -146,7 +122,7 @@ extension PaymentsView {
             kind: .payments,
             items: items,
             deleteTitle: vm.actions.deletion.title,
-            unlock: vm.router.unlock,
+            unlock: { vm.router.unlock() },
             delete: { vm.actions.requestDelete($0.payment) }
         ) {
             PaymentRow(item: $0)
@@ -162,15 +138,14 @@ extension PaymentsView {
             title: vm.emptyTitle,
             message: vm.emptyMessage,
             actionTitle: vm.addTitle,
-            action: vm.add
+            action: { vm.add() }
         )
-        .listRowBackground(Color.zazuna.clear)
     }
     
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            SettingsButton(title: vm.settingsTitle)
+            SettingsButton(title: vm.titles.settings)
         }
         
         if vm.kind != nil, vm.hasPayments {
@@ -179,10 +154,10 @@ extension PaymentsView {
             }
         }
         
-        SearchToolbarButton(title: vm.searchPrompt, isAvailable: vm.hasSearch && !vm.isSearchShown, action: vm.showSearch)
+        SearchToolbarButton(title: vm.titles.search, isAvailable: vm.hasSearch && !vm.search.isShown, action: { vm.search.show() })
         
         ToolbarItem(placement: .primaryAction) {
-            AddButton(title: vm.addTitle, action: vm.add)
+            AddButton(title: vm.addTitle, action: { vm.add() })
         }
     }
     
@@ -190,13 +165,9 @@ extension PaymentsView {
         Menu {
             Toggle(vm.groupTitle, isOn: $vm.isGrouped)
             
-            Picker(vm.sortTitle, selection: $vm.sort) {
-                ForEach(PaymentSort.allCases) { sort in
-                    Text(sort.title).tag(sort)
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
+            OptionPicker(title: vm.sortTitle, values: PaymentSort.allCases, selection: $vm.sort, label: { $0.title })
+                .pickerStyle(.inline)
+                .labelsHidden()
         } label: {
             IconLabel(title: vm.sortTitle, image: Image.system.sort)
         }
@@ -212,7 +183,8 @@ extension PaymentsView {
                     isHighlighted: item.id == vm.highlightedID,
                     position: RowPosition(of: item, in: section.items)
                 )
-                    .moveDisabled(!vm.canReorder)
+                .cascadeRow()
+                .moveDisabled(!vm.canReorder)
             }
             .onMove { vm.move(from: $0, to: $1, in: section) }
         } header: {
@@ -220,10 +192,11 @@ extension PaymentsView {
                 sectionTitle(section)
             }
         }
+        .id(vm.moveSettler.revision)
     }
     
     private func sectionTitle(_ section: PaymentSection) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.spaceS) {
             if let color = section.color {
                 ShareDot(color: color)
             }
@@ -238,18 +211,13 @@ extension PaymentsView {
     private func reveal(_ id: UUID?, with proxy: ScrollViewProxy) {
         guard let id else { return }
         
-        Task { @MainActor in
-            withAnimation(.zazuna(reduceMotion: reduceMotion)) { proxy.scrollTo(id, anchor: .center) }
-        }
-        
+        proxy.reveal(id, anchor: .center, animation: .zazuna(reduceMotion: reduceMotion))
         vm.highlightedID = id
     }
     
     private func showPaused(with proxy: ScrollViewProxy) {
         guard let id = vm.revealPaused() else { return }
         
-        Task { @MainActor in
-            withAnimation(.zazuna(reduceMotion: reduceMotion)) { proxy.scrollTo(id, anchor: .top) }
-        }
+        proxy.reveal(id, anchor: .top, animation: .zazuna(reduceMotion: reduceMotion))
     }
 }

@@ -9,10 +9,6 @@ import Foundation
 
 @MainActor
 struct MonthTotals {
-    var lockedNote: String? {
-        paymentStore.lockedPayments.isEmpty ? nil : L10n("Trends.locked")
-    }
-    
     private let paymentStore: PaymentStore
     private let spendStore: SpendStore
     private let currency: CurrencyManager
@@ -30,7 +26,7 @@ struct MonthTotals {
     }
     
     func regular(inMonthOf date: Date, today: Date) -> CostSummary {
-        months.billed(of: paymentStore.payments, inMonthOf: date, today: today, convert: currency.convertToBase)
+        months.billed(of: paymentStore.payments, inMonthOf: date, today: today, convert: currency.conversion)
     }
     
     func outgoing(inMonthOf date: Date, today: Date) -> CostSummary {
@@ -40,19 +36,19 @@ struct MonthTotals {
             inMonthOf: date,
             today: today,
             baseCode: currency.baseCode,
-            convert: currency.convertToBase
+            convert: currency.conversion
         )
     }
     
     func summary(of spends: [Spend]) -> CostSummary {
-        calculator.summary(of: spends, baseCode: currency.baseCode, convert: currency.convertToBase)
+        calculator.summary(of: spends, baseCode: currency.baseCode, convert: currency.conversion)
     }
     
     func baseAmount(of spend: Spend) -> Decimal? {
-        calculator.baseAmount(of: spend, baseCode: currency.baseCode, convert: currency.convertToBase)
+        calculator.baseAmount(of: spend, baseCode: currency.baseCode, convert: currency.conversion)
     }
     
     func snapshot(of spend: Spend) -> Spend {
-        calculator.snapshot(of: spend, baseCode: currency.baseCode, convert: currency.convertToBase)
+        calculator.snapshot(of: spend, baseCode: currency.baseCode, convert: currency.conversion)
     }
 }

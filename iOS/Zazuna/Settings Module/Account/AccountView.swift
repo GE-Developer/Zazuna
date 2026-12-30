@@ -18,37 +18,42 @@ struct AccountView: View {
             .navigationDestination(isPresented: $vm.isShowingDeletion) {
                 NavigationLazyView(AccountDeletionView())
             }
-            .alert(vm.signOutConfirmTitle, isPresented: $vm.isConfirmingSignOut) {
-                Button(vm.signOutTitle, role: .destructive) {
-                    signOut()
-                }
-                Button(vm.cancelTitle, role: .cancel) {}
+            .confirmAlert(
+                vm.signOutConfirmTitle,
+                isPresented: $vm.isConfirmingSignOut,
+                actionTitle: vm.signOutTitle,
+                cancelTitle: vm.titles.cancel
+            ) {
+                signOut()
             }
-            .alert(vm.unlinkConfirmTitle, isPresented: $vm.isConfirmingUnlink) {
-                Button(vm.unlinkAppleTitle, role: .destructive) {
-                    unlinkApple()
-                }
-                Button(vm.cancelTitle, role: .cancel) {}
-            } message: {
-                Text(vm.unlinkConfirmMessage)
+            .confirmAlert(
+                vm.unlinkConfirmTitle,
+                isPresented: $vm.isConfirmingUnlink,
+                actionTitle: vm.unlinkAppleTitle,
+                cancelTitle: vm.titles.cancel,
+                message: vm.unlinkConfirmMessage
+            ) {
+                unlinkApple()
             }
-            .alert(vm.wipeConfirmTitle, isPresented: $vm.isConfirmingWipe) {
-                Button(vm.wipeActionTitle, role: .destructive) {
-                    wipe()
-                }
-                Button(vm.cancelTitle, role: .cancel) {}
-            } message: {
-                Text(vm.wipeConfirmMessage)
+            .confirmAlert(
+                vm.wipeConfirmTitle,
+                isPresented: $vm.isConfirmingWipe,
+                actionTitle: vm.titles.delete,
+                cancelTitle: vm.titles.cancel,
+                message: vm.wipeConfirmMessage
+            ) {
+                wipe()
             }
-            .alert(vm.unsyncedTitle, isPresented: $vm.isConfirmingUnsynced) {
-                Button(vm.signOutAnywayTitle, role: .destructive) {
-                    forceSignOut()
-                }
-                Button(vm.cancelTitle, role: .cancel) {}
-            } message: {
-                Text(vm.unsyncedMessage)
+            .confirmAlert(
+                vm.unsyncedTitle,
+                isPresented: $vm.isConfirmingUnsynced,
+                actionTitle: vm.signOutAnywayTitle,
+                cancelTitle: vm.titles.cancel,
+                message: vm.unsyncedMessage
+            ) {
+                forceSignOut()
             }
-            .errorAlert(vm.errorTitle, okTitle: vm.okTitle, message: $vm.errorMessage)
+            .errorAlert(vm.errorTitle, okTitle: vm.titles.ok, message: $vm.errorMessage)
     }
 }
 
@@ -56,72 +61,40 @@ struct AccountView: View {
 extension AccountView {
     private var content: some View {
         List {
-            header
-            nameSection
-            syncSection
-            signInMethods
-            unlinkSection
-            appleLink
+            profileSection
+            signInSection
             signOutSection
             wipeSection
-            DeleteSection(title: vm.deleteTitle) {
-                vm.isShowingDeletion = true
-            }
-            .disabled(vm.isSigningOut || vm.isWiping)
+            deleteSection
         }
         .navigationBarBackButtonHidden(vm.isWiping)
         .interactiveDismissDisabled(vm.isWiping)
         .listScreenStyle()
     }
     
-    private var header: some View {
+    private var profileSection: some View {
         Section {
-            VStack(spacing: Metrics.spaceS) {
-                Image.system.account
-                    .font(.system(size: Metrics.heroSymbolSlot, weight: .light))
-                    .foregroundStyle(Color.zazuna.accent)
-                    .accessibilityHidden(true)
-                
-                if let name = vm.name {
-                    Text(name)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(Color.zazuna.mainText)
-                }
-                
-                Text(vm.email)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.zazuna.secondaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(Metrics.captionScale)
-                    .truncationMode(.middle)
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
-            .listRowBackground(Color.zazuna.clear)
-        }
-    }
-    
-    private var nameSection: some View {
-        Section {
-            NavigationLink {
-                NavigationLazyView(ChangeNameView())
-            } label: {
-                SettingsRow(title: vm.nameTitle, image: Image.system.field(.name))
-            }
-            .disabled(vm.isWiping)
-        }
-        .listRowBackground(Color.zazuna.groupBackground)
-    }
-    
-    private var syncSection: some View {
-        Section {
+            nameRow
+            SettingsRow(title: vm.emailTitle, image: Image.system.mail, value: vm.email, valueTruncation: .middle)
             SettingsRow(title: vm.syncTitle, image: Image.system.sync, value: vm.syncText)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
-    private var signInMethods: some View {
+    private var nameRow: some View {
+        NavigationLink {
+            NavigationLazyView(ChangeNameView())
+        } label: {
+            if let name = vm.name {
+                SettingsRow(title: vm.nameFieldTitle, image: Image.system.field(.name), value: name)
+            } else {
+                SettingsRow(title: vm.nameTitle, image: Image.system.field(.name))
+            }
+        }
+        .disabled(vm.isWiping)
+    }
+    
+    private var signInSection: some View {
         Section {
             if vm.hasPassword {
                 NavigationLink {
@@ -134,49 +107,40 @@ extension AccountView {
             
             if vm.isAppleLinked {
                 SettingsRow(title: vm.appleTitle, image: Image.system.apple, value: vm.appleLinkedTitle)
+                unlinkRow
+            } else {
+                appleButton
             }
         } header: {
             SectionTitle(title: vm.signInMethodsTitle, isSecondary: true)
+        } footer: {
+            if !vm.isAppleLinked {
+                FormHint(text: vm.appleLinkFooter)
+            }
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
     @ViewBuilder
-    private var unlinkSection: some View {
+    private var unlinkRow: some View {
         if vm.canUnlinkApple {
-            Section {
-                Button(vm.unlinkAppleTitle, role: .destructive) {
-                    vm.isConfirmingUnlink = true
-                }
-                .foregroundStyle(Color.zazuna.destructive)
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .trailing) {
-                    if vm.isLinkingApple {
-                        ProgressView()
-                    }
-                }
-                .disabled(vm.isLinkingApple || vm.isWiping)
+            Button {
+                vm.isConfirmingUnlink = true
+            } label: {
+                SettingsRow(title: vm.unlinkAppleTitle, image: Image.system.apple, isDestructive: true, isBusy: vm.isLinkingApple)
             }
-            .listRowBackground(Color.zazuna.groupBackground)
+            .disabled(vm.isLinkingApple || vm.isWiping)
         }
     }
     
-    @ViewBuilder
-    private var appleLink: some View {
-        if !vm.isAppleLinked {
-            Section {
-                AppleSignInButton(title: vm.appleButtonTitle, isLoading: vm.isLinkingApple) { request in
-                    vm.prepareApple(request)
-                } onCompletion: { result in
-                    linkApple(result)
-                }
-                .disabled(vm.isWiping)
-                .listRowBackground(Color.zazuna.clear)
-                .listRowInsets(EdgeInsets())
-            } footer: {
-                FormHint(text: vm.appleLinkFooter)
-            }
+    private var appleButton: some View {
+        AppleSignInButton(title: vm.appleButtonTitle, isLoading: vm.isLinkingApple) { request in
+            vm.prepareApple(request)
+        } onCompletion: { result in
+            linkApple(result)
         }
+        .disabled(vm.isWiping)
+        .listRowInsets(EdgeInsets(top: Metrics.spaceS, leading: Metrics.cardInset, bottom: Metrics.spaceS, trailing: Metrics.cardInset))
     }
     
     private var signOutSection: some View {
@@ -184,13 +148,7 @@ extension AccountView {
             Button {
                 vm.isConfirmingSignOut = true
             } label: {
-                SettingsRow(title: vm.signOutTitle, image: Image.system.signOut)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .trailing) {
-                        if vm.isSigningOut {
-                            ProgressView()
-                        }
-                    }
+                SettingsRow(title: vm.signOutTitle, image: Image.system.signOut, isBusy: vm.isSigningOut)
             }
             .disabled(vm.isSigningOut || vm.isWiping)
         }
@@ -202,17 +160,24 @@ extension AccountView {
             Button {
                 vm.requestWipe()
             } label: {
-                SettingsRow(title: vm.wipeTitle, image: Image.system.trash, isDestructive: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .trailing) {
-                        if vm.isWiping {
-                            ProgressView()
-                        }
-                    }
+                SettingsRow(title: vm.wipeTitle, image: Image.system.trash, isDestructive: true, isBusy: vm.isWiping)
             }
             .disabled(vm.isSigningOut || vm.isWiping || vm.isLinkingApple)
         } footer: {
             FormHint(text: vm.wipeFooter)
+        }
+        .listRowBackground(Color.zazuna.groupBackground)
+    }
+    
+    private var deleteSection: some View {
+        Section {
+            Button {
+                vm.isShowingDeletion = true
+            } label: {
+                SettingsRow(title: vm.deleteTitle, image: Image.system.deleteAccount, isDestructive: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .disabled(vm.isSigningOut || vm.isWiping)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }

@@ -14,16 +14,16 @@ struct ChangeNameView: View {
     
     var body: some View {
         content
-            .keyboardDone(vm.doneTitle, isActive: focus != nil) { focus = nil }
+            .keyboardDone(vm.titles.done, isActive: focus != nil) { focus = nil }
     }
 }
 
 // MARK: - Builder
 extension ChangeNameView {
     private var content: some View {
-        AuthScreen(isLoading: false, isEditing: focus != nil) {
+        AuthScreen(isEditing: focus != nil) {
             AuthHeader(title: vm.title) {
-                TintedSymbol(image: Image.system.field(.name), size: Metrics.heroSymbolSlot)
+                TintedSymbol(image: Image.system.field(.name))
             }
         } content: {
             AuthField(
@@ -36,7 +36,7 @@ extension ChangeNameView {
             .submitLabel(.done)
             .onSubmit { save() }
         } footer: {
-            AuthButton(title: vm.saveTitle, isLoading: false) {
+            AuthButton(title: vm.titles.save) {
                 save()
             }
             .disabled(!vm.canSubmit)

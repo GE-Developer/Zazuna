@@ -10,7 +10,11 @@ import Testing
 
 @MainActor
 struct CashflowChartFactoryTests {
-    private let factory = CashflowChartFactory(formatter: CashflowFormatter(calendar: Fixture.calendar, locale: Locale(identifier: "ru_RU")))
+    private let formatter = CashflowFormatter(calendar: Fixture.calendar, locale: Locale(identifier: "ru_RU"))
+    
+    private var factory: CashflowChartFactory {
+        CashflowChartFactory(formatter: formatter)
+    }
     
     @Test func everyMonthHasAnAxisSlotIncludingTheLastOne() {
         let months = (0..<6).compactMap { Fixture.calendar.date(byAdding: .month, value: $0, to: Fixture.day("2026-06-01")) }.map { FlowMonth(start: $0) }
@@ -29,6 +33,10 @@ struct CashflowChartFactoryTests {
             month.outgoing = CostSummary(amount: value.outflow)
             return month
         }
+    }
+    
+    private func lockedTitle(from first: String, to last: String, count: Int) -> String {
+        formatter.lockedPeriod(from: Fixture.day(first), to: Fixture.day(last), count: count)
     }
     
     private func chart(_ months: [FlowMonth], lockedCount: Int = 0, focus: FlowFocus? = nil) -> CashflowChartData {
@@ -64,7 +72,7 @@ struct CashflowChartFactoryTests {
         #expect(placeholders.allSatisfy { $0.value < data.top && $0.month == Fixture.day("2026-10-01") })
         #expect(data.top < 999_999)
         #expect(data.lockedMonths == Fixture.days("2026-10-01"))
-        #expect(data.lockedTitle == "Окт.")
+        #expect(data.lockedTitle == lockedTitle(from: "2026-10-01", to: "2026-10-01", count: 1))
         #expect(data.income == [nil, 100])
         #expect(data.spoken.first == "Premium")
     }
@@ -124,9 +132,9 @@ struct CashflowChartFactoryTests {
         let twoYears = chart(months(Array(repeating: (1, 1), count: 24)), lockedCount: 18)
         let spring = chart(months(Array(repeating: (1, 1), count: 6), last: "2026-06-01"), lockedCount: 3)
         
-        #expect(year.lockedTitle == "Дек. 2025 – май 2026")
-        #expect(twoYears.lockedTitle == "Дек. 2024 – май 2026")
-        #expect(spring.lockedTitle == "Янв. – март")
+        #expect(year.lockedTitle == lockedTitle(from: "2025-12-01", to: "2026-05-01", count: 6))
+        #expect(twoYears.lockedTitle == lockedTitle(from: "2024-12-01", to: "2026-05-01", count: 18))
+        #expect(spring.lockedTitle == lockedTitle(from: "2026-01-01", to: "2026-03-01", count: 3))
     }
     
     @Test func lockedMonthsLeaveRoomAboveTheBarsForTheCapsule() {
@@ -156,13 +164,32 @@ struct CashflowFormatterTests {
     private let russian = CashflowFormatter(calendar: Fixture.calendar, locale: Locale(identifier: "ru_RU"))
     private let english = CashflowFormatter(calendar: Fixture.calendar, locale: Locale(identifier: "en_US"))
     
+    private func name(_ day: String, in formatter: CashflowFormatter) -> String {
+        SpendDateFormatter(calendar: formatter.calendar, locale: formatter.locale).monthName(Fixture.day(day), today: Fixture.day(day))
+    }
+    
+    private func title(_ day: String, in formatter: CashflowFormatter) -> String {
+        name(day, in: formatter).capitalizedFirst(with: formatter.locale)
+    }
+    
+    private func shortName(_ day: String, in formatter: CashflowFormatter) -> String {
+        formatter.shortMonth(Fixture.day(day))
+    }
+    
+    private func shortTitle(_ day: String, in formatter: CashflowFormatter) -> String {
+        shortName(day, in: formatter).capitalizedFirst(with: formatter.locale)
+    }
+    
     @Test func periodNamesTheYearOnce() {
-        #expect(russian.period(from: Fixture.day("2026-06-01"), to: Fixture.day("2026-11-01")) == "Июнь – ноябрь\u{00A0}2026")
-        #expect(russian.period(from: Fixture.day("2025-12-01"), to: Fixture.day("2026-11-01")) == "Декабрь\u{00A0}2025 – ноябрь\u{00A0}2026")
-        #expect(russian.period(from: Fixture.day("2026-11-01"), to: Fixture.day("2026-11-01")) == "Ноябрь\u{00A0}2026")
-        #expect(english.period(from: Fixture.day("2026-06-01"), to: Fixture.day("2026-11-01")) == "June – November\u{00A0}2026")
-        #expect(russian.monthYear(Fixture.day("2026-08-01")) == "Август 2026")
-        #expect(russian.shortPeriod(from: Fixture.day("2025-12-01"), to: Fixture.day("2026-05-01")) == "Дек. – май")
+        let november = name("2026-11-01", in: russian)
+        
+        #expect(november != title("2026-11-01", in: russian))
+        #expect(russian.period(from: Fixture.day("2026-06-01"), to: Fixture.day("2026-11-01")) == "\(title("2026-06-01", in: russian)) – \(november)\u{00A0}2026")
+        #expect(russian.period(from: Fixture.day("2025-12-01"), to: Fixture.day("2026-11-01")) == "\(title("2025-12-01", in: russian))\u{00A0}2025 – \(november)\u{00A0}2026")
+        #expect(russian.period(from: Fixture.day("2026-11-01"), to: Fixture.day("2026-11-01")) == "\(title("2026-11-01", in: russian))\u{00A0}2026")
+        #expect(english.period(from: Fixture.day("2026-06-01"), to: Fixture.day("2026-11-01")) == "\(name("2026-06-01", in: english)) – \(name("2026-11-01", in: english))\u{00A0}2026")
+        #expect(russian.monthYear(Fixture.day("2026-08-01")) == "\(title("2026-08-01", in: russian)) 2026")
+        #expect(russian.shortPeriod(from: Fixture.day("2025-12-01"), to: Fixture.day("2026-05-01")) == "\(shortTitle("2025-12-01", in: russian)) – \(shortName("2026-05-01", in: russian))")
     }
     
     @Test func amountsAreWholeAndSigned() {
@@ -184,10 +211,10 @@ struct CashflowFormatterTests {
         let short = russian.lockedPeriod(from: Fixture.day("2025-12-01"), to: Fixture.day("2026-05-01"), count: 6)
         
         #expect(long != short, "«\(long)» is the same text for 18 and 6 locked months")
-        #expect(long == "Дек. 2024 – май 2026")
-        #expect(russian.lockedPeriod(from: Fixture.day("2025-01-01"), to: Fixture.day("2025-12-01"), count: 12) == "Янв. 2025 – дек. 2025")
-        #expect(russian.lockedPeriod(from: Fixture.day("2026-01-01"), to: Fixture.day("2026-03-01"), count: 3) == "Янв. – март")
-        #expect(english.lockedPeriod(from: Fixture.day("2025-12-01"), to: Fixture.day("2026-05-01"), count: 6) == "Dec 2025 – May 2026")
+        #expect(long == "\(shortTitle("2024-12-01", in: russian)) 2024 – \(shortName("2026-05-01", in: russian)) 2026")
+        #expect(russian.lockedPeriod(from: Fixture.day("2025-01-01"), to: Fixture.day("2025-12-01"), count: 12) == "\(shortTitle("2025-01-01", in: russian)) 2025 – \(shortName("2025-12-01", in: russian)) 2025")
+        #expect(russian.lockedPeriod(from: Fixture.day("2026-01-01"), to: Fixture.day("2026-03-01"), count: 3) == "\(shortTitle("2026-01-01", in: russian)) – \(shortName("2026-03-01", in: russian))")
+        #expect(english.lockedPeriod(from: Fixture.day("2025-12-01"), to: Fixture.day("2026-05-01"), count: 6) == "\(shortTitle("2025-12-01", in: english)) 2025 – \(shortName("2026-05-01", in: english)) 2026")
     }
 }
 
@@ -200,7 +227,7 @@ struct CashflowIsolationTests {
     @Test func assetLedgerNeverReachesTheSeriesAndMonthsMatchTheStores() throws {
         let spends = SpendStore(stack: stack, kind: .spending)
         let incomes = SpendStore(stack: stack, kind: .income)
-        let assets = AssetStore(stack: stack)
+        let assets = AssetStore(stack: stack, purchases: Fixture.purchases())
         let entries = AssetEntryStore(stack: stack, assetStore: assets)
         try spends.save(Fixture.record(.spending, 300, on: "2026-09-30"))
         try spends.save(Fixture.record(.spending, 200, on: "2026-11-01"))

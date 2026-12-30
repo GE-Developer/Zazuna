@@ -9,12 +9,16 @@ import Foundation
 
 @MainActor
 @Observable
-final class GoalMoveActions {
-    let changes = ChangeRunner()
+final class GoalMoveActions: DeletionActions {
+    let changes: ChangeRunner
     let deletion = DeleteRequest<GoalMove>()
     
     private let store = GoalMoveStore.shared
     private let router = AppRouter.shared
+    
+    init(changes: ChangeRunner = ChangeRunner()) {
+        self.changes = changes
+    }
     
     func deleteMessage(for move: GoalMove) -> String {
         if move.incomeID != nil { return L10n("Goals.Delete.part") }
@@ -29,11 +33,8 @@ final class GoalMoveActions {
         router.editMove(move)
     }
     
-    func requestDelete(_ move: GoalMove) {
-        deletion.request(move)
-    }
-    
-    func delete(_ move: GoalMove) {
+    @discardableResult
+    func delete(_ move: GoalMove) -> Bool {
         changes.run { try store.delete(move) }
     }
 }

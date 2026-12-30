@@ -23,7 +23,6 @@ struct FixedTextSizeModifier: ViewModifier {
     }
 }
 
-// MARK: - Bridge
 private struct FixedTextSizeBridge: UIViewRepresentable {
     let direction: UITraitEnvironmentLayoutDirection
     
@@ -36,7 +35,6 @@ private struct FixedTextSizeBridge: UIViewRepresentable {
     }
 }
 
-// MARK: - Bridge View
 private final class FixedTextSizeBridgeView: UIView {
     var direction = UITraitEnvironmentLayoutDirection.unspecified {
         didSet { lockTraits() }

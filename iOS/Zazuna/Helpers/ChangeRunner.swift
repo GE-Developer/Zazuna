@@ -17,28 +17,45 @@ final class ChangeRunner {
     }
     
     var okTitle: String {
-        L10n("Payments.Action.ok")
+        titles.ok
     }
     
+    private let titles = CommonTitles()
     private let haptics = HapticsManager.shared
     
     @discardableResult
-    func run(_ feedback: ChangeFeedback = .light, _ change: () throws -> Void) -> Bool {
+    func run(_ feedback: Haptic? = .light, _ change: () throws -> Void) -> Bool {
         do {
             try change()
-            give(feedback)
-            return true
+            return finish(feedback, failure: nil)
         } catch {
-            isShowingError = true
-            haptics.notification(type: .error)
-            return false
+            return finish(feedback, failure: error)
         }
     }
     
-    private func give(_ feedback: ChangeFeedback) {
-        switch feedback {
-        case .success: haptics.notification(type: .success)
-        case .light: haptics.impact(style: .light)
+    @discardableResult
+    func run(_ feedback: Haptic? = .light, _ change: @MainActor () async throws -> Void) async -> Bool {
+        do {
+            try await change()
+            return finish(feedback, failure: nil)
+        } catch {
+            return finish(feedback, failure: error)
         }
+    }
+    
+    private func finish(_ feedback: Haptic?, failure: (any Error)?) -> Bool {
+        guard let failure else {
+            if let feedback {
+                haptics.play(feedback)
+            }
+            return true
+        }
+        
+        if !(failure is CancellationError) {
+            Log.store.failure("Change not saved", failure)
+            isShowingError = true
+            haptics.play(.error)
+        }
+        return false
     }
 }

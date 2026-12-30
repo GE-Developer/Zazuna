@@ -60,7 +60,7 @@ final class TrendsRangeViewModel {
         calculator.freeSpan(current: current).first
     }
     
-    let titles = FormTitles()
+    let titles = CommonTitles()
     
     private let current: Int
     private let isPremium: Bool

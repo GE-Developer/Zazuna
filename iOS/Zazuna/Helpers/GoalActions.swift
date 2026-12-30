@@ -9,16 +9,23 @@ import Foundation
 
 @MainActor
 @Observable
-final class GoalActions {
+final class GoalActions: DeletionActions {
     var goalToShow: Goal?
     
-    let changes = ChangeRunner()
+    let changes: ChangeRunner
     let deletion = DeleteRequest<Goal>()
     
     private let store = GoalStore.shared
     private let moves = GoalMoveStore.shared
     private let router = AppRouter.shared
-    private let purchases = PurchaseManager.shared
+    
+    init(changes: ChangeRunner = ChangeRunner()) {
+        self.changes = changes
+    }
+    
+    static func restore(_ goal: Goal, in store: GoalStore) {
+        Log.store.attempt("Goal not returned") { try store.setCompleted(goal, at: nil) }
+    }
     
     func deleteMessage(for goal: Goal) -> String {
         let count = moves.storedCount(of: goal.id)
@@ -43,28 +50,23 @@ final class GoalActions {
         router.addMove(kind, to: goal)
     }
     
-    func complete(_ goal: Goal) {
-        var goal = store.goal(id: goal.id) ?? goal
-        goal.completedAt = .now
-        changes.run(.success) { try store.save(goal) }
+    @discardableResult
+    func complete(_ goal: Goal) -> Bool {
+        changes.run(.success) { try store.setCompleted(goal, at: AppDependencies.now) }
     }
     
-    func restore(_ goal: Goal) {
-        guard store.canAdd(isPremium: purchases.isPremium) else {
+    @discardableResult
+    func restore(_ goal: Goal) -> Bool {
+        guard store.canAdd else {
             router.restoreAfterPaywall(goal)
-            return
+            return false
         }
         
-        var goal = store.goal(id: goal.id) ?? goal
-        goal.completedAt = nil
-        changes.run { try store.save(goal) }
+        return changes.run { try store.setCompleted(goal, at: nil) }
     }
     
-    func requestDelete(_ goal: Goal) {
-        deletion.request(goal)
-    }
-    
-    func delete(_ goal: Goal) {
+    @discardableResult
+    func delete(_ goal: Goal) -> Bool {
         changes.run { try store.delete(goal) }
     }
 }

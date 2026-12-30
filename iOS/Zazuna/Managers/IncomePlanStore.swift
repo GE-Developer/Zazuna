@@ -12,12 +12,11 @@ import Foundation
 final class IncomePlanStore {
     private(set) var plans: [IncomePlan] = []
     private(set) var lastAdded: IncomePlan?
+    private(set) var revision = 0
     
     private var nextSortOrder: Int {
         (plans.map(\.sortOrder).max() ?? -1) + 1
     }
-    
-    static let shared = IncomePlanStore()
     
     private let stack: CoreDataStack
     private let incomes: SpendStore
@@ -25,7 +24,7 @@ final class IncomePlanStore {
     init(stack: CoreDataStack = .shared, incomes: SpendStore = .incomes) {
         self.stack = stack
         self.incomes = incomes
-        try? reload()
+        refresh()
         stack.observeChanges { [weak self] in self?.refresh() }
     }
     
@@ -34,17 +33,24 @@ final class IncomePlanStore {
     }
     
     func save(_ plan: IncomePlan) throws {
+        try save(plan) {}
+    }
+    
+    func save(_ plan: IncomePlan, attaching extra: () throws -> Void) throws {
         let category = try plan.categoryID.flatMap { try stack.first(CategoryEntity.self, id: $0) }
         let existing = try stack.first(IncomePlanEntity.self, id: plan.id)
-        let entity = existing ?? IncomePlanEntity(context: stack.context)
         var plan = plan
         
         if existing == nil {
             plan.sortOrder = nextSortOrder
         }
         
-        entity.update(from: plan, category: category)
-        try stack.save()
+        try stack.save {
+            let entity = existing ?? IncomePlanEntity(context: stack.context)
+            entity.update(from: plan, category: category)
+            try extra()
+        }
+        
         try reload()
         
         if existing == nil {
@@ -52,8 +58,17 @@ final class IncomePlanStore {
         }
     }
     
+    func update(_ plan: IncomePlan) throws {
+        guard try stack.first(IncomePlanEntity.self, id: plan.id) != nil else { return }
+        try save(plan)
+    }
+    
     func delete(_ plan: IncomePlan) throws {
         guard let entity = try stack.first(IncomePlanEntity.self, id: plan.id) else { return }
+        
+        for receipt in entity.incomeEntities where receipt.keptPlanDay != receipt.planDay {
+            receipt.keptPlanDay = receipt.planDay
+        }
         
         stack.context.delete(entity)
         try stack.save()
@@ -62,7 +77,7 @@ final class IncomePlanStore {
     }
     
     func refresh() {
-        try? reload()
+        Log.store.attempt("Income plans not loaded") { try reload() }
     }
     
     private func reload() throws {
@@ -72,5 +87,15 @@ final class IncomePlanStore {
                 NSSortDescriptor(key: #keyPath(IncomePlanEntity.createdAt), ascending: true)
             ])
             .compactMap(\.plan)
+        revision += 1
     }
+}
+
+// MARK: - Shared
+extension IncomePlanStore {
+    static var shared: IncomePlanStore {
+        AppDependencies.scoped?.plans ?? live
+    }
+    
+    private static let live = IncomePlanStore()
 }

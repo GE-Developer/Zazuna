@@ -9,7 +9,7 @@ import SwiftUI
 
 struct CategoryChips: View {
     let categories: [PaymentCategory]
-    let titles: FormTitles
+    let titles: CommonTitles
     var hint: String?
     
     @Binding var selection: UUID?
@@ -26,7 +26,7 @@ struct CategoryChips: View {
 // MARK: - Builder
 extension CategoryChips {
     private var content: some View {
-        ChipsSection(title: titles.category, hint: hint) {
+        ChipsSection(title: titles.category, hint: hint, isPlain: true) {
             chips
         } accessory: {
             if !categories.isEmpty {
@@ -36,7 +36,15 @@ extension CategoryChips {
     }
     
     private var chips: some View {
-        ChoiceChips(items: categories, title: \.title, image: image(of:), isSelected: isSelected, select: toggle) {
+        ChoiceChips(
+            items: categories,
+            edge: .list,
+            fill: Color.zazuna.groupBackground,
+            title: { $0.title },
+            image: { image(of: $0) },
+            isSelected: { isSelected($0) },
+            select: { toggle($0) }
+        ) {
             if categories.isEmpty {
                 addChip
             }
@@ -56,7 +64,7 @@ extension CategoryChips {
             .foregroundStyle(Color.zazuna.accent)
             .overlay { Capsule().strokeBorder(Color.zazuna.accent, lineWidth: 1) }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .pointerHighlight(.capsule)
         .accessibilityLabel(titles.categoryEditLabel(isEmpty: true))
     }
@@ -69,7 +77,7 @@ extension CategoryChips {
                 .fitsOneLine()
                 .tapArea(width: editHitInset, height: editHitInset)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .pointerHighlight(.capsule)
         .accessibilityLabel(titles.categoryEditLabel(isEmpty: false))
     }

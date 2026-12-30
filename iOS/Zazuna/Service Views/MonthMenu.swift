@@ -13,7 +13,7 @@ struct MonthMenu: View {
     
     @Binding var selection: Date
     
-    let label: (Date) -> String
+    let label: @MainActor (Date) -> String
     
     var body: some View {
         content
@@ -26,9 +26,11 @@ struct MonthMenu: View {
 extension MonthMenu {
     private var content: some View {
         Menu {
-            MonthPicker(title: title, months: months, selection: $selection, label: label)
+            OptionPicker(title: title, values: months, selection: $selection, label: label)
+                .pickerStyle(.inline)
+                .labelsHidden()
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: Metrics.spaceXS) {
                 Text(label(selection))
                 Image.system.expand
                     .font(.footnote.weight(.semibold))

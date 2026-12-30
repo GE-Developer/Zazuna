@@ -12,7 +12,7 @@ struct JournalMonthsView: View {
     
     var body: some View {
         content
-            .navigationTitle(vm.monthTitle)
+            .navigationTitle(vm.titles.month)
             .navigationBarTitleDisplayMode(.inline)
             .paywall(Bindable(vm).paywall)
     }
@@ -45,7 +45,7 @@ extension JournalMonthsView {
     
     private var compare: some View {
         Section {
-            Button(action: vm.compare) {
+            Button(action: { vm.compare() }) {
                 IconLabel(title: vm.compareTitle, image: compareImage)
                     .foregroundStyle(Color.zazuna.mainText)
             }

@@ -30,7 +30,7 @@ final class ResetPasswordViewModel {
     let emailTitle = L10n("Auth.email")
     let emailPrompt = L10n("Auth.Email.prompt")
     let submitTitle = L10n("Auth.Reset.send")
-    let doneTitle = L10n("Payments.Action.done")
+    let titles = CommonTitles()
     
     private let auth = AuthManager.shared
     private let router: AuthRouter

@@ -11,6 +11,8 @@ import CoreData
 struct SyncOutbox {
     let context: NSManagedObjectContext
     
+    // MARK: - Changes
+    
     func state() throws -> SyncStateEntity {
         let request = NSFetchRequest<SyncStateEntity>(entityName: "SyncStateEntity")
         request.fetchLimit = 1
@@ -18,29 +20,24 @@ struct SyncOutbox {
     }
     
     func all() throws -> [SyncChangeEntity] {
-        try context.fetch(NSFetchRequest<SyncChangeEntity>(entityName: "SyncChangeEntity"))
+        try context.fetch(changeRequest(failedOnly: false))
+    }
+    
+    func failed() throws -> [SyncChangeEntity] {
+        try context.fetch(changeRequest(failedOnly: true))
     }
     
     func count(failedOnly: Bool = false) throws -> Int {
-        let request = NSFetchRequest<SyncChangeEntity>(entityName: "SyncChangeEntity")
-        if failedOnly {
-            request.predicate = NSPredicate(format: "isFailed == YES")
-        }
-        return try context.count(for: request)
+        try context.count(for: changeRequest(failedOnly: failedOnly))
     }
     
     func rows(for keys: Set<SyncKey>) throws -> [SyncKey: SyncChangeEntity] {
-        guard !keys.isEmpty else { return [:] }
-        
-        let request = NSFetchRequest<SyncChangeEntity>(entityName: "SyncChangeEntity")
-        request.predicate = NSPredicate(format: "recordID IN %@", keys.map { $0.id as NSUUID })
-        
-        var rows: [SyncKey: SyncChangeEntity] = [:]
-        for row in try context.fetch(request) {
-            guard let key = key(of: row), keys.contains(key) else { continue }
-            rows[key] = row
-        }
-        return rows
+        Dictionary(try records(SyncChangeEntity.self, for: keys)) { _, last in last }
+    }
+    
+    func key(of row: SyncChangeEntity) -> SyncKey? {
+        guard let type = row.recordType, let id = row.recordID else { return nil }
+        return SyncKey(type: type, id: id)
     }
     
     @discardableResult
@@ -82,10 +79,23 @@ struct SyncOutbox {
         return row
     }
     
+    // MARK: - Parked rows
+    
     func parked() throws -> [SyncParkedEntity] {
         let request = NSFetchRequest<SyncParkedEntity>(entityName: "SyncParkedEntity")
         request.sortDescriptors = [NSSortDescriptor(key: "seq", ascending: true)]
         return try context.fetch(request)
+    }
+    
+    func parkedKeys() throws -> [SyncKey] {
+        try parked().compactMap { parked in
+            guard let type = parked.recordType, let id = parked.recordID else { return nil }
+            return SyncKey(type: type, id: id)
+        }
+    }
+    
+    func parked(among keys: Set<SyncKey>) throws -> [SyncParkedEntity] {
+        try records(SyncParkedEntity.self, for: keys).map(\.value).sorted { $0.seq < $1.seq }
     }
     
     func park(_ row: SyncRow) throws {
@@ -98,15 +108,28 @@ struct SyncOutbox {
     }
     
     func unpark(_ key: SyncKey) throws {
-        let request = NSFetchRequest<SyncParkedEntity>(entityName: "SyncParkedEntity")
-        request.predicate = NSPredicate(format: "recordType == %@ AND recordID == %@", key.type, key.id as NSUUID)
-        try context.fetch(request).forEach(context.delete)
+        try records(SyncParkedEntity.self, for: [key]).forEach { context.delete($0.value) }
     }
     
-    func key(of row: SyncChangeEntity) -> SyncKey? {
-        guard let type = row.recordType, let id = row.recordID else { return nil }
-        return SyncKey(type: type, id: id)
+    // MARK: - Tombstones
+    
+    func tombstones(among keys: Set<SyncKey>) throws -> Set<SyncKey> {
+        Set(try records(SyncTombstoneEntity.self, for: keys).map(\.key))
     }
+    
+    func bury(_ keys: Set<SyncKey>) throws {
+        for key in keys.subtracting(try tombstones(among: keys)) {
+            let tombstone = SyncTombstoneEntity(context: context)
+            tombstone.recordType = key.type
+            tombstone.recordID = key.id
+        }
+    }
+    
+    func unbury(_ keys: Set<SyncKey>) throws {
+        try records(SyncTombstoneEntity.self, for: keys).forEach { context.delete($0.value) }
+    }
+    
+    // MARK: - Stamps
     
     static func stamps(of row: SyncChangeEntity) -> [String: Int64] {
         guard let data = row.stamps?.data(using: .utf8) else { return [:] }
@@ -116,5 +139,31 @@ struct SyncOutbox {
     static func setStamps(_ stamps: [String: Int64], of row: SyncChangeEntity) {
         let data = (try? JSONEncoder().encode(stamps)) ?? Data("{}".utf8)
         row.stamps = String(decoding: data, as: UTF8.self)
+    }
+    
+    // MARK: - Fetching
+    
+    private func changeRequest(failedOnly: Bool) -> NSFetchRequest<SyncChangeEntity> {
+        let request = NSFetchRequest<SyncChangeEntity>(entityName: "SyncChangeEntity")
+        if failedOnly {
+            request.predicate = NSPredicate(format: "isFailed == YES")
+        }
+        return request
+    }
+    
+    private func records<Record: NSManagedObject>(_ type: Record.Type, for keys: Set<SyncKey>) throws -> [(key: SyncKey, value: Record)] {
+        var found: [(key: SyncKey, value: Record)] = []
+        
+        for (recordType, group) in Dictionary(grouping: keys, by: \.type) {
+            let request = NSFetchRequest<Record>(entityName: String(describing: type))
+            request.predicate = NSPredicate(format: "recordType == %@ AND recordID IN %@", recordType, group.map { $0.id as NSUUID })
+            
+            for record in try context.fetch(request) {
+                guard let id = record.value(forKey: "recordID") as? UUID else { continue }
+                found.append((key: SyncKey(type: recordType, id: id), value: record))
+            }
+        }
+        
+        return found
     }
 }

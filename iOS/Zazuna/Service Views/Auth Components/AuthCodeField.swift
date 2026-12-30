@@ -18,9 +18,10 @@ struct AuthCodeField: View {
     @FocusState.Binding var focus: AuthFieldKind?
     
     let title: String
-    var length = AuthValidator.codeLength
     var hint: String?
     var error: String?
+    
+    private let length = AuthValidator.codeLength
     
     var body: some View {
         content
@@ -61,31 +62,28 @@ extension AuthCodeField {
         .keyframeAnimator(initialValue: CGFloat.zero, trigger: shakes) { view, offset in
             view.offset(x: offset)
         } keyframes: { _ in
-            LinearKeyframe(Metrics.shakeOffset, duration: Metrics.shakeStep)
-            LinearKeyframe(-Metrics.shakeOffset, duration: Metrics.shakeStep * 2)
-            LinearKeyframe(Metrics.shakeOffset / 2, duration: Metrics.shakeStep * 2)
-            LinearKeyframe(.zero, duration: Metrics.shakeStep)
+            SpringKeyframe(.zero, duration: Metrics.shakeDuration, spring: .shake, startVelocity: Metrics.shakeVelocity)
         }
     }
     
     private var input: some View {
         TextField(title, text: $code, selection: $selection, prompt: Text(verbatim: ""))
-        .focused($focus, equals: .code)
-        .keyboardType(.numberPad)
-        .textContentType(.oneTimeCode)
-        .autocorrectionDisabled()
-        .font(.title2)
-        .foregroundStyle(Color.zazuna.clear)
-        .tint(Color.zazuna.clear)
-        .frame(maxWidth: .infinity, minHeight: cellHeight)
-        .onChange(of: selection) { keepCaretAtEnd() }
-        .onChange(of: code) { keepCaretAtEnd() }
-        .accessibilityValue(spokenCode)
-        .accessibilityHint(error ?? hint ?? "")
+            .focused($focus, equals: .code)
+            .keyboardType(.numberPad)
+            .textContentType(.oneTimeCode)
+            .autocorrectionDisabled()
+            .font(.title2)
+            .foregroundStyle(Color.zazuna.clear)
+            .tint(Color.zazuna.clear)
+            .frame(maxWidth: .infinity, minHeight: cellHeight)
+            .onChange(of: selection) { keepCaretAtEnd() }
+            .onChange(of: code) { keepCaretAtEnd() }
+            .accessibilityValue(spokenCode)
+            .accessibilityHint(error ?? hint ?? "")
     }
     
     private func cell(at index: Int) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Metrics.codeCellRadius)
+        let shape = RoundedRectangle(cornerRadius: Metrics.controlRadius)
         return Text(verbatim: digit(at: index))
             .font(.title2.weight(.medium))
             .monospacedDigit()
@@ -96,7 +94,6 @@ extension AuthCodeField {
             .overlay {
                 shape.strokeBorder(borderColor(at: index), lineWidth: borderWidth(at: index))
             }
-            .animation(.default, value: activeIndex)
     }
 }
 
@@ -107,7 +104,7 @@ extension AuthCodeField {
     }
     
     private var spokenCode: String {
-        code.map(String.init).joined(separator: " ")
+        code.map { String($0) }.joined(separator: " ")
     }
     
     private func keepCaretAtEnd() {

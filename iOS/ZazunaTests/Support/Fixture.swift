@@ -8,8 +8,8 @@
 import Foundation
 
 @MainActor
-func memoryStack() -> CoreDataStack {
-    CoreDataStack(storeURL: URL(filePath: "/dev/null"))
+func memoryStack(timeZone: TimeZoneObserver? = nil) -> CoreDataStack {
+    CoreDataStack(storeURL: URL(filePath: "/dev/null"), timeZone: timeZone)
 }
 
 enum Fixture {
@@ -21,14 +21,22 @@ enum Fixture {
     
     @MainActor
     static func seededStack() -> CoreDataStack {
-        CoreDataStack(storeURL: URL(filePath: "/dev/null"), upgrades: [.seedCategories])
+        CoreDataStack(storeURL: URL(filePath: "/dev/null"), seedsCategories: true)
     }
     
     @MainActor
-    static func syncDevice(_ tag: Int64) throws -> CoreDataStack {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "Sync \(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return CoreDataStack(storeURL: folder.appending(path: "Store.sqlite"), upgrades: DataUpgrade.allCases, clock: SyncClock(tag: tag))
+    static func syncDevice(_ tag: Int64, clock: TestClock? = nil) throws -> CoreDataStack {
+        let syncClock = clock.map { clock in SyncClock(tag: tag) { MainActor.assumeIsolated { clock.now } } }
+        return CoreDataStack(storeURL: try TestPlace.storeURL(), seedsCategories: true, clock: syncClock ?? SyncClock(tag: tag))
+    }
+    
+    @MainActor
+    static func purchases() -> PurchaseManager {
+        PurchaseManager(defaults: TestPlace.defaults())
+    }
+    
+    static func plain(_ text: String) -> String {
+        String(text.map { $0.isWhitespace ? " " : $0 })
     }
     
     static func day(_ text: String) -> Date {
@@ -37,6 +45,11 @@ enum Fixture {
     
     static func days(_ texts: String...) -> [Date] {
         texts.map(day)
+    }
+    
+    static func moment(_ day: String, _ hour: Double) -> Date {
+        let seconds = Int((hour * 3_600).rounded())
+        return calendar.date(bySettingHour: seconds / 3_600, minute: seconds % 3_600 / 60, second: seconds % 60, of: Fixture.day(day))!
     }
     
     static func payment(

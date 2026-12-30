@@ -46,7 +46,7 @@ extension AmountRow {
                     .foregroundStyle(Color.zazuna.secondaryText)
                     .accessibilityHidden(true)
             }
-            .font(.title3.weight(.semibold).monospaced())
+            .font(.title3.weight(.semibold).monospacedDigit())
             .foregroundStyle(isIncome ? Color.zazuna.income : Color.zazuna.mainText)
             .lineLimit(1)
         }

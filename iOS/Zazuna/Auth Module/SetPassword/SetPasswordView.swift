@@ -14,8 +14,8 @@ struct SetPasswordView: View {
     var body: some View {
         NavigationStack {
             content
-                .toolbar { toolbarItems }
-                .keyboardDone(vm.doneTitle, isActive: focus != nil) { focus = nil }
+                .toolbar { toolbar }
+                .keyboardDone(vm.titles.done, isActive: focus != nil) { focus = nil }
         }
     }
 }
@@ -25,7 +25,7 @@ extension SetPasswordView {
     private var content: some View {
         AuthScreen(isLoading: vm.isLoading, isEditing: focus != nil) {
             AuthHeader(title: vm.title, message: vm.message, detail: vm.email) {
-                TintedSymbol(image: Image.system.password, size: Metrics.heroSymbolSlot)
+                TintedSymbol(image: Image.system.password)
             }
         } content: {
             AuthField(
@@ -40,10 +40,7 @@ extension SetPasswordView {
             .submitLabel(.go)
             .onSubmit { submit() }
         } footer: {
-            VStack(spacing: Metrics.spaceM) {
-                if let formError = vm.formError {
-                    FieldMessage(text: formError, isError: true, alignment: .center)
-                }
+            AuthFooter(error: vm.formError) {
                 AuthButton(title: vm.submitTitle, isLoading: vm.isLoading) {
                     submit()
                 }
@@ -53,7 +50,7 @@ extension SetPasswordView {
     }
     
     @ToolbarContentBuilder
-    private var toolbarItems: some ToolbarContent {
+    private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Button(vm.signOutTitle) {
                 signOut()

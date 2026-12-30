@@ -13,6 +13,7 @@ struct HistoryRow: View {
     let amount: MoneyStrings
     let dotColor: Color
     var amountColor = Color.zazuna.secondaryText
+    var hasEditSlot = false
     var isEditable = false
     let isFirst: Bool
     let isLast: Bool
@@ -21,7 +22,7 @@ struct HistoryRow: View {
     
     var body: some View {
         content
-            .padding(.vertical, 8)
+            .padding(.vertical, Metrics.spaceS)
             .background(alignment: .leading) { line }
             .listRowInsets(insets)
             .accessibilityElement(children: .combine)
@@ -38,12 +39,14 @@ extension HistoryRow {
         } value: {
             HStack(spacing: 6) {
                 MoneyLabel(money: amount)
+                    .monospacedDigit()
                     .foregroundStyle(amountColor)
                 
-                if isEditable {
+                if hasEditSlot {
                     Image.system.edit
                         .font(.footnote)
                         .foregroundStyle(Color.zazuna.secondaryText)
+                        .opacity(isEditable ? 1 : 0)
                         .accessibilityHidden(true)
                 }
             }
@@ -57,7 +60,7 @@ extension HistoryRow {
     }
     
     private var titles: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Metrics.spaceXXS) {
             Text(date)
                 .foregroundStyle(Color.zazuna.mainText)
             Text(number)

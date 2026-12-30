@@ -53,7 +53,7 @@ final class TotalCalculationViewModel {
         guard scope == .payments else { return }
         
         settings.mode = mode
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func message(for mode: CostMode) -> String {

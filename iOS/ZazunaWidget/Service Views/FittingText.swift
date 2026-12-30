@@ -11,11 +11,12 @@ struct FittingText: View {
     let text: String
     let shortText: String
     var money: String?
+    var spokenText: String?
     
     var body: some View {
         content
             .lineLimit(1)
-            .accessibilityLabel(text)
+            .accessibilityLabel(spokenText ?? text)
     }
 }
 

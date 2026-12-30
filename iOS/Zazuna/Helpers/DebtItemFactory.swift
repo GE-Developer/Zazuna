@@ -13,10 +13,6 @@ struct DebtItemFactory {
         Formatters.current.money
     }
     
-    private var dates: IncomeDateFormatter {
-        Formatters.current.incomeDates
-    }
-    
     private var percent: PercentFormatter {
         Formatters.current.percent
     }
@@ -27,66 +23,66 @@ struct DebtItemFactory {
     
     private let store = DebtStore.shared
     private let calculator = DebtCalculator()
+    private let pace = PaceFormatter()
     
-    func item(for debt: Debt, today: Date) -> DebtItem {
-        item(for: debt, payments: store.payments(of: debt.id), today: today)
+    func item(for debt: Debt, today: Date, namesSide: Bool = false) -> DebtItem {
+        item(for: debt, payments: store.payments(of: debt.id), today: today, namesSide: namesSide)
     }
     
-    func item(for debt: Debt, payments: [DebtPayment], today: Date) -> DebtItem {
-        item(for: debt, repaid: calculator.repaid(by: payments), today: today)
+    func item(for debt: Debt, payments: [DebtPayment], today: Date, namesSide: Bool = false) -> DebtItem {
+        item(for: debt, repaid: calculator.repaid(by: payments), today: today, namesSide: namesSide)
     }
     
-    func item(for debt: Debt, repaid: Decimal, today: Date) -> DebtItem {
+    func item(for debt: Debt, repaid: Decimal, today: Date, namesSide: Bool = false) -> DebtItem {
         let status = calculator.status(of: debt, repaid: repaid, today: today)
         let leftAmount = calculator.left(of: debt, repaid: repaid)
         let monthly = status == .repaying ? calculator.monthlyNeed(of: debt, repaid: repaid, today: today) : nil
         let progress = calculator.leftShare(of: debt, repaid: repaid)
         let left = money.trimmedStrings(leftAmount, code: debt.currencyCode)
         let totalText = debt.amount > 0 ? String(format: L10n("Debts.of"), money.trimmedStrings(debt.amount, code: debt.currencyCode).full) : nil
-        let leftText = L10n("Debts.left") + " " + [left.full, totalText].compactMap(\.self).joined(separator: " ")
-        let subtitle = subtitle(of: debt, status: status, monthly: monthly, today: today)
-        let percentText = progress.map(percent.ratioString)
+        let leftText = debt.kind.leftTitle + " " + [left.full, totalText].compactMap(\.self).joined(separator: " ")
+        let dueText = dueText(of: debt, status: status, monthly: namesSide ? nil : monthly, today: today)
+        let details = [namesSide ? debt.kind.title : nil, dueText].compactMap(\.self)
+        let percentText = progress.map { percent.ratioString($0) }
         
         return DebtItem(
-            color: store.color(of: debt.id),
+            color: store.color(of: debt),
             debt: debt,
             left: left,
             leftAmount: leftAmount,
             status: status,
-            accessibilityLabel: [debt.name, leftText, percentText, subtitle]
-                .compactMap(\.self)
-                .joined(separator: ", "),
+            accessibilityLabel: ([debt.name, leftText, percentText].compactMap(\.self) + details).joined(separator: ", "),
             totalText: totalText,
-            subtitle: subtitle,
+            subtitle: details.joined(separator: "\n"),
             progress: status == .repaid ? nil : progress,
             monthlyNeed: monthly
         )
     }
     
     func paymentItem(for payment: DebtPayment) -> DebtPaymentItem {
-        let note = payment.note.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let note = payment.note.singleLine
         let kind = L10n("Debts.payment")
         let title = note.isEmpty ? kind : note
         let subtitle = note.isEmpty ? nil : kind
         let amount = money.trimmedStrings(payment.amount, code: payment.currencyCode)
         
         return DebtPaymentItem(
+            subtitle: subtitle,
+            accessibilityLabel: [title, subtitle, amount.full].compactMap(\.self).joined(separator: ", "),
             payment: payment,
             title: title,
-            subtitle: subtitle,
-            amount: amount,
-            accessibilityLabel: [title, subtitle, amount.full].compactMap(\.self).joined(separator: ", ")
+            amount: amount
         )
     }
     
-    func groups(of payments: [DebtPayment], debt: Debt, today: Date) -> [DebtPaymentGroup] {
+    func groups(of payments: [DebtPayment], debt: Debt, today: Date) -> [TotalGroup<DebtPaymentItem>] {
         let calendar = Calendar.zazuna
-        let groups = Dictionary(grouping: payments) { calendar.dateInterval(of: .month, for: $0.day)?.start ?? $0.day }
+        let groups = Dictionary(grouping: payments) { calendar.monthStart(of: $0.day) }
         
         return groups.keys.sorted(by: >).map { start in
             let payments = groups[start] ?? []
             
-            return DebtPaymentGroup(
+            return TotalGroup(
                 id: "month-" + calendar.dayString(from: start),
                 title: monthTitles.monthTitle(start, today: today),
                 total: money.trimmedStrings(calculator.repaid(by: payments), code: debt.currencyCode),
@@ -95,15 +91,7 @@ struct DebtItemFactory {
         }
     }
     
-    func monthlyText(_ amount: Decimal, code: String) -> String {
-        String(format: L10n("Goals.monthly"), money.roundedStrings(amount, code: code).full)
-    }
-    
-    func dueText(_ date: Date, today: Date) -> String {
-        String(format: L10n("Goals.by"), dates.dayText(date, today: today))
-    }
-    
-    private func subtitle(of debt: Debt, status: DebtStatus, monthly: Decimal?, today: Date) -> String? {
+    private func dueText(of debt: Debt, status: DebtStatus, monthly: Decimal?, today: Date) -> String? {
         switch status {
         case .repaid:
             return L10n("Debts.repaid")
@@ -111,10 +99,7 @@ struct DebtItemFactory {
             return L10n("Goals.overdue")
         case .repaying:
             guard let dueDate = debt.dueDate else { return L10n("Debts.due.none") }
-            
-            let due = dueText(dueDate, today: today)
-            guard let monthly else { return due }
-            return String(format: L10n("Goals.pace"), monthlyText(monthly, code: debt.currencyCode), due)
+            return pace.line(monthly: monthly, code: debt.currencyCode, due: dueDate, today: today)
         }
     }
 }

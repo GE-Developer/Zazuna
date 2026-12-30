@@ -9,14 +9,19 @@ import Foundation
 
 @MainActor
 @Observable
-final class AssetActions {
+final class AssetActions: DeletionActions {
     var assetToShow: Asset?
     
-    let changes = ChangeRunner()
+    let changes: ChangeRunner
     let deletion = DeleteRequest<Asset>()
     
     private let store = AssetStore.shared
     private let entryStore = AssetEntryStore.shared
+    private let router = AppRouter.shared
+    
+    init(changes: ChangeRunner = ChangeRunner()) {
+        self.changes = changes
+    }
     
     func deleteMessage(for asset: Asset) -> String {
         let count = entryStore.storedCount(of: asset.id)
@@ -33,12 +38,13 @@ final class AssetActions {
         assetToShow = asset
     }
     
-    func requestDelete(_ asset: Asset) {
-        deletion.request(asset)
+    func edit(_ asset: Asset) {
+        router.editAsset(asset)
     }
     
-    func delete(_ asset: Asset) {
-        changes.run { try store.delete(asset) }
-        entryStore.refresh()
+    @discardableResult
+    func delete(_ asset: Asset) -> Bool {
+        defer { entryStore.refresh() }
+        return changes.run { try store.delete(asset) }
     }
 }

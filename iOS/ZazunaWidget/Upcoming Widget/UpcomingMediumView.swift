@@ -33,7 +33,7 @@ extension UpcomingMediumView {
     }
     
     private var summary: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Metrics.spaceXS) {
             Text(vm.leftTitle)
                 .font(.caption.weight(.medium))
                 .lineLimit(3)

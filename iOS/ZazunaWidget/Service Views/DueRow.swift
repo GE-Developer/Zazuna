@@ -22,7 +22,7 @@ struct DueRow: View {
 // MARK: - Builder
 extension DueRow {
     private var content: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.spaceS) {
             PaymentIconView(
                 name: item.due.name,
                 colorHex: item.due.colorHex,

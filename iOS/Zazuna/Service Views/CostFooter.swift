@@ -12,7 +12,7 @@ struct CostFooter<Link: View>: View {
     
     @ViewBuilder let link: Link
     
-    private let spacing: CGFloat = 12
+    private let spacing = Metrics.spaceM
     private let separator = "\u{2003}"
     
     var body: some View {

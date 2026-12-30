@@ -44,7 +44,7 @@ struct AccountService: Sendable {
         return status == unauthorizedStatus || failureCode(of: error) == appleCodeRequiredCode
     }
     
-    private func failureCode(of error: any Error) -> String? {
+    func failureCode(of error: any Error) -> String? {
         guard case let .httpError(_, data)? = error as? FunctionsError else { return nil }
         return (try? JSONDecoder().decode(DeleteAccountFailure.self, from: data))?.error
     }

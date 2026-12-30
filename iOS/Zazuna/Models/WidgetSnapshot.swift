@@ -8,6 +8,10 @@
 import Foundation
 
 struct WidgetSnapshot: Codable, Equatable {
+    var pictureURLs: Set<String> {
+        Set(dues.compactMap(\.icon.imageURL))
+    }
+    
     let isPremium: Bool
     let premiumUntil: Date?
     let languageID: String
@@ -16,10 +20,7 @@ struct WidgetSnapshot: Codable, Equatable {
     
     let dues: [PaymentDue]
     let spends: SpendMonth?
-    
-    var pictureURLs: Set<String> {
-        Set(dues.compactMap(\.icon.imageURL))
-    }
+    let balance: WidgetBalance?
     
     func isPremium(on date: Date) -> Bool {
         isPremium && date < premiumUntil ?? .distantFuture

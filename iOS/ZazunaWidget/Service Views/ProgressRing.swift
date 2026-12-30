@@ -40,7 +40,7 @@ extension ProgressRing {
                 .fontDesign(.rounded)
                 .foregroundStyle(Color.zazuna.mainText)
                 .fitsOneLine(scale: Metrics.glyphScale)
-                .padding(8)
+                .padding(Metrics.spaceS)
         }
     }
 }

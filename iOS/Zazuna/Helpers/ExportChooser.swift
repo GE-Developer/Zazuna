@@ -7,7 +7,7 @@
 
 struct ExportChooser {
     var chosen: [ExportSection] {
-        ExportSection.allCases.filter(isOn)
+        ExportSection.allCases.filter { isOn($0) }
     }
     
     let counts: [ExportSection: Int]

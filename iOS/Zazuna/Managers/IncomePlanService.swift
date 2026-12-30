@@ -34,9 +34,10 @@ struct IncomePlanService {
             return try plans.save(plan)
         }
         
-        let result = schedule.rescheduled(plan, received: incomes.spends(ofPlan: plan.id))
-        try plans.save(result.plan)
-        try incomes.move(result.moved)
+        let today = stored.cycle == plan.cycle ? nil : AppDependencies.now
+        let result = schedule.rescheduled(plan, received: incomes.spends(ofPlan: plan.id), notAfter: today)
+        try plans.save(result.plan) { try incomes.stageMove(result.moved) }
+        incomes.refresh()
     }
     
     func outcome(for expectation: ExpectedIncome, today: Date) -> ReceiveOutcome {
@@ -52,21 +53,24 @@ struct IncomePlanService {
     }
     
     func skip(_ expectation: ExpectedIncome) throws {
-        var plan = current(expectation.plan) ?? expectation.plan
+        guard var plan = current(expectation.plan) else { return }
+        
         plan.skip(expectation.date)
-        try plans.save(plan)
+        try plans.update(plan)
     }
     
     func restore(_ expectation: ExpectedIncome) throws {
-        var plan = current(expectation.plan) ?? expectation.plan
+        guard var plan = current(expectation.plan) else { return }
+        
         plan.restore(expectation.date)
-        try plans.save(plan)
+        try plans.update(plan)
     }
     
-    func togglePause(of plan: IncomePlan, today: Date) throws {
-        var plan = current(plan) ?? plan
+    func togglePause(of id: UUID, today: Date) throws {
+        guard var plan = plans.plan(id: id) else { return }
+        
         plan.togglePause(today: today)
-        try plans.save(plan)
+        try plans.update(plan)
     }
     
     func delete(_ plan: IncomePlan) throws {

@@ -13,7 +13,7 @@ struct SegmentedPicker<Value: Hashable>: View {
     
     @Binding var selection: Value
     
-    let label: (Value) -> String
+    let label: @MainActor (Value) -> String
     
     @State private var shown: Value?
     
@@ -39,20 +39,19 @@ extension SegmentedPicker {
         }
     }
     
+    private var picker: some View {
+        OptionPicker(title: title, values: values, selection: current, label: label)
+    }
+}
+
+// MARK: - Logic
+extension SegmentedPicker {
     private var current: Binding<Value> {
         Binding {
             shown ?? selection
         } set: { value in
             shown = value
             Task { @MainActor in selection = value }
-        }
-    }
-    
-    private var picker: some View {
-        Picker(title, selection: current) {
-            ForEach(values, id: \.self) { value in
-                Text(label(value)).tag(value)
-            }
         }
     }
 }

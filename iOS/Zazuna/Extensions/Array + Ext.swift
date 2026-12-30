@@ -24,6 +24,12 @@ extension Array {
     }
 }
 
+extension Array where Element == Decimal {
+    var average: Decimal {
+        isEmpty ? 0 : reduce(0, +) / Decimal(count)
+    }
+}
+
 extension Array where Element == PaymentCategory {
     func category(id: UUID?, kind: CategoryKind) -> PaymentCategory? {
         first { $0.id == id && $0.kind == kind }

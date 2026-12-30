@@ -10,12 +10,10 @@ import Foundation
 @MainActor
 @Observable
 final class CatalogViewModel {
-    var searchText = ""
-    var isSearching = false
     var newPayment: Payment?
     
     var sections: [CatalogSection] {
-        guard query.isEmpty else { return foundSections }
+        guard !search.hasQuery else { return foundSections }
         
         switch kind {
         case .subscription:
@@ -40,31 +38,19 @@ final class CatalogViewModel {
         L10n("Catalog.others")
     }
     
-    var searchPrompt: String {
-        L10n("Payments.Search.prompt")
-    }
-    
     var customTitle: String {
         L10n("Catalog.custom")
-    }
-    
-    var emptyTitle: String {
-        L10n("Catalog.Empty.title")
     }
     
     var emptyMessage: String {
         L10n("Catalog.Empty.message")
     }
     
-    var closeTitle: String {
-        L10n("Settings.close")
-    }
-    
     private var foundSections: [CatalogSection] {
         let kinds = [kind] + PaymentKind.allCases.filter { $0 != kind }
         
         return kinds.compactMap { kind in
-            let found = services(of: kind).filter { matchesQuery($0) }
+            let found = services(of: kind).filter { search.matches([$0.name, $0.website] + $0.otherNames) }
             return found.isEmpty ? nil : CatalogSection(title: kind.pluralTitle, services: found)
         }
     }
@@ -76,11 +62,9 @@ final class CatalogViewModel {
         }
     }
     
-    private var query: String {
-        searchText.trimmingCharacters(in: .whitespaces)
-    }
-    
     let kind: PaymentKind
+    let search = SearchState()
+    let titles = CommonTitles()
     
     private let categoryStore = CategoryStore.shared
     private let currency = CurrencyManager.shared
@@ -110,7 +94,7 @@ final class CatalogViewModel {
             name: service.name,
             currencyCode: currency.entryCode,
             cycle: service.cycle ?? .monthly,
-            firstBillDate: .now,
+            firstBillDate: AppDependencies.now,
             categoryID: categoryStore.category(for: service.category)?.id,
             website: service.website,
             icon: service.icon,
@@ -121,17 +105,13 @@ final class CatalogViewModel {
     func customPayment() -> Payment {
         Payment(
             kind: kind,
-            name: query,
+            name: search.query,
             currencyCode: currency.entryCode,
-            firstBillDate: .now
+            firstBillDate: AppDependencies.now
         )
     }
     
     private func services(of kind: PaymentKind) -> [ServicePreset] {
         kind == .subscription ? subscriptions : expenses
-    }
-    
-    private func matchesQuery(_ service: ServicePreset) -> Bool {
-        service.name.localizedStandardContains(query) || service.website.localizedStandardContains(query)
     }
 }

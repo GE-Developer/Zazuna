@@ -11,35 +11,9 @@ import Foundation
 @Observable
 final class SettingsViewModel {
     var paywall: PaywallReason?
+    var balanceForm: BalanceDraft?
     var isDeveloperShown = false
-    
-    var isPremium: Bool {
-        purchases.isPremium
-    }
-    
-    var hasSubscription: Bool {
-        purchases.owned.contains(.monthly)
-    }
-    
-    var hasDoublePremium: Bool {
-        purchases.owned.contains(.lifetime) && purchases.isSubscriptionRenewing
-    }
-    
-    var doublePremiumText: String {
-        L10n("Settings.premium.double")
-    }
-    
-    var premiumText: String {
-        if purchases.owned.contains(.lifetime) { return L10n("Settings.premium.lifetime") }
-        guard hasSubscription else { return "" }
-        
-        guard let end = purchases.premiumUntil, !purchases.isSubscriptionRenewing else { return L10n("Settings.premium.monthly") }
-        return String(format: L10n("Settings.premium.until"), Formatters.current.day.string(end))
-    }
-    
-    var hasHaptics: Bool {
-        haptics.isSupported
-    }
+    var page: SettingsPage?
     
     var isHapticsOn: Bool {
         didSet { haptics.isHapticsOn = isHapticsOn }
@@ -47,18 +21,70 @@ final class SettingsViewModel {
     
     var currencyCode: String {
         get { currency.baseCode }
-        set {
-            currency.baseCode = newValue
-            SyncManager.shared.settingsChanged([SyncSettingsField.baseCurrency])
-        }
+        set { currency.choose(base: newValue) }
     }
     
     var entryChoice: String? {
         get { currency.entryChoice }
+        set { currency.choose(entry: newValue) }
+    }
+    
+    var isBalanceOn: Bool {
+        get { balance.isOn }
         set {
-            currency.entryChoice = newValue
-            SyncManager.shared.settingsChanged([SyncSettingsField.entryCurrency])
+            balance.choose(newValue)
+            guard newValue else { return }
+            balanceForm = balanceService.newDraft()
         }
+    }
+    
+    var isPremium: Bool {
+        purchases.isPremium
+    }
+    
+    var isUltra: Bool {
+        purchases.isUltra
+    }
+    
+    var canManageSubscription: Bool {
+        purchases.testTier == nil && purchases.store.hasOwnSubscription
+    }
+    
+    var canUpgrade: Bool {
+        purchases.tier == .premium && purchases.canPurchase && (store.options.isEmpty || store.options.contains { $0.product.tier == .ultra })
+    }
+    
+    var premiumTitle: String {
+        isUltra ? L10n("Paywall.title.ultra") : L10n("Paywall.title")
+    }
+    
+    var premiumText: String {
+        guard purchases.testTier == nil else { return L10n("Settings.premium.test") }
+        
+        return switch purchases.state {
+        case .lifetime: PremiumPeriod.lifetime.title
+        case .renewing(.year): PremiumPeriod.year.title
+        case .renewing: PremiumPeriod.month.title
+        case .trial(let end): String(format: L10n("Settings.premium.trial"), day(end))
+        case .ending(let end): String(format: L10n("Settings.premium.until"), day(end))
+        case .familyShared: L10n("Settings.premium.family")
+        case .paymentIssue: L10n("Settings.premium.paymentIssue")
+        case .gift(let end): end.map { String(format: L10n("Settings.premium.until"), day($0)) } ?? L10n("Settings.premium.gift")
+        case nil: ""
+        }
+    }
+    
+    var premiumFooter: String? {
+        let notes = [storeNote, grants.grant?.message].compactMap(\.self)
+        return notes.isEmpty ? nil : notes.joined(separator: "\n\n")
+    }
+    
+    var hasHaptics: Bool {
+        haptics.isSupported
+    }
+    
+    var isImportShown: Bool {
+        ai.importAvailability != .hidden || hasImportHistory
     }
     
     var entryText: String {
@@ -71,31 +97,28 @@ final class SettingsViewModel {
     
     var entryFollow: CurrencyFollow {
         let base = CurrencyFactory(locale: language.locale).currency(for: currency.baseCode)
-        return CurrencyFollow(title: L10n("Settings.entryCurrency.same"), subtitle: "\(base.name) (\(base.code))", screenTitle: entryTitle)
+        return CurrencyFollow(
+            title: L10n("Settings.entryCurrency.same"),
+            subtitle: "\(base.name) (\(base.code))",
+            screenTitle: entryTitle,
+            footer: L10n("Settings.entryCurrency.footer")
+        )
     }
     
-    var currencyFooter: String {
-        L10n("Settings.entryCurrency.footer")
+    var balanceTitle: String {
+        L10n("Balance.title")
     }
     
     var languageText: String {
         Language.nativeName(of: language.currentLanguageID)
     }
     
-    var accountTitle: String {
-        L10n("Account.title")
+    var accountHint: String {
+        L10n("Settings.account.hint")
     }
     
     var accountText: String {
         auth.email ?? ""
-    }
-    
-    var title: String {
-        L10n("Settings.title")
-    }
-    
-    var closeTitle: String {
-        L10n("Settings.close")
     }
     
     var preferencesTitle: String {
@@ -170,10 +193,6 @@ final class SettingsViewModel {
         L10n("Settings.Section.data")
     }
     
-    var premiumTitle: String {
-        L10n("Paywall.title")
-    }
-    
     var premiumMessage: String {
         L10n("Settings.premium.message")
     }
@@ -182,42 +201,85 @@ final class SettingsViewModel {
         L10n("Settings.premium.manage")
     }
     
+    var upgradeTitle: String {
+        L10n("Settings.premium.upgrade")
+    }
+    
     private(set) var isVersionArmed = false
+    private(set) var scrollsToData = false
     
     private var disarm: Task<Void, Never>?
     
+    private var storeNote: String? {
+        let status = purchases.store
+        guard purchases.testTier == nil else { return nil }
+        
+        if status.hasDoublePremium { return L10n("Settings.premium.double") }
+        if status.hasFamilyDouble { return L10n("Settings.premium.familyDouble") }
+        if status.keepsLifetimeAfterUltra { return L10n("Settings.premium.keepsLifetime") }
+        return nil
+    }
+    
+    private var hasImportHistory: Bool {
+        !importHistory.records.isEmpty
+    }
+    
+    let titles = CommonTitles()
     let subscriptionsURL = AppLink.subscriptions.url
     let appStoreURL = AppLink.appStore.url
     
     private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     private let purchases = PurchaseManager.shared
+    private let store = StoreManager.shared
+    private let grants = GrantManager.shared
     private let auth = AuthManager.shared
     private let currency = CurrencyManager.shared
+    private let balance = BalanceSettings.shared
+    private let balanceService = BalanceService.shared
     private let language = LanguageManager.shared
     private let haptics = HapticsManager.shared
     private let profile = ProfileManager.shared
+    private let ai = AIManager.shared
+    private let importHistory = ImportHistoryStore.shared
+    private let router = AppRouter.shared
     
     init() {
         isHapticsOn = haptics.isHapticsOn
+        
+        let requested = router.takeSettingsPage()
+        scrollsToData = requested == .data
+        page = scrollsToData ? nil : requested
     }
     
-    func refreshPurchases() async {
-        await purchases.refreshOwned()
+    // MARK: - Premium
+    
+    func manageSubscription() async -> Bool {
+        guard await store.showManageSubscriptions() else { return false }
+        await store.refresh()
+        return true
     }
+    
+    func loadOptions() async {
+        guard purchases.tier == .premium else { return }
+        await store.loadOptions()
+    }
+    
+    // MARK: - Greeting
     
     func greeting(at date: Date) -> String {
-        let period = DayPeriod(date: date)
-        guard let name = profile.name, !name.isEmpty else { return period.greeting }
-        return period.greeting(name: name)
+        DayPeriod.greeting(at: date, name: profile.name)
     }
     
     func shortGreeting(at date: Date) -> String {
         DayPeriod(date: date).greeting
     }
     
+    // MARK: - Developer access
+    
     func armVersion() {
+        guard grants.grant?.isDeveloper == true else { return }
         isVersionArmed.toggle()
-        haptics.notification(type: .success)
+        haptics.play(.success)
         disarm?.cancel()
         guard isVersionArmed else { return }
         
@@ -225,7 +287,7 @@ final class SettingsViewModel {
             try? await Task.sleep(for: .seconds(40))
             guard !Task.isCancelled else { return }
             disarmVersion()
-            haptics.selectionChanged()
+            haptics.play(.selection)
         }
     }
     
@@ -236,8 +298,20 @@ final class SettingsViewModel {
     
     func openDeveloper() {
         guard isVersionArmed else { return }
-        haptics.impact(style: .heavy)
+        haptics.play(.heavy)
         disarmVersion()
         isDeveloperShown = true
+    }
+    
+    // MARK: - Pages
+    
+    func dataRevealed() {
+        scrollsToData = false
+    }
+    
+    // MARK: - Formatting
+    
+    private func day(_ date: Date) -> String {
+        Formatters.current.day.string(date)
     }
 }

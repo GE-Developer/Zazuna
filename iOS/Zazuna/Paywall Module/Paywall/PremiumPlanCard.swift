@@ -8,73 +8,89 @@
 import SwiftUI
 
 struct PremiumPlanCard: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    
-    let title: String
-    let message: String
-    let price: String
-    let badge: String?
+    let content: PlanCardContent
     let isSelected: Bool
     let action: () -> Void
     
-    private let radius: CGFloat = 20
+    private let radius = Metrics.cardRadius
     
     var body: some View {
         Button(action: action) {
-            content
+            card
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableWide)
         .pointerHighlight(.rect(cornerRadius: radius))
+        .accessibilityLabel(content.accessibilityLabel)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 // MARK: - Builder
 extension PremiumPlanCard {
-    private var content: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let badge {
-                    badgeLabel(badge)
-                }
-                
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(Color.zazuna.mainText)
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(Color.zazuna.secondaryText)
-            }
-            .multilineTextAlignment(.leading)
-            
+    private var card: some View {
+        HStack(spacing: Metrics.spaceM) {
+            details
             Spacer(minLength: 0)
-            
-            Text(price)
-                .font(.title3.bold())
-                .foregroundStyle(Color.zazuna.mainText)
-                .fixedSize()
+            price
         }
         .padding(Metrics.cardInset)
         .background(Color.zazuna.groupBackground, in: .rect(cornerRadius: radius))
         .overlay { border }
         .contentShape(.rect(cornerRadius: radius))
-        .scaleEffect(isSelected ? 1 : 0.97)
-        .animation(.zazuna(reduceMotion: reduceMotion), value: isSelected)
+    }
+    
+    private var details: some View {
+        VStack(alignment: .leading, spacing: Metrics.spaceXS) {
+            if let badge = content.badge {
+                badgeLabel(badge)
+            }
+            
+            Text(content.title)
+                .font(.headline)
+                .foregroundStyle(Color.zazuna.mainText)
+            
+            if let trial = content.trial {
+                Text(trial)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Gradient.accent)
+            }
+            
+            Text(content.detail)
+                .font(.footnote)
+                .foregroundStyle(Color.zazuna.secondaryText)
+        }
+        .multilineTextAlignment(.leading)
+    }
+    
+    private var price: some View {
+        VStack(alignment: .trailing, spacing: Metrics.spaceXXS) {
+            Text(content.price)
+                .font(.title3.bold().monospacedDigit())
+                .foregroundStyle(Color.zazuna.mainText)
+                .fixedSize()
+            
+            if let period = content.period {
+                Text(period)
+                    .font(.footnote)
+                    .foregroundStyle(Color.zazuna.secondaryText)
+                    .fitsOneLine()
+            }
+        }
     }
     
     private var border: some View {
         RoundedRectangle(cornerRadius: radius)
-            .strokeBorder(Gradient.premium, lineWidth: 2.5)
-            .opacity(isSelected ? 1 : 0)
+            .strokeBorder(Gradient.accent, lineWidth: 2.5)
+            .animation(.feedback) { $0.opacity(isSelected ? 1 : 0) }
     }
     
     private func badgeLabel(_ badge: String) -> some View {
         Text(badge)
             .font(.caption.bold())
-            .foregroundStyle(Color.zazuna.white)
+            .foregroundStyle(Color.zazuna.onAccent)
             .fitsOneLine()
             .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Gradient.premiumFill, in: .capsule)
+            .padding(.vertical, Metrics.spaceXS)
+            .background(Gradient.accent, in: .capsule)
     }
 }

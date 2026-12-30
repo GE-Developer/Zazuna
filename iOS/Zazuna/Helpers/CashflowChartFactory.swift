@@ -31,7 +31,7 @@ struct CashflowChartFactory {
         let open = months.dropFirst(lockedCount)
         let locked = Array(months.prefix(lockedCount))
         let values = open.flatMap { month in
-            focus.map { [month.amount(where: $0.contains).double] } ?? [month.income.amount.double, month.outgoing.amount.double]
+            focus.map { focus in [month.amount(where: { focus.contains($0) }).double] } ?? [month.income.amount.double, month.outgoing.amount.double]
         }
         let top = top(for: values.max() ?? 0, isLocked: !locked.isEmpty)
         let stride = months.count > 16 ? 3 : (months.count > 7 ? 2 : 1)
@@ -49,7 +49,7 @@ struct CashflowChartFactory {
             spoken: locked.map { _ in lockedText } + open.map(spoken),
             income: locked.map { _ in nil } + open.map { $0.income.amount.double },
             outflow: locked.map { _ in nil } + open.map { $0.outgoing.amount.double },
-            focused: focus.map { focus in locked.map { _ in nil } + open.map { $0.amount(where: focus.contains).double } },
+            focused: focus.map { focus in locked.map { _ in nil } + open.map { month in month.amount(where: { focus.contains($0) }).double } },
             top: top,
             lockedMonths: locked.map(\.start),
             lockedTitle: locked.first.flatMap { first in
@@ -72,7 +72,7 @@ struct CashflowChartFactory {
             return incomeBars(of: month) + [bar(month.start, group: outflowGroup, value: month.outgoing.amount.double, color: .outflow)]
         }
         
-        return [bar(month.start, group: focusGroup, value: month.amount(where: focus.contains).double, color: focus.color)]
+        return [bar(month.start, group: focusGroup, value: month.amount(where: { focus.contains($0) }).double, color: focus.color)]
     }
     
     private func axisMonths(of months: [FlowMonth]) -> [Date] {

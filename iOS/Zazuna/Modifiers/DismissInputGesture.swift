@@ -9,7 +9,7 @@ import SwiftUI
 import UIKit
 
 struct DismissInputGesture: UIGestureRecognizerRepresentable {
-    let action: () -> Void
+    let action: @MainActor () -> Void
     
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
         Coordinator()
@@ -26,10 +26,7 @@ struct DismissInputGesture: UIGestureRecognizerRepresentable {
         guard recognizer.state == .ended else { return }
         action()
     }
-}
-
-// MARK: - Coordinator
-extension DismissInputGesture {
+    
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {

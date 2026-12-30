@@ -40,17 +40,20 @@ final class PaymentFormViewModel {
         isNew ? payment.kind.addTitle : payment.kind.editTitle
     }
     
-    var kind: PaymentKind {
-        get { payment.kind }
-        set { change(kind: newValue) }
-    }
-    
     var hasChanges: Bool {
         payment != initialPayment || amount.hasChanges
     }
     
     var canRemind: Bool {
         purchases.isPremium
+    }
+    
+    var icon: PaymentIcon {
+        get { payment.icon }
+        set {
+            payment.icon = newValue
+            haptics.play(.selection)
+        }
     }
     
     var firstBillDate: Date {
@@ -103,10 +106,6 @@ final class PaymentFormViewModel {
         return String(format: L10n("PaymentForm.endSummary"), payments, total)
     }
     
-    var previewItem: PaymentItem {
-        factory.item(for: editedPayment, today: .now)
-    }
-    
     var canSave: Bool {
         !editedPayment.name.isEmpty
     }
@@ -116,26 +115,12 @@ final class PaymentFormViewModel {
     }
     
     var categories: [PaymentCategory] {
-        categoryStore.categories(of: categoryKind)
-    }
-    
-    var nameHint: String? {
-        canSave ? nil : L10n("PaymentForm.name.hint")
-    }
-    
-    var amountHint: String? {
-        amount.value == nil ? L10n("PaymentForm.cost.hint") : nil
+        recency.ordered(categoryStore.categories(of: categoryKind))
     }
     
     var websiteHint: String? {
         let text = payment.website.trimmingCharacters(in: .whitespaces)
         return text.isEmpty || websites.url(from: text) != nil ? nil : L10n("PaymentForm.website.hint")
-    }
-    
-    var scheduleHint: String? {
-        let reminder = canRemind && payment.reminder != .none ? L10n("PaymentForm.reminder.hint") : nil
-        let hints = [isNew ? L10n("PaymentForm.firstBillDate.hint") : nil, reminder].compactMap(\.self)
-        return hints.isEmpty ? nil : hints.joined(separator: " ")
     }
     
     var isDeleted: Bool {
@@ -144,10 +129,6 @@ final class PaymentFormViewModel {
     
     var deleteTitle: String {
         L10n("PaymentForm.delete")
-    }
-    
-    var kindTitle: String {
-        L10n("Export.kind")
     }
     
     var priceQuestion: String {
@@ -172,10 +153,6 @@ final class PaymentFormViewModel {
     
     var changeCurrencyTitle: String {
         L10n("PaymentForm.currency.change")
-    }
-    
-    var iconTitle: String {
-        L10n("PaymentForm.icon")
     }
     
     var letterTitle: String {
@@ -215,7 +192,9 @@ final class PaymentFormViewModel {
     }
     
     private var foundIcons: [IconSuggestion] = []
+    private var initialPayment: Payment
     private var isEndDateChosen = false
+    private var isReminderChecked = false
     
     private var formatter: MoneyFormatter {
         Formatters.current.money
@@ -227,16 +206,17 @@ final class PaymentFormViewModel {
     
     private var isAvailable: Bool {
         guard isNew else { return store.payment(id: payment.id) != nil }
-        return PremiumRules.canAddPayment(to: store.payments.count, isPremium: purchases.isPremium)
+        return store.canAdd
     }
     
     private var hasPastPayments: Bool {
-        !isNew && history.history(of: initialPayment, today: .now).entries.contains { !$0.isUpcoming }
+        !isNew && history.history(of: initialPayment, today: AppDependencies.now).entries.contains { !$0.isUpcoming }
     }
     
     let actions = PaymentActions()
-    let titles = FormTitles()
+    let titles = CommonTitles()
     let isNew: Bool
+    let hints: AIMarkHints
     let systemSettingsURL = AppLink.settings.url
     let earliestDate = Calendar.zazuna.date(fromDay: "2000-01-01") ?? .distantPast
     
@@ -245,9 +225,8 @@ final class PaymentFormViewModel {
     private let purchases = PurchaseManager.shared
     private let store = PaymentStore.shared
     private let iconSearch = IconSearchService()
-    private let initialPayment: Payment
+    private let recency: CategoryRecency
     private let haptics = HapticsManager.shared
-    private let factory = PaymentItemFactory()
     private let reminders = ReminderManager.shared
     private let history = PaymentHistoryCalculator()
     private let websites = WebsiteParser()
@@ -255,16 +234,20 @@ final class PaymentFormViewModel {
     private let endDates = EndDatePolicy()
     private let editor = PaymentEditor()
     
-    init(payment: Payment, isNew: Bool) {
+    init(payment: Payment, original: Payment? = nil, isNew: Bool, marks: Set<AIField> = []) {
         self.payment = payment
-        initialPayment = payment
+        initialPayment = original ?? payment
+        recency = CategoryRecency(uses: PaymentStore.shared.payments.map { ($0.categoryID, $0.createdAt) })
         self.isNew = isNew
+        hints = AIMarkHints(marks: marks)
         amount = AmountInput(payment.amount)
         isEndDateChosen = payment.lastBillDate != nil
     }
     
+    // MARK: - Actions
+    
     func selectionChanged() {
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func requestDelete() {
@@ -287,6 +270,7 @@ final class PaymentFormViewModel {
         let found = await iconSearch.search(name, region: region)
         guard !Task.isCancelled else { return }
         foundIcons = found
+        showServiceIcon()
     }
     
     func reminderChanged() async {
@@ -297,6 +281,16 @@ final class PaymentFormViewModel {
         isShowingNotificationsAlert = true
     }
     
+    func reminderOnAppear() async {
+        guard !isReminderChecked else { return }
+        isReminderChecked = true
+        
+        guard isNew || payment.reminder != initialPayment.reminder else { return }
+        await reminderChanged()
+    }
+    
+    // MARK: - Saving
+    
     func save() -> Bool {
         guard canSave else { return false }
         
@@ -305,32 +299,42 @@ final class PaymentFormViewModel {
             return false
         }
         
-        if needsCurrencyQuestion(for: editedPayment) {
+        let edited = editedPayment
+        let hasPast = hasPastPayments
+        
+        if editor.needsCurrencyQuestion(edited, initial: initialPayment, hasPastPayments: hasPast) {
             isShowingCurrencyQuestion = true
             return false
         }
         
-        if needsPriceQuestion(for: editedPayment) {
+        if editor.needsPriceQuestion(edited, initial: initialPayment, hasPastPayments: hasPast) {
             isShowingPriceQuestion = true
             return false
         }
         
-        return finish(editedPayment)
+        return finish(edited)
     }
     
     func save(keepingOldPrice: Bool) -> Bool {
-        finish(editor.priced(editedPayment, keepingOldPrice: keepingOldPrice, from: initialPayment, today: .now))
+        finish(editor.priced(editedPayment, keepingOldPrice: keepingOldPrice, from: initialPayment, today: AppDependencies.now))
     }
     
     func confirmCurrency() -> Bool {
         finish(editedPayment)
     }
     
-    private func change(kind: PaymentKind) {
-        guard kind != payment.kind else { return }
+    // MARK: - Helpers
+    
+    private func showServiceIcon() {
+        guard
+            isNew,
+            payment.icon == .letter,
+            payment.name == initialPayment.name,
+            let icon = ServiceCatalog.shared.icon(for: payment.name, among: foundIcons)
+        else { return }
         
-        payment.kind = kind
-        payment.categoryID = kind == initialPayment.kind ? initialPayment.categoryID : nil
+        payment.icon = icon
+        initialPayment.icon = icon
     }
     
     private func adjustEndDate() {
@@ -345,14 +349,5 @@ final class PaymentFormViewModel {
         
         router.segment = PaymentsSegment(payment.kind)
         return true
-    }
-    
-    private func needsCurrencyQuestion(for edited: Payment) -> Bool {
-        edited.currencyCode != initialPayment.currencyCode && hasPastPayments
-    }
-    
-    private func needsPriceQuestion(for edited: Payment) -> Bool {
-        guard edited.amount != initialPayment.amount, edited.currencyCode == initialPayment.currencyCode else { return false }
-        return hasPastPayments
     }
 }

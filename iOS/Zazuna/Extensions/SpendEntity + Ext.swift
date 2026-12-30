@@ -30,7 +30,9 @@ extension SpendEntity {
             planID: planID,
             planDay: planID == nil ? nil : planDay,
             planAmount: planID == nil ? nil : planAmount as Decimal?,
-            createdAt: createdAt ?? day
+            keptPlanDay: keptPlanDay,
+            createdAt: createdAt ?? day,
+            importDay: importDay
         )
     }
     
@@ -46,6 +48,8 @@ extension SpendEntity {
         createdAt = spend.createdAt
         planDay = plan == nil ? nil : spend.planDay
         planAmount = plan == nil ? nil : spend.planAmount.map { $0 as NSDecimalNumber }
+        keptPlanDay = spend.keptPlanDay
+        importDay = spend.importDay
         self.category = category
         self.plan = plan
     }

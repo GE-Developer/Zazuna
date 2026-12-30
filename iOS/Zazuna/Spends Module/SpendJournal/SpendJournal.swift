@@ -25,9 +25,9 @@ extension SpendJournal {
         if !vm.hasSpends {
             emptyState
         } else if query.isEmpty {
-            month(vm.days)
+            daySections(vm.days, empty: emptyMonth)
         } else {
-            found(vm.found(query))
+            daySections(vm.foundDays, empty: noResults)
         }
     }
     
@@ -36,14 +36,15 @@ extension SpendJournal {
             title: vm.emptyTitle,
             message: vm.emptyMessage,
             actionTitle: vm.addTitle,
-            action: vm.add
+            action: { vm.add() }
         )
-        .listRowBackground(Color.zazuna.clear)
     }
     
+    @ViewBuilder
     private var noResults: some View {
-        EmptyStateView(image: Image.system.search, title: vm.noResultsTitle, message: vm.noResultsMessage)
-            .listRowBackground(Color.zazuna.clear)
+        if vm.showsNoResults {
+            EmptyStateView(image: Image.system.search, title: vm.titles.noResults, message: vm.noResultsMessage)
+        }
     }
     
     private var emptyMonth: some View {
@@ -54,69 +55,39 @@ extension SpendJournal {
     }
     
     @ViewBuilder
-    private func month(_ days: [SpendDay]) -> some View {
+    private func daySections(_ days: [TotalGroup<SpendItem>], empty: some View) -> some View {
         if days.isEmpty {
-            emptyMonth
+            empty
         } else {
-            ForEach(days, content: section)
-        }
-    }
-    
-    @ViewBuilder
-    private func found(_ days: [SpendDay]) -> some View {
-        if days.isEmpty {
-            noResults
-        } else {
-            ForEach(days, content: section)
-        }
-    }
-    
-    private func section(_ day: SpendDay) -> some View {
-        Section {
-            CardRows(items: day.items) { row($0) }
-        } header: {
-            TotalSectionHeader(title: day.title, total: day.total)
+            ForEach(days) { day in
+                TotalSection(group: day) { row($0) }
+            }
         }
     }
     
     private func row(_ item: SpendItem) -> some View {
-        Button(action: { vm.actions.show(item) }) {
+        ActionRow(
+            deleteTitle: vm.actions.deletion.title,
+            open: { vm.actions.show(item) },
+            delete: { vm.actions.requestDelete(item) }
+        ) {
             SpendRow(item: item)
-                .rowPadding()
+        } menu: {
+            IconButton(title: vm.titles.edit, image: Image.system.edit, action: { vm.edit(item) })
+            
+            if item.canRepeat {
+                repeatButton(for: item)
+            }
         }
-        .swipeActions { deleteButton(for: item).tint(Color.zazuna.destructive) }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             if item.canRepeat {
                 repeatButton(for: item).tint(Color.zazuna.info)
             }
         }
-        .contextMenu { menu(for: item) }
-        .listRowInsets(EdgeInsets())
-    }
-    
-    @ViewBuilder
-    private func menu(for item: SpendItem) -> some View {
-        Button(action: { vm.edit(item) }) {
-            IconLabel(title: vm.editTitle, image: Image.system.edit)
-        }
-        
-        if item.canRepeat {
-            repeatButton(for: item)
-        }
-        
-        deleteButton(for: item, role: .destructive)
     }
     
     private func repeatButton(for item: SpendItem) -> some View {
-        Button(action: { repeatToday(item) }) {
-            IconLabel(title: vm.repeatTitle, image: Image.system.repeatSpend)
-        }
-    }
-    
-    private func deleteButton(for item: SpendItem, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { vm.actions.requestDelete(item) }) {
-            IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
-        }
+        IconButton(title: vm.titles.repeatToday, image: Image.system.repeatSpend, action: { repeatToday(item) })
     }
 }
 

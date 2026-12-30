@@ -30,9 +30,18 @@ extension SpendsRectangularView {
             MoneyLabel(money: vm.amount)
                 .font(.body.weight(.semibold))
                 .privacySensitive()
-            FittingText(text: vm.totalText, shortText: vm.totalShortText, money: vm.totalMoney)
+            detail
                 .font(.footnote)
                 .privacySensitive()
+        }
+    }
+    
+    @ViewBuilder
+    private var detail: some View {
+        if let balanceText = vm.balanceText {
+            FittingText(text: balanceText, shortText: vm.balanceShortText ?? "", money: vm.balance?.compact, spokenText: vm.balanceSpokenText)
+        } else {
+            FittingText(text: vm.totalText, shortText: vm.totalShortText, money: vm.totalMoney)
         }
     }
 }

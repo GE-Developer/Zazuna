@@ -9,11 +9,7 @@ import SwiftUI
 
 struct FooterLink: View {
     let title: String
-    var money: MoneyStrings?
-    var isIncome = false
-    let image: Image
     let hint: String
-    var label: String?
     let action: () -> Void
     
     private let hitInset: CGFloat = 9
@@ -22,10 +18,10 @@ struct FooterLink: View {
         Button(action: action) {
             content
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableText)
         .pointerHighlight(.capsule)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label ?? [title, money?.full].compactMap(\.self).joined(separator: ", "))
+        .accessibilityLabel(title)
         .accessibilityHint(hint)
         .accessibilityAddTraits(.isButton)
     }
@@ -34,25 +30,17 @@ struct FooterLink: View {
 // MARK: - Builder
 extension FooterLink {
     private var content: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.spaceXS) {
             Text(title)
                 .foregroundStyle(Color.zazuna.mainText)
                 .fitsOneLine()
             
-            if let money {
-                MoneyLabel(money: money)
-                    .fontDesign(.monospaced)
-                    .foregroundStyle(isIncome ? Color.zazuna.income : Color.zazuna.mainText)
-            }
-            
-            image
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(Color.zazuna.secondaryText)
+            ExpandMark(font: .caption2.weight(.bold))
         }
         .font(.footnote)
         .fixedSize()
         .padding(.horizontal, 10)
-        .padding(.vertical, 4)
+        .padding(.vertical, Metrics.spaceXS)
         .contentShape(.capsule)
         .tapArea(height: hitInset)
     }

@@ -17,7 +17,7 @@ extension SystemImage {
     }
     
     var password: Image {
-        Image(systemName: "key")
+        key
     }
     
     var resetPassword: Image {
@@ -29,19 +29,23 @@ extension SystemImage {
     }
     
     var checkboxOn: Image {
-        Image(systemName: "checkmark.circle.fill")
+        selected
     }
     
     var checkboxOff: Image {
-        Image(systemName: "circle")
+        unselected
     }
     
     var sync: Image {
-        Image(systemName: "arrow.triangle.2.circlepath")
+        recurring
     }
     
     var account: Image {
         Image(systemName: "person.crop.circle")
+    }
+    
+    var deleteAccount: Image {
+        Image(systemName: "person.crop.circle.badge.xmark")
     }
     
     var signOut: Image {

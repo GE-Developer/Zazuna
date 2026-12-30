@@ -9,21 +9,20 @@ import SwiftUI
 
 struct GoalFormView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var vm: GoalFormViewModel
     
     @FocusState private var focus: InputField?
     
-    init(goal: Goal) {
-        _vm = State(initialValue: GoalFormViewModel(goal: goal))
+    init(goal: Goal, saved: Decimal? = nil, marks: Set<AIField> = []) {
+        _vm = State(initialValue: GoalFormViewModel(goal: goal, saved: saved, marks: marks))
     }
     
     var body: some View {
         content
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
-            .goalAlerts(vm.actions)
+            .actionAlerts(vm.actions)
             .paywall($vm.paywall)
             .onChange(of: vm.goal.icon) { vm.selectionChanged() }
             .closeWhenDeleted(vm.isDeleted)
@@ -34,44 +33,44 @@ struct GoalFormView: View {
 extension GoalFormView {
     private var content: some View {
         Form {
-            PreviewSection {
-                GoalRow(item: vm.previewItem, placeholder: vm.titles.name, placeholderLabel: vm.unnamedTitle)
-            }
-            
-            main
-            
-            AmountSection(
+            AmountHero(
                 titles: vm.titles,
                 title: vm.targetTitle,
-                hint: vm.targetHint,
+                hint: vm.hints.amount,
                 amount: $vm.target,
                 currency: $vm.goal.currencyCode,
                 focus: $focus
             )
             
+            main
             deadline
             
             if vm.isNew {
                 AmountSection(
-                    titles: vm.titles,
                     title: vm.initialTitle,
                     isIncome: true,
-                    isCurrencyShown: false,
-                    hint: vm.initialHint,
-                    field: .saved,
                     amount: $vm.initial,
                     currency: $vm.goal.currencyCode,
                     focus: $focus
                 )
             }
             
-            NoteSection(title: vm.titles.note, text: $vm.goal.note, focus: $focus) {}
+            NoteSection(title: vm.titles.note, text: $vm.goal.note, focus: $focus)
             
             if !vm.isNew {
-                DeleteSection(title: vm.deleteTitle, action: vm.requestDelete)
+                DeleteSection(title: vm.deleteTitle, action: { vm.requestDelete() })
             }
         }
-        .inputForm(focus: $focus, titles: vm.titles, canSave: vm.canSave, hasChanges: vm.hasChanges, save: vm.save) { dismiss() }
+        .inputForm(
+            focus: $focus,
+            titles: vm.titles,
+            canSave: vm.canSave,
+            hasChanges: vm.hasChanges,
+            currency: $vm.goal.currencyCode,
+            save: { vm.save() }
+        ) {
+            dismiss()
+        }
     }
     
     private var main: some View {
@@ -79,14 +78,14 @@ extension GoalFormView {
             FormTextField(title: vm.titles.name, field: .name, text: $vm.goal.name, focus: $focus)
             icon
         } footer: {
-            FormHint(text: vm.nameHint)
+            FormHint(text: vm.hints.name)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
     private var icon: some View {
-        FormField(title: vm.iconTitle) {
-            IconChoiceGrid(icons: GoalIcon.allCases, title: \.title, selection: $vm.goal.icon) { icon, size in
+        FormField(title: vm.titles.icon) {
+            IconChoiceGrid(icons: GoalIcon.allCases, title: { $0.title }, selection: $vm.goal.icon) { icon, size in
                 TintedIcon(image: Image.system.goal(icon), color: vm.color, size: size)
             }
         }
@@ -94,29 +93,17 @@ extension GoalFormView {
     
     private var deadline: some View {
         Section {
-            Toggle(vm.deadlineTitle, isOn: $vm.hasDeadline.animation(.zazuna(reduceMotion: reduceMotion)))
-                .rowHeight(.field)
-            
-            if vm.hasDeadline {
-                DatePicker(selection: $vm.deadline, in: vm.earliestDeadline..., displayedComponents: .date) {
-                    deadlineLabel
-                }
-                .rowHeight(.field)
-            }
+            OptionalDateRows(
+                title: vm.deadlineTitle,
+                dateTitle: vm.deadlineDateTitle,
+                summary: vm.deadlineSummary,
+                range: vm.earliestDeadline...,
+                isOn: $vm.hasDeadline,
+                date: $vm.deadline
+            )
+        } footer: {
+            FormHint(text: vm.hints.date)
         }
         .listRowBackground(Color.zazuna.groupBackground)
-    }
-    
-    private var deadlineLabel: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(vm.deadlineDateTitle)
-            
-            if let summary = vm.deadlineSummary {
-                Text(summary)
-                    .font(.footnote)
-                    .foregroundStyle(Color.zazuna.secondaryText)
-                    .contentTransition(.numericText())
-            }
-        }
     }
 }

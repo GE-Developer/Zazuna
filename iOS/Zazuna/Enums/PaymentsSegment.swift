@@ -31,7 +31,7 @@ enum PaymentsSegment: String, CaseIterable, Identifiable {
     
     @MainActor
     var addTitle: String {
-        paymentKind?.addActionTitle ?? L10n("Spends.add")
+        paymentKind?.addActionTitle ?? JournalKind.spending.addTitle
     }
     
     init(_ kind: PaymentKind) {

@@ -18,53 +18,43 @@ struct SwipeablePaymentRow: View {
     
     var body: some View {
         content
-            .swipeActions(edge: .trailing) { deleteButton().tint(Color.zazuna.destructive) }
             .swipeActions(edge: .leading, allowsFullSwipe: false) { activityButton.tint(Color.zazuna.warning) }
-            .contextMenu { menu }
             .contentShape(.dragPreview, .rect(cornerRadius: Metrics.rowPreviewRadius, style: .continuous))
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(RowBackground(position: position, color: backgroundColor).animation(.zazuna(reduceMotion: reduceMotion), value: isHighlighted))
+            .listRowBackground(RowBackground(position: position, color: backgroundColor).animation(.feedback, value: isHighlighted))
     }
 }
 
 // MARK: - Builder
 extension SwipeablePaymentRow {
     private var content: some View {
-        Button(action: { actions.show(item.payment) }) {
+        ActionRow(
+            deleteTitle: actions.deletion.title,
+            open: { actions.show(item.payment) },
+            delete: { actions.requestDelete(item.payment) }
+        ) {
             PaymentRow(item: item)
-                .rowPadding()
+        } menu: {
+            menu
         }
     }
     
     @ViewBuilder
     private var menu: some View {
-        Button(action: { actions.edit(item.payment) }) {
-            IconLabel(title: actions.editTitle, image: Image.system.edit)
-        }
+        IconButton(title: actions.titles.edit, image: Image.system.edit, action: { actions.edit(item.payment) })
         
         if actions.canMarkPaid(item.payment) {
-            Button(action: { actions.markPaid(item.payment) }) {
-                IconLabel(title: actions.markPaidTitle, image: Image.system.paid)
-            }
+            IconButton(title: actions.markPaidTitle, image: Image.system.paid, action: { actions.markPaid(item.payment) })
         }
         
         activityButton
-        deleteButton(role: .destructive)
     }
     
     private var activityButton: some View {
-        Button(action: toggleActivity) {
-            IconLabel(
-                title: actions.activityTitle(for: item.payment),
-                image: Image.system.activity(isActive: !item.payment.isArchived)
-            )
-        }
-    }
-    
-    private func deleteButton(role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { actions.requestDelete(item.payment) }) {
-            IconLabel(title: actions.deletion.title, image: Image.system.trash)
-        }
+        IconButton(
+            title: item.payment.activityTitle,
+            image: Image.system.activity(isActive: !item.payment.isArchived),
+            action: { toggleActivity() }
+        )
     }
 }
 
@@ -76,7 +66,7 @@ extension SwipeablePaymentRow {
     
     private func toggleActivity() {
         withAnimation(.zazuna(reduceMotion: reduceMotion)) {
-            actions.toggleActivity(of: item.payment)
+            _ = actions.toggleActivity(of: item.payment)
         }
     }
 }

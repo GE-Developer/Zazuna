@@ -16,7 +16,7 @@ struct PaymentItemFactory {
     private let recurrence = RecurrenceCalculator()
     
     func item(for payment: Payment, today: Date) -> PaymentItem {
-        let dueDate = recurrence.nextDueDate(for: payment, from: payment.settledEnd(today: today))
+        let dueDate = nextDueDate(of: payment, today: today)
         
         return PaymentItem(
             payment: payment,
@@ -24,5 +24,9 @@ struct PaymentItemFactory {
             dueDate: dueDate,
             duePeriod: dueDate.map { DuePeriod(from: today, to: $0) }
         )
+    }
+    
+    func nextDueDate(of payment: Payment, today: Date) -> Date? {
+        recurrence.nextDueDate(for: payment, from: payment.settledEnd(today: today))
     }
 }

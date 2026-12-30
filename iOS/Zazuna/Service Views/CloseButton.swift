@@ -13,9 +13,7 @@ struct CloseButton: View {
     let title: String
     
     var body: some View {
-        Button(action: { dismiss() }) {
-            IconLabel(title: title, image: Image.system.close)
-        }
-        .keyboardShortcut(.cancelAction)
+        IconButton(title: title, image: Image.system.close, action: { dismiss() })
+            .keyboardShortcut(.cancelAction)
     }
 }

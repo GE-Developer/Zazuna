@@ -18,18 +18,22 @@ final class AssetStore {
         Array(stored.dropFirst(assets.count))
     }
     
+    var canAdd: Bool {
+        PremiumRules.canAddAsset(to: assets.count, isPremium: purchases.isPremium)
+    }
+    
     private(set) var lastAdded: Asset?
+    private(set) var revision = 0
     
     private var stored: [Asset] = []
     
-    static let shared = AssetStore()
-    
     private let stack: CoreDataStack
-    private let purchases = PurchaseManager.shared
+    private let purchases: PurchaseManager
     
-    init(stack: CoreDataStack = .shared) {
+    init(stack: CoreDataStack = .shared, purchases: PurchaseManager = .shared) {
         self.stack = stack
-        try? reload()
+        self.purchases = purchases
+        refresh()
         stack.observeChanges { [weak self] in self?.refresh() }
     }
     
@@ -51,20 +55,27 @@ final class AssetStore {
     }
     
     func delete(_ asset: Asset) throws {
-        guard let entity = try stack.first(AssetEntity.self, id: asset.id) else { return }
-        
-        stack.context.delete(entity)
-        try stack.save()
+        guard try stack.delete(AssetEntity.self, id: asset.id) else { return }
         try reload()
     }
     
     func refresh() {
-        try? reload()
+        Log.store.attempt("Assets not loaded") { try reload() }
     }
     
     private func reload() throws {
         stored = try stack
             .fetch(AssetEntity.self, sortedBy: #keyPath(AssetEntity.createdAt))
             .compactMap(\.asset)
+        revision += 1
     }
+}
+
+// MARK: - Shared
+extension AssetStore {
+    static var shared: AssetStore {
+        AppDependencies.scoped?.assets ?? live
+    }
+    
+    private static let live = AssetStore()
 }

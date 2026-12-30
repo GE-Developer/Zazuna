@@ -5,7 +5,7 @@
 //  Created by GE-Developer
 //
 
-enum ReminderOffset: String, CaseIterable, Identifiable {
+enum ReminderOffset: String, Codable, CaseIterable, Identifiable {
     case none
     case sameDay
     case oneDay

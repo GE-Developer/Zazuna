@@ -8,17 +8,10 @@
 import SwiftUI
 
 extension Gradient {
-    static let premium = LinearGradient(
-        colors: Color.zazuna.premium,
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
-    
-    static let premiumFill = LinearGradient(
-        colors: Color.zazuna.premiumFill,
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    @MainActor
+    static var accent: LinearGradient {
+        LinearGradient(colors: Color.zazuna.accentGradient, startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
     
     static let premiumShine = LinearGradient(
         colors: [Color.zazuna.white.opacity(0), Color.zazuna.white.opacity(0.3), Color.zazuna.white.opacity(0)],

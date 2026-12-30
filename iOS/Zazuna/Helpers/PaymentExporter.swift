@@ -13,19 +13,20 @@ struct PaymentExporter {
         [
             L10n("Export.kind"),
             L10n("Export.name"),
-            L10n("PaymentForm.cost"),
-            L10n("Currency.title"),
-            L10n("PaymentForm.cycle"),
+            titles.amount,
+            titles.currency,
+            titles.cycle,
             L10n("PaymentForm.firstBillDate"),
             L10n("PaymentForm.lastBillDate"),
             L10n("PaymentDetail.nextPayment"),
-            L10n("PaymentDetail.category"),
-            L10n("PaymentForm.purpose"),
-            L10n("PaymentDetail.website"),
+            titles.category,
+            titles.note,
+            L10n("PaymentForm.website"),
             L10n("Export.status")
         ]
     }
     
+    private let titles = CommonTitles()
     private let builder = CSVBuilder()
     private let recurrence = RecurrenceCalculator()
     private let calendar = Calendar.zazuna
@@ -45,7 +46,7 @@ struct PaymentExporter {
                 payment.currencyCode,
                 payment.cycle.title,
                 calendar.dayString(from: payment.firstBillDate),
-                payment.lastBillDate.map(calendar.dayString) ?? "",
+                payment.lastBillDate.map { calendar.dayString(from: $0) } ?? "",
                 next,
                 category(payment)?.title ?? "",
                 payment.purpose,
@@ -63,10 +64,10 @@ struct PaymentExporter {
     }
     
     private func amountText(of payment: Payment) -> String {
-        payment.amount.map(builder.number) ?? ""
+        payment.amount.map { builder.number($0) } ?? ""
     }
     
     private func nextDate(of payment: Payment, today: Date) -> String {
-        recurrence.nextDueDate(for: payment, from: today).map(calendar.dayString) ?? ""
+        recurrence.nextDueDate(for: payment, from: today).map { calendar.dayString(from: $0) } ?? ""
     }
 }

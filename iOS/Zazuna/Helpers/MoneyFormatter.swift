@@ -46,9 +46,36 @@ struct MoneyFormatter {
         )
     }
     
+    func minusStrings(_ strings: MoneyStrings) -> MoneyStrings {
+        MoneyStrings(
+            spoken: strings.spoken.map { minus($0) },
+            full: minus(strings.full),
+            rounded: minus(strings.rounded),
+            compact: minus(strings.compact)
+        )
+    }
+    
     @MainActor
     func strings(_ amount: Decimal?, code: String) -> MoneyStrings {
         amount.map { strings($0, code: code) } ?? .unpriced
+    }
+    
+    @MainActor
+    func approximateStrings(_ strings: MoneyStrings, if isApproximate: Bool = true) -> MoneyStrings {
+        guard isApproximate else { return strings }
+        
+        return MoneyStrings(
+            spoken: String(format: L10n("Amount.converted.spoken"), strings.spokenText),
+            full: String(format: L10n("Assets.converted"), strings.full),
+            rounded: String(format: L10n("Assets.converted"), strings.rounded),
+            compact: String(format: L10n("Assets.converted"), strings.compact)
+        )
+    }
+    
+    @MainActor
+    func convertedText(_ amount: Decimal?, code: String) -> String {
+        guard let amount else { return L10n("Assets.noRate") }
+        return String(format: L10n("Assets.converted"), strings(amount, code: code).rounded)
     }
     
     private func compact(_ amount: Decimal, code: String) -> String {

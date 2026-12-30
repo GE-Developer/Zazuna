@@ -23,6 +23,10 @@ extension SyncManager {
             manager?.sheetsClosed()
         }
         
+        manager.onChatsApplied = { [chats = AssistantStore.shared] in
+            chats.chatsApplied()
+        }
+        
         return manager
     }()
 }

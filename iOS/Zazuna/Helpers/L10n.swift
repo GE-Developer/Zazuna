@@ -9,9 +9,10 @@ import Foundation
 
 @MainActor
 func L10n(_ key: String.LocalizationValue) -> String {
-    String(
-        localized: key,
+    LanguageManager.localized(
+        key,
         bundle: LanguageManager.shared.bundle,
+        fallback: LanguageManager.shared.fallbackBundle,
         locale: LanguageManager.shared.locale
     )
 }

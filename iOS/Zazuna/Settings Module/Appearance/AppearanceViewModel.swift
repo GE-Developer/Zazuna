@@ -22,7 +22,7 @@ final class AppearanceViewModel {
         set {
             guard newValue != motionManager.backgroundIntensity else { return }
             motionManager.backgroundIntensity = newValue
-            haptics.selectionChanged()
+            haptics.play(.selection)
         }
     }
     
@@ -53,7 +53,6 @@ final class AppearanceViewModel {
     var animationTitle: String {
         L10n("Appearance.animation")
     }
-    
     
     let icons = AppIcon.allCases
     let themes = AppTheme.allCases
@@ -94,17 +93,17 @@ final class AppearanceViewModel {
             return
         }
         
-        haptics.selectionChanged()
+        haptics.play(.selection)
         Task { await iconManager.select(icon) }
     }
     
     func select(_ theme: AppTheme) {
         themeManager.theme = theme
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func select(_ accent: AccentColor) {
         accentManager.currentColor = accent
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
 }

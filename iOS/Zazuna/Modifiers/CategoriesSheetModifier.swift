@@ -16,13 +16,9 @@ struct CategoriesSheetModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $isPresented) {
-                NavigationStack {
-                    CategoriesView(kind: kind, onCreate: onCreate)
-                }
-                .barStyle()
-                .trackedSheet()
-                .adaptiveDetents()
-                .presentationSizing(.form)
+                SheetStack { CategoriesView(kind: kind, onCreate: onCreate) }
+                    .adaptiveDetents()
+                    .presentationSizing(.form)
             }
     }
 }

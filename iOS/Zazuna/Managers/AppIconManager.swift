@@ -25,21 +25,27 @@ final class AppIconManager {
     
     private init() {}
     
-    func select(_ icon: AppIcon) async {
-        guard !isChanging, icon != current, UIApplication.shared.supportsAlternateIcons else { return }
+    func canSelect(_ icon: AppIcon) -> Bool {
+        icon == current || !isChanging && UIApplication.shared.supportsAlternateIcons
+    }
+    
+    @discardableResult
+    func select(_ icon: AppIcon) async -> Bool {
+        guard icon != current, canSelect(icon) else { return icon == current }
         
         isChanging = true
         current = icon
         try? await UIApplication.shared.setAlternateIconName(icon.alternateName)
         current = Self.installedIcon
         isChanging = false
+        return icon == current
     }
     
     func resetIfNeeded() async {
-        guard !purchases.isPremium, current.isPremium else { return }
+        guard purchases.isResolved, !purchases.isPremium, current.isPremium else { return }
         
         try? await Task.sleep(for: resetDelay)
-        guard !Task.isCancelled, !purchases.isPremium else { return }
+        guard !Task.isCancelled, purchases.isResolved, !purchases.isPremium else { return }
         await select(.light)
     }
 }

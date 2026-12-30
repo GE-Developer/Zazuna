@@ -18,14 +18,12 @@ struct IncomeDateFormatter {
     }
     
     func dayText(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).day().month(.wide))
-            .replacingOccurrences(of: " ", with: "\u{00A0}")
+        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).day().month(.wide)).unbroken
     }
     
     func dayText(_ date: Date, today: Date) -> String {
         guard !calendar.isDate(date, equalTo: today, toGranularity: .year) else { return dayText(date) }
         
-        return date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).day().month(.wide).year())
-            .replacingOccurrences(of: " ", with: "\u{00A0}")
+        return date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).day().month(.wide).year()).unbroken
     }
 }

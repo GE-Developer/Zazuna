@@ -8,8 +8,6 @@
 import Foundation
 
 struct SyncRow: Codable, Hashable, Sendable {
-    let entity: String
-    let id: UUID
     var payload: [String: SyncValue]
     var stamps: [String: Int64]
     var deleted: Bool
@@ -26,6 +24,27 @@ struct SyncRow: Codable, Hashable, Sendable {
     
     var values: [String: SyncValue] {
         Self.values(payload, stamps: stamps)
+    }
+    
+    let entity: String
+    let id: UUID
+    
+    init(
+        entity: String,
+        id: UUID,
+        payload: [String: SyncValue],
+        stamps: [String: Int64],
+        deleted: Bool,
+        deletedStamp: Int64? = nil,
+        seq: Int64
+    ) {
+        self.entity = entity
+        self.id = id
+        self.payload = payload
+        self.stamps = stamps
+        self.deleted = deleted
+        self.deletedStamp = deletedStamp
+        self.seq = seq
     }
     
     static func values(_ payload: [String: SyncValue], stamps: [String: Int64]) -> [String: SyncValue] {

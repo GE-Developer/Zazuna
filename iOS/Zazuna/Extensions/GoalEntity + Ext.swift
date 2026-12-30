@@ -17,7 +17,7 @@ extension GoalEntity {
             icon: GoalIcon(rawValue: icon ?? "") ?? .star,
             currencyCode: currencyCode,
             target: target as Decimal?,
-            deadline: deadline.flatMap(Calendar.zazuna.date(fromDay:)),
+            deadline: deadline.flatMap { Calendar.zazuna.date(fromDay: $0) },
             note: note ?? "",
             completedAt: completedAt,
             createdAt: createdAt ?? .now
@@ -30,7 +30,7 @@ extension GoalEntity {
         icon = goal.icon.rawValue
         currencyCode = goal.currencyCode
         target = goal.target.map { $0 as NSDecimalNumber }
-        deadline = goal.deadline.map(Calendar.zazuna.dayString(from:))
+        deadline = goal.deadline.map { Calendar.zazuna.dayString(from: $0) }
         note = goal.note
         completedAt = goal.completedAt
         createdAt = goal.createdAt

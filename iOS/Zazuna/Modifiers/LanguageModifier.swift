@@ -15,7 +15,10 @@ struct LanguageModifier: ViewModifier {
             .environment(\.locale, manager.locale)
             .environment(\.layoutDirection, direction)
     }
-    
+}
+
+// MARK: - Logic
+extension LanguageModifier {
     private var direction: LayoutDirection {
         manager.isRightToLeft ? .rightToLeft : .leftToRight
     }

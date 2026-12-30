@@ -7,6 +7,7 @@
 
 enum DataSource: CaseIterable, Identifiable {
     case exchangeRates
+    case ai
     case iconSearch
     case serviceLogos
     
@@ -15,6 +16,7 @@ enum DataSource: CaseIterable, Identifiable {
     var link: AppLink {
         switch self {
         case .exchangeRates: .exchangeRates
+        case .ai: .ai
         case .iconSearch: .iconSearch
         case .serviceLogos: .serviceLogos
         }
@@ -23,6 +25,7 @@ enum DataSource: CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .exchangeRates: "Currency API"
+        case .ai: "OpenAI API"
         case .iconSearch: "iTunes Search API"
         case .serviceLogos: "Simple Icons"
         }
@@ -31,6 +34,7 @@ enum DataSource: CaseIterable, Identifiable {
     var license: String {
         switch self {
         case .exchangeRates, .serviceLogos: "CC0 1.0"
+        case .ai: ""
         case .iconSearch: "Apple"
         }
     }
@@ -39,6 +43,7 @@ enum DataSource: CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .exchangeRates: L10n("DataSources.rates")
+        case .ai: L10n("DataSources.ai")
         case .iconSearch: L10n("DataSources.icons")
         case .serviceLogos: L10n("DataSources.logos")
         }
@@ -48,6 +53,7 @@ enum DataSource: CaseIterable, Identifiable {
     var message: String {
         switch self {
         case .exchangeRates: L10n("DataSources.rates.message")
+        case .ai: L10n("DataSources.ai.message")
         case .iconSearch: L10n("DataSources.icons.message")
         case .serviceLogos: L10n("DataSources.logos.message")
         }

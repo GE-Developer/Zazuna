@@ -17,8 +17,8 @@ struct IconSuggestions: View {
     private let size: CGFloat = 44
     
     var body: some View {
-        ChipScroller(edge: .card, spacing: 12) {
-            ForEach(suggestions, content: button)
+        ChipScroller(edge: .card, spacing: Metrics.spaceM) {
+            ForEach(suggestions) { button($0) }
         }
         .padding(.horizontal, -Metrics.selectionBorder * 2)
     }
@@ -35,6 +35,6 @@ extension IconSuggestions {
         ) {
             PaymentIconView(name: name, colorHex: colorHex, icon: suggestion.icon, size: size)
         }
-        .padding(.vertical, Metrics.selectionBorder * 2)
+        .padding(.vertical, Metrics.selectionBorder / 2)
     }
 }

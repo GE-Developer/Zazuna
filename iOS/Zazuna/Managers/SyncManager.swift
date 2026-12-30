@@ -11,19 +11,31 @@ import Foundation
 @Observable
 final class SyncManager {
     @ObservationIgnored var onReset: ((Bool) -> Void)?
+    @ObservationIgnored var onRestored: (() -> Void)?
+    @ObservationIgnored var onSettingsArrived: (() -> Void)?
+    @ObservationIgnored var onChatsApplied: (() -> Void)?
+    
+    var hasServerSettings: Bool {
+        syncState?.settingsAt != nil
+    }
     
     private(set) var status: SyncStatus = .saved
     private(set) var isRestoring = false
+    private(set) var restoredCount = 0
     private(set) var pendingCount = 0
     private(set) var hasFailures = false
-    private(set) var lastSyncedAt: Date?
     private(set) var isDataResetElsewhere = false
     private(set) var isUpdateRequired = false
     private(set) var isShowingUpdateNotice = false
     
     private var hasNeverPulled: Bool {
-        guard stack.isReady, let state = try? SyncOutbox(context: stack.context).state() else { return false }
-        return state.cursor == 0 && state.settingsAt == nil && !stack.hasRecords(besides: [CategoryEntity.self])
+        guard let state = syncState else { return false }
+        return state.epoch < 0 && state.cursor == 0 && state.settingsAt == nil && !stack.hasRecords(besides: [CategoryEntity.self])
+    }
+    
+    private var syncState: SyncStateEntity? {
+        guard stack.isReady else { return nil }
+        return Log.sync.attempt("Sync state not read") { try SyncOutbox(context: stack.context).state() }
     }
     
     private var userID: UUID?
@@ -39,6 +51,7 @@ final class SyncManager {
     private var pendingReset: Int64?
     private var isWiping = false
     private var hasShownUpdateNotice = false
+    private var isSettingsArrivalPending = false
     
     private let stack: CoreDataStack
     private let transport: any SyncTransport
@@ -48,7 +61,9 @@ final class SyncManager {
     private let isEditing: @MainActor () -> Bool
     private let beginBackground: @MainActor () -> Void
     private let endBackground: @MainActor () -> Void
-    private let debounce: Duration
+    private let now: @MainActor () -> Date
+    private let sleep: Sleeper
+    private let debounce: Duration = .seconds(3)
     private let throttle: TimeInterval = 30
     private let interval: Duration = .seconds(60)
     private let restoreLimit: Duration = .seconds(90)
@@ -60,7 +75,8 @@ final class SyncManager {
         transport: any SyncTransport,
         settings: (any SyncSettings)?,
         defaults: UserDefaults = .standard,
-        debounce: Duration = .seconds(3),
+        now: @escaping @MainActor () -> Date = { AppDependencies.now },
+        sleep: @escaping Sleeper = { try await Task.sleep(for: $0) },
         isOnline: @escaping @MainActor () -> Bool,
         isEditing: @escaping @MainActor () -> Bool,
         beginBackground: @escaping @MainActor () -> Void = {},
@@ -70,7 +86,8 @@ final class SyncManager {
         self.transport = transport
         self.settings = settings
         self.defaults = defaults
-        self.debounce = debounce
+        self.now = now
+        self.sleep = sleep
         self.isOnline = isOnline
         self.isEditing = isEditing
         self.beginBackground = beginBackground
@@ -80,15 +97,19 @@ final class SyncManager {
             self?.localChanged()
         }
     }
-    
+}
+
+// MARK: - Session
+extension SyncManager {
     func start(userID: UUID) {
         guard self.userID != userID else { return }
         stop()
         self.userID = userID
-        try? stack.prepareSync(model: ModelVersion.current.checksum)
+        let isFirstPull = hasNeverPulled
+        Log.sync.attempt("Failed changes not returned to the queue") { try stack.prepareSync() }
         refreshPending()
         
-        if hasNeverPulled, isOnline() {
+        if isFirstPull, isOnline() {
             restore()
         } else {
             request(force: true)
@@ -116,52 +137,38 @@ final class SyncManager {
         isUpdateRequired = false
         isShowingUpdateNotice = false
         hasShownUpdateNotice = false
+        isSettingsArrivalPending = false
         status = .saved
         refreshPending()
         endBackground()
     }
     
-    func wipeData() async throws {
-        guard userID != nil, stack.isReady, !isWiping else { throw StoreFailure.unavailable }
-        guard !isUpdateRequired else { throw SyncUpdateRequired() }
-        guard isOnline() else { throw URLError(.notConnectedToInternet) }
+    private func restore() {
+        isRestoring = true
+        restoredCount = 0
+        request(force: true)
         
-        var epoch = try SyncOutbox(context: stack.context).state().epoch
-        isWiping = true
-        suspend()
         let generation = generation
-        let next: Int64
-        
-        do {
-            if epoch < 0 {
-                epoch = try await transport.pull(after: 0, epoch: nil, settingsAt: nil, limit: 1).epoch
-            }
-            defaults.set(epoch, forKey: wipeKey)
-            next = try await wipe(after: epoch)
-        } catch {
-            isWiping = false
-            guard self.generation == generation else { throw error }
-            if error is SyncUpdateRequired {
-                requireUpdate(notifies: false)
-            }
-            resume()
-            request(force: true)
-            throw error
+        restoreTask = Task { [weak self, sleep, restoreLimit] in
+            try? await sleep(restoreLimit)
+            guard let self, self.generation == generation, !Task.isCancelled else { return }
+            endRestore()
         }
-        
-        isWiping = false
-        guard self.generation == generation else { throw CancellationError() }
-        guard performReset(to: next, isLocal: true) else { throw StoreFailure.unavailable }
     }
     
-    func dismissResetNotice() {
-        isDataResetElsewhere = false
+    @discardableResult
+    private func endRestore() -> Bool {
+        guard isRestoring else { return false }
+        isRestoring = false
+        restoreTask?.cancel()
+        restoreTask = nil
+        onRestored?()
+        return true
     }
-    
-    func dismissUpdateNotice() {
-        isShowingUpdateNotice = false
-    }
-    
+}
+
+// MARK: - App events
+extension SyncManager {
     func becameActive() {
         endBackground()
         
@@ -198,13 +205,40 @@ final class SyncManager {
         } else {
             request(force: true)
         }
+        
+        reportSettingsArrival()
     }
     
+    private func reportSettingsArrival() {
+        guard isSettingsArrivalPending, !isEditing() else { return }
+        isSettingsArrivalPending = false
+        onSettingsArrived?()
+    }
+}
+
+// MARK: - Local changes
+extension SyncManager {
     func settingsChanged(_ fields: Set<String>) {
         guard userID != nil else { return }
-        try? stack.recordSettingsChange(fields)
+        Log.sync.attempt("Settings change not queued") { try stack.recordSettingsChange(fields) }
     }
     
+    private func localChanged() {
+        refreshPending()
+        guard userID != nil, debounceTask == nil else { return }
+        
+        let generation = generation
+        debounceTask = Task { [weak self, sleep, debounce] in
+            try? await sleep(debounce)
+            guard let self, self.generation == generation, !Task.isCancelled else { return }
+            debounceTask = nil
+            request(force: true)
+        }
+    }
+}
+
+// MARK: - Passes
+extension SyncManager {
     func flush() async {
         guard pendingReset == nil, !isWiping, !isUpdateRequired else { return }
         debounceTask?.cancel()
@@ -230,38 +264,13 @@ final class SyncManager {
             return
         }
         
-        if !force, pendingCount == 0, let lastPassAt, Date.now.timeIntervalSince(lastPassAt) < throttle {
+        if !force, pendingCount == 0, let lastPassAt, now().timeIntervalSince(lastPassAt) < throttle {
             return
         }
         
         retryTask?.cancel()
         retryTask = nil
         runPass()
-    }
-    
-    private func localChanged() {
-        refreshPending()
-        guard userID != nil, debounceTask == nil else { return }
-        
-        let generation = generation
-        debounceTask = Task { [weak self, debounce] in
-            try? await Task.sleep(for: debounce)
-            guard let self, self.generation == generation, !Task.isCancelled else { return }
-            debounceTask = nil
-            request(force: true)
-        }
-    }
-    
-    private func restore() {
-        isRestoring = true
-        request(force: true)
-        
-        let generation = generation
-        restoreTask = Task { [weak self, restoreLimit] in
-            try? await Task.sleep(for: restoreLimit)
-            guard let self, self.generation == generation else { return }
-            isRestoring = false
-        }
     }
     
     private func runPass(pushOnly: Bool = false) {
@@ -273,10 +282,12 @@ final class SyncManager {
         }
         
         let generation = generation
+        let hadSettings = hasServerSettings
         status = .saving
         
         passTask = Task { [weak self] in
             guard let self else { return }
+            var hasRestored = false
             let pass = SyncPass(
                 stack: stack,
                 transport: transport,
@@ -286,17 +297,20 @@ final class SyncManager {
                     guard let self else { return false }
                     return isRestoring || !isEditing()
                 },
-                didApply: { [weak self] in self?.stack.notifyChanges() }
+                didApply: { [weak self] in self?.stack.notifyChanges() },
+                didApplyChats: { [weak self] in self?.onChatsApplied?() },
+                didPullRecords: { [weak self] in hasRestored = self?.endRestore() ?? false },
+                didReceive: { [weak self] count in self?.countRestored(count) }
             ) { [weak self] in
                 guard let self else { return false }
                 return self.generation == generation && stack.isReady
             }
+            var keepsRestoring = false
             
             do {
                 _ = try await pass.run()
                 guard self.generation == generation else { return }
                 failures = 0
-                lastSyncedAt = .now
             } catch let reset as SyncReset {
                 guard self.generation == generation else { return }
                 pendingReset = reset.epoch
@@ -307,21 +321,32 @@ final class SyncManager {
                 guard self.generation == generation else { return }
             } catch {
                 guard self.generation == generation else { return }
+                Log.sync.failure("Pass failed", error)
                 failures += 1
                 scheduleRetry()
+                keepsRestoring = isRestoring && (retryTask != nil || !isOnline()) && hasNeverPulled
             }
             
-            finishPass()
+            finishPass(keepsRestoring: keepsRestoring, hadSettings: hadSettings || hasRestored)
         }
     }
     
-    private func finishPass() {
+    private func countRestored(_ count: Int) {
+        guard isRestoring else { return }
+        restoredCount += count
+    }
+    
+    private func finishPass(keepsRestoring: Bool, hadSettings: Bool) {
         passTask = nil
-        lastPassAt = .now
-        let wasRestoring = isRestoring
-        isRestoring = false
-        restoreTask?.cancel()
-        restoreTask = nil
+        lastPassAt = now()
+        let wasRestoring = isRestoring && !keepsRestoring
+        
+        if !keepsRestoring {
+            isRestoring = false
+            restoreTask?.cancel()
+            restoreTask = nil
+        }
+        
         refreshPending()
         
         if let epoch = pendingReset {
@@ -337,66 +362,14 @@ final class SyncManager {
         if passTask == nil {
             endBackground()
         }
-    }
-    
-    private func wipe(after epoch: Int64) async throws -> Int64 {
-        do {
-            return try await transport.wipe()
-        } catch let error as SyncUpdateRequired {
-            defaults.removeObject(forKey: wipeKey)
-            throw error
-        } catch {
-            guard let page = try? await transport.pull(after: 0, epoch: nil, settingsAt: nil, limit: 1) else { throw error }
-            guard page.epoch > epoch else {
-                defaults.removeObject(forKey: wipeKey)
-                throw error
-            }
-            return page.epoch
-        }
-    }
-    
-    @discardableResult
-    private func performReset(to epoch: Int64, isLocal: Bool? = nil) -> Bool {
-        pendingReset = nil
-        suspend()
         
-        guard (try? SyncOutbox(context: stack.context).state().epoch) != epoch else {
-            resume()
-            request(force: true)
-            return true
+        if wasRestoring {
+            onRestored?()
+        } else if !hadSettings, hasServerSettings {
+            isSettingsArrivalPending = true
         }
         
-        do {
-            try stack.resetData(epoch: epoch)
-        } catch {
-            failures += 1
-            resume()
-            scheduleRetry()
-            return false
-        }
-        
-        let requested = defaults.object(forKey: wipeKey) as? Int64
-        defaults.removeObject(forKey: wipeKey)
-        failures = 0
-        lastPassAt = nil
-        
-        let isLocal = isLocal ?? requested.map { epoch > $0 } ?? false
-        if !isLocal {
-            isDataResetElsewhere = true
-        }
-        
-        onReset?(isLocal)
-        resume()
-        request(force: true)
-        return true
-    }
-    
-    private func requireUpdate(notifies: Bool) {
-        isUpdateRequired = true
-        if notifies, !hasShownUpdateNotice {
-            isShowingUpdateNotice = true
-        }
-        hasShownUpdateNotice = true
+        reportSettingsArrival()
     }
     
     private func suspend() {
@@ -421,8 +394,8 @@ final class SyncManager {
         
         let generation = generation
         let delay = Duration.seconds(Int(pow(3, Double(failures))))
-        retryTask = Task { [weak self] in
-            try? await Task.sleep(for: delay)
+        retryTask = Task { [weak self, sleep] in
+            try? await sleep(delay)
             guard let self, self.generation == generation, !Task.isCancelled else { return }
             retryTask = nil
             runPass()
@@ -433,9 +406,9 @@ final class SyncManager {
         guard periodicTask == nil, userID != nil else { return }
         
         let generation = generation
-        periodicTask = Task { [weak self, interval] in
+        periodicTask = Task { [weak self, sleep, interval] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: interval)
+                try? await sleep(interval)
                 guard let self, self.generation == generation, !Task.isCancelled else { return }
                 request(force: false)
             }
@@ -457,5 +430,116 @@ final class SyncManager {
         } else {
             status = .saved
         }
+    }
+}
+
+// MARK: - Data reset
+extension SyncManager {
+    func wipeData() async throws {
+        guard userID != nil, stack.isReady, !isWiping else { throw StoreFailure.unavailable }
+        guard !isUpdateRequired else { throw SyncUpdateRequired() }
+        guard isOnline() else { throw URLError(.notConnectedToInternet) }
+        
+        var epoch = try SyncOutbox(context: stack.context).state().epoch
+        isWiping = true
+        suspend()
+        let generation = generation
+        let next: Int64
+        
+        do {
+            if epoch < 0 {
+                epoch = try await transport.pull(after: 0, epoch: nil, settingsAt: nil, limit: 1, stream: .records).epoch
+                guard self.generation == generation else { throw CancellationError() }
+            }
+            defaults.set(epoch, forKey: wipeKey)
+            next = try await wipe(after: epoch)
+        } catch {
+            Log.sync.failure("Data not wiped", error)
+            isWiping = false
+            guard self.generation == generation else { throw error }
+            if error is SyncUpdateRequired {
+                requireUpdate(notifies: false)
+            }
+            resume()
+            request(force: true)
+            throw error
+        }
+        
+        isWiping = false
+        guard self.generation == generation else { throw CancellationError() }
+        guard performReset(to: next, isLocal: true) else { throw StoreFailure.unavailable }
+    }
+    
+    private func wipe(after epoch: Int64) async throws -> Int64 {
+        do {
+            return try await transport.wipe()
+        } catch let error as SyncUpdateRequired {
+            defaults.removeObject(forKey: wipeKey)
+            throw error
+        } catch {
+            Log.sync.failure("Wipe not confirmed", error)
+            guard let page = try? await transport.pull(after: 0, epoch: nil, settingsAt: nil, limit: 1, stream: .records) else { throw error }
+            guard page.epoch > epoch else {
+                defaults.removeObject(forKey: wipeKey)
+                throw error
+            }
+            return page.epoch
+        }
+    }
+    
+    @discardableResult
+    private func performReset(to epoch: Int64, isLocal: Bool? = nil) -> Bool {
+        pendingReset = nil
+        suspend()
+        
+        guard syncState?.epoch != epoch else {
+            resume()
+            request(force: true)
+            return true
+        }
+        
+        do {
+            try stack.resetData(epoch: epoch)
+        } catch {
+            Log.sync.failure("Phone not reset after a wipe", error)
+            failures += 1
+            resume()
+            scheduleRetry()
+            return false
+        }
+        
+        let requested = defaults.object(forKey: wipeKey) as? Int64
+        defaults.removeObject(forKey: wipeKey)
+        failures = 0
+        lastPassAt = nil
+        
+        let isLocal = isLocal ?? requested.map { epoch > $0 } ?? false
+        if !isLocal {
+            isDataResetElsewhere = true
+        }
+        
+        onReset?(isLocal)
+        resume()
+        request(force: true)
+        return true
+    }
+}
+
+// MARK: - Notices
+extension SyncManager {
+    func dismissResetNotice() {
+        isDataResetElsewhere = false
+    }
+    
+    func dismissUpdateNotice() {
+        isShowingUpdateNotice = false
+    }
+    
+    private func requireUpdate(notifies: Bool) {
+        isUpdateRequired = true
+        if notifies, !hasShownUpdateNotice {
+            isShowingUpdateNotice = true
+        }
+        hasShownUpdateNotice = true
     }
 }

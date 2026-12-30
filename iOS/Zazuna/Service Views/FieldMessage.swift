@@ -14,8 +14,8 @@ struct FieldMessage: View {
     
     var body: some View {
         content
-            .onAppear { announce() }
-            .onChange(of: text) { announce() }
+            .onAppear { report() }
+            .onChange(of: text) { report() }
     }
 }
 
@@ -39,8 +39,9 @@ extension FieldMessage {
 
 // MARK: - Logic
 extension FieldMessage {
-    private func announce() {
+    private func report() {
         guard isError else { return }
+        HapticsManager.shared.failure()
         AccessibilityNotification.Announcement(text).post()
     }
 }

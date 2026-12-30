@@ -11,8 +11,8 @@ struct LockedSection<Item: Identifiable, Row: View>: View {
     let kind: LockedKind
     let items: [Item]
     let deleteTitle: String
-    let unlock: () -> Void
-    let delete: (Item) -> Void
+    let unlock: @MainActor () -> Void
+    let delete: @MainActor (Item) -> Void
     
     @ViewBuilder let row: (Item) -> Row
     
@@ -46,14 +46,8 @@ extension LockedSection {
         }
         .accessibilityLabel(kind.rowTitle)
         .accessibilityHint(kind.rowHint)
-        .swipeActions { deleteButton(for: item).tint(Color.zazuna.destructive) }
-        .contextMenu { deleteButton(for: item, role: .destructive) }
+        .swipeActions { DeleteButton(title: deleteTitle, action: { delete(item) }).tint(Color.zazuna.destructive) }
+        .contextMenu { DeleteButton(title: deleteTitle, role: .destructive, action: { delete(item) }) }
         .listRowInsets(EdgeInsets())
-    }
-    
-    private func deleteButton(for item: Item, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { delete(item) }) {
-            IconLabel(title: deleteTitle, image: Image.system.trash)
-        }
     }
 }

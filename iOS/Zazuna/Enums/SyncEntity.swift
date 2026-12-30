@@ -19,6 +19,9 @@ enum SyncEntity: String, CaseIterable, Sendable {
     case goalMove
     case assetEntry
     case debtPayment
+    case balance
+    case chat
+    case chatMessage
     
     var entityName: String {
         switch self {
@@ -33,19 +36,25 @@ enum SyncEntity: String, CaseIterable, Sendable {
         case .goalMove: "GoalMoveEntity"
         case .assetEntry: "AssetEntryEntity"
         case .debtPayment: "DebtPaymentEntity"
+        case .balance: "BalanceEntity"
+        case .chat: "AssistantChatEntity"
+        case .chatMessage: "AssistantMessageEntity"
         }
     }
     
-    var units: [String: [String]] {
+    var isRecord: Bool {
         switch self {
-        case .category: [:]
-        case .incomePlan: ["money": ["amount", "currencyCode", "goalSplits"]]
-        case .goal: ["target": ["target", "currencyCode"]]
-        case .asset, .debt, .payment, .paymentCharge, .debtPayment: ["money": ["amount", "currencyCode"]]
-        case .spend: ["money": ["amount", "currencyCode", "baseAmount", "baseCode"], "planned": ["plan", "planDay", "planAmount"]]
-        case .goalMove: ["money": ["amount", "currencyCode", "goalAmount", "goalCode"]]
-        case .assetEntry: ["money": ["amount", "currencyCode", "assetAmount", "assetCode"]]
+        case .chat, .chatMessage: false
+        default: true
         }
+    }
+    
+    var stream: SyncStream {
+        isRecord ? .records : .chats
+    }
+    
+    var units: [String: [String]] {
+        Self.unitsByEntity[self] ?? [:]
     }
     
     var daySets: Set<String> {
@@ -53,11 +62,27 @@ enum SyncEntity: String, CaseIterable, Sendable {
     }
     
     var rank: Int {
-        Self.allCases.firstIndex(of: self) ?? 0
+        Self.ranks[self] ?? 0
     }
     
+    private var declaredUnits: [String: [String]] {
+        switch self {
+        case .category, .chat, .chatMessage: [:]
+        case .incomePlan: ["money": ["amount", "currencyCode", "goalSplits"]]
+        case .goal: ["target": ["target", "currencyCode"]]
+        case .asset, .debt, .payment, .paymentCharge, .debtPayment, .balance: ["money": ["amount", "currencyCode"]]
+        case .spend: ["money": ["amount", "currencyCode", "baseAmount", "baseCode"], "planned": ["plan", "planDay", "planAmount"]]
+        case .goalMove: ["money": ["amount", "currencyCode", "goalAmount", "goalCode"]]
+        case .assetEntry: ["money": ["amount", "currencyCode", "assetAmount", "assetCode"]]
+        }
+    }
+    
+    private static let unitsByEntity = Dictionary(uniqueKeysWithValues: allCases.map { ($0, $0.declaredUnits) })
+    private static let ranks = Dictionary(uniqueKeysWithValues: allCases.enumerated().map { ($0.element, $0.offset) })
+    private static let byEntityName = Dictionary(uniqueKeysWithValues: allCases.map { ($0.entityName, $0) })
+    
     init?(entityName: String) {
-        guard let entity = Self.allCases.first(where: { $0.entityName == entityName }) else { return nil }
+        guard let entity = Self.byEntityName[entityName] else { return nil }
         self = entity
     }
 }

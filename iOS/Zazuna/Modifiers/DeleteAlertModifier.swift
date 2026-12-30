@@ -12,8 +12,8 @@ struct DeleteAlertModifier<Item>: ViewModifier {
     
     @Bindable var request: DeleteRequest<Item>
     
-    let message: (Item) -> String
-    let action: (Item) -> Void
+    let message: @MainActor (Item) -> String
+    let action: @MainActor (Item) -> Void
     
     func body(content: Content) -> some View {
         content

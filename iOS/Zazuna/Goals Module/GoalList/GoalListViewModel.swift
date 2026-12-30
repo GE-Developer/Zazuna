@@ -18,14 +18,12 @@ final class GoalListViewModel {
             return item
         }
         
-        guard let share = focusedShare else { return items }
-        return items.filter { group.contains($0.goal.id.uuidString, in: share) }
+        return group.filtered(items, by: focusedShare) { $0.goal.id.uuidString }
     }
     
     var completedItems: [GoalItem] {
-        isFocused ? [] : store.completedGoals
-            .sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
-            .map { factory.item(for: $0, today: today) }
+        guard !isFocused else { return [] }
+        return calculator.sortedByCompletion(store.completedGoals).map { factory.item(for: $0, today: today) }
     }
     
     var lockedItems: [GoalItem] {
@@ -48,34 +46,19 @@ final class GoalListViewModel {
         store.lastAdded
     }
     
-    var headerAmount: MoneyStrings {
-        money.roundedStrings(shownSummary.amount, code: currency.baseCode)
+    var header: HeaderContent {
+        HeaderContent(title: headerTitle, amount: headerAmount, shares: shares, focus: focus, notes: [excludedText].compactMap(\.self))
     }
     
     var captionText: String {
-        let targets = items.map { item in
-            item.goal.target.flatMap { currency.convertToBase($0, from: item.goal.currencyCode) }
-        }
-        
-        guard !targets.isEmpty, !targets.contains(nil) else { return headerTitle }
-        return String(format: L10n("Goals.of"), money.roundedStrings(targets.compactMap(\.self).reduce(0, +), code: currency.baseCode).full)
+        guard let targets = totals.targets(of: items.map(\.goal), convert: currency.conversion) else { return headerTitle }
+        return String(format: L10n("Goals.of"), money.roundedStrings(targets, code: currency.baseCode).full)
     }
     
     var needText: String? {
-        let needs = items.compactMap { item in
-            item.monthlyNeed.flatMap { currency.convertToBase($0, from: item.goal.currencyCode) }
-        }
-        
-        guard !needs.isEmpty else { return nil }
-        return String(format: L10n("Goals.need"), money.roundedStrings(needs.reduce(0, +), code: currency.baseCode).full)
-    }
-    
-    var excludedText: String? {
-        shownSummary.excludedText
-    }
-    
-    var headerTitle: String {
-        L10n("Goals.saved")
+        totals
+            .needPerMonth(items.map { (goal: $0.goal, need: $0.monthlyNeed) }, convert: currency.conversion)
+            .flatMap { pace.need([$0], code: currency.baseCode) }
     }
     
     var completedTitle: String {
@@ -91,11 +74,7 @@ final class GoalListViewModel {
     }
     
     var addTitle: String {
-        L10n("Goals.add")
-    }
-    
-    var editTitle: String {
-        L10n("Payments.Menu.edit")
+        IncomeSegment.goals.addTitle
     }
     
     var completeTitle: String {
@@ -106,17 +85,29 @@ final class GoalListViewModel {
         L10n("Goals.restore")
     }
     
-    private var today = Date.now
+    private var today = AppDependencies.now
+    
+    private var headerTitle: String {
+        L10n("Goals.saved")
+    }
+    
+    private var headerAmount: MoneyStrings {
+        money.roundedStrings(shownSummary.amount, code: currency.baseCode)
+    }
+    
+    private var excludedText: String? {
+        shownSummary.excludedText
+    }
     
     private var activeItems: [GoalItem] {
-        let key: [AnyHashable] = [store.activeGoals, moveStore.revision, currency.rates, today, LanguageManager.shared.locale]
         let goals = store.activeGoals
         let today = self.today
+        let key: [AnyHashable] = [goals, moveStore.revision, currency.rates, today, LanguageManager.shared.locale]
         
         return itemCache.value(for: key) {
             let items = goals.map { factory.item(for: $0, today: today) }
             let saved = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.savedAmount) })
-            let order = calculator.sorted(goals, saved: saved, today: today).map(\.id)
+            let order = calculator.sorted(goals, saved: saved).map(\.id)
             return order.compactMap { id in items.first { $0.id == id } }
         }
     }
@@ -131,8 +122,7 @@ final class GoalListViewModel {
     }
     
     private var focusedShare: CostShare? {
-        guard focus.id != nil else { return nil }
-        return focus.share(in: shares)
+        group.share(id: focus.id)
     }
     
     private var isFocused: Bool {
@@ -140,7 +130,7 @@ final class GoalListViewModel {
     }
     
     private var shownSummary: CostSummary {
-        isFocused ? shareFactory.goals(items).summary : group.summary
+        totals.saved(items.map { (goal: $0.goal, saved: $0.savedAmount) }, convert: currency.conversion)
     }
     
     private var money: MoneyFormatter {
@@ -150,22 +140,25 @@ final class GoalListViewModel {
     let actions = GoalActions()
     let focus = ShareFocus()
     let router = AppRouter.shared
+    let titles = CommonTitles()
     
     private let store = GoalStore.shared
     private let moveStore = GoalMoveStore.shared
     private let currency = CurrencyManager.shared
     private let factory = GoalItemFactory()
     private let calculator = GoalCalculator()
+    private let totals = GoalTotals()
     private let shareFactory = ShareGroupFactory()
     private let itemCache = KeyedCache<[GoalItem]>()
     private let shareCache = KeyedCache<ShareGroup>()
+    private let pace = PaceFormatter()
     
     func keepFocus() {
         focus.keep(in: shares)
     }
     
     func refreshToday() {
-        today = .now
+        today = AppDependencies.now
     }
     
     func revealLastAdded() {

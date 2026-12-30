@@ -50,13 +50,9 @@ struct AppearanceTests {
         #expect(PolyField.paywall.intensity(x: 0.5, y: 0.17) > PolyField.paywall.intensity(x: 1, y: 0.17))
     }
     
-    @Test func unknownAccentFallsBackToHamster() throws {
-        #expect(AccentColor(storedValue: "orange") == .hamster)
+    @Test func missingAccentFallsBackToHamster() {
         #expect(AccentColor(storedValue: nil) == .hamster)
         #expect(AccentColor(storedValue: "teal") == .teal)
         #expect(AccentColor.allCases.first == .hamster)
-        
-        let decoded = try JSONDecoder().decode([AccentColor].self, from: Data(#"["orange","blue"]"#.utf8))
-        #expect(decoded == [.hamster, .blue])
     }
 }

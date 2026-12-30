@@ -14,16 +14,16 @@ struct DebtPaymentFormView: View {
     
     @FocusState private var focus: InputField?
     
-    init(payment: DebtPayment) {
-        _vm = State(initialValue: DebtPaymentFormViewModel(payment: payment))
+    init(payment: DebtPayment, marks: Set<AIField> = []) {
+        _vm = State(initialValue: DebtPaymentFormViewModel(payment: payment, marks: marks))
     }
     
     var body: some View {
         content
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
-            .debtPaymentAlerts(vm.actions)
-            .paywall($vm.paywall)
+            .toolbar { FormPrincipal(title: vm.title, subtitle: vm.subtitle) }
+            .actionAlerts(vm.actions)
+            .paywall(Bindable(vm.actions).paywall)
             .closeWhenDeleted(vm.isDeleted)
     }
 }
@@ -32,32 +32,19 @@ struct DebtPaymentFormView: View {
 extension DebtPaymentFormView {
     private var content: some View {
         Form {
-            PreviewSection {
+            AmountHero(titles: vm.titles, isCurrencyShown: false, hint: vm.hint, amount: $vm.amount, currency: $vm.payment.currencyCode, focus: $focus)
+            
+            PreviewSection(hint: vm.hints.debt) {
                 DebtRow(item: vm.previewItem)
             }
             
-            AmountSection(titles: vm.titles, isCurrencyShown: false, hint: vm.hint, amount: $vm.amount, currency: $vm.payment.currencyCode, focus: $focus)
-            date
-            NoteSection(title: vm.titles.note, text: $vm.payment.note, focus: $focus) {}
+            DateSection(title: vm.titles.date, latest: vm.today, hint: vm.hints.date, date: $vm.payment.day)
+            NoteSection(title: vm.titles.note, text: $vm.payment.note, focus: $focus)
             
             if !vm.isNew {
-                DeleteSection(title: vm.deleteTitle, action: vm.requestDelete)
+                DeleteSection(title: vm.deleteTitle, action: { vm.requestDelete() })
             }
         }
-        .inputForm(focus: $focus, titles: vm.titles, canSave: vm.canSave, hasChanges: vm.hasChanges, save: vm.save) { dismiss() }
-    }
-    
-    private var date: some View {
-        Section {
-            DatePicker(vm.titles.date, selection: $vm.payment.day, in: ...vm.today, displayedComponents: .date)
-                .rowHeight(.field)
-        }
-        .listRowBackground(Color.zazuna.groupBackground)
-    }
-    
-    private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            FormPrincipal(title: vm.title, subtitle: vm.subtitle)
-        }
+        .inputForm(focus: $focus, titles: vm.titles, canSave: vm.canSave, hasChanges: vm.hasChanges, save: { vm.save() }) { dismiss() }
     }
 }

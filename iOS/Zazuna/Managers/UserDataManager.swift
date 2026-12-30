@@ -25,81 +25,80 @@ final class UserDataManager {
     private(set) var userID: UUID?
     private(set) var resetCount = 0
     
+    private var isNewAccount = false
+    
     private var isKeptDataExpired: Bool {
         guard let date = defaults.object(forKey: keptKey) as? Date else { return false }
-        return Date.now.timeIntervalSince(date) > keptDataLimit
+        return AppDependencies.now.timeIntervalSince(date) > keptDataLimit
     }
     
-    static let shared = UserDataManager()
-    
     private let stack = CoreDataStack.shared
-    private let profile = ProfileManager.shared
-    private let sync = SyncManager.shared
-    private let entitlements = EntitlementManager.shared
-    private let links = LinkStore.shared
     private let currency = CurrencyManager.shared
-    private let reminders = ReminderManager.shared
-    private let widgets = WidgetUpdater.shared
-    private let images = RemoteImageStore.shared
+    private let balance = BalanceSettings.shared
+    private let balanceService = BalanceService.shared
     private let router = AppRouter.shared
-    private let network = NetworkMonitor.shared
-    private let defaults = UserDefaults.standard
+    private let defaults = AppDependencies.defaults
+    private let sync: SyncManager
+    private let images: RemoteImageStore
+    private let hooks: AccountHooks
     private let flushTimeout: Duration = .seconds(8)
     private let keptDataLimit: TimeInterval = 30 * 24 * 60 * 60
+    private let newAccountAge: TimeInterval = 7 * 24 * 60 * 60
     private let keptKey = AppStorageKey.keptDataSince.key
     private let ownerKey = AppStorageKey.ownerUserID.key
     
-    private init() {
-        PreferenceSync.shared.start()
+    init(sync: SyncManager, images: RemoteImageStore, hooks: AccountHooks) {
+        self.sync = sync
+        self.images = images
+        self.hooks = hooks
         
-        network.onReconnect { [weak self] in
-            self?.sync.networkRestored()
-        }
-        
-        sync.onReset = { [weak self] _ in
-            self?.dataWasReset()
-        }
-        
-        Task { [weak self] in
-            await self?.links.refresh()
-        }
+        currency.onChange = { [weak self] fields in self?.sync.settingsChanged(fields) }
+        balance.onChange = { [weak self] in self?.sync.settingsChanged([SyncSettingsField.balance]) }
+        sync.onRestored = { [weak self] in self?.askAboutBalance() }
+        sync.onSettingsArrived = { [weak self] in self?.askAboutBalance() }
+        sync.onReset = { [weak self] _ in self?.dataWasReset() }
+        stack.observeChanges { [weak self] in self?.claimData() }
     }
     
-    func activate(userID: UUID) {
+    func activate(userID: UUID, createdAt: Date) {
         guard self.userID != userID else { return }
         if self.userID != nil {
             deactivate()
         }
-        let owner = userID.uuidString.lowercased()
-        if defaults.string(forKey: ownerKey) != owner {
+        if defaults.string(forKey: ownerKey) != ownerText(of: userID) {
             wipe()
-            defaults.set(owner, forKey: ownerKey)
+            hooks.clearAssistant()
         }
         defaults.removeObject(forKey: keptKey)
         self.userID = userID
-        profile.activate(userID: userID)
-        entitlements.activate()
+        claimData()
+        hooks.signedIn(userID)
+        isNewAccount = AppDependencies.now.timeIntervalSince(createdAt) < newAccountAge
         sync.start(userID: userID)
+        if !sync.isRestoring {
+            askAboutBalance()
+        }
     }
     
     func deactivate(keepsFiles: Bool = false) {
         sync.stop()
-        entitlements.reset()
-        profile.reset()
-        router.reset()
-        reminders.removeAll()
-        widgets.clear()
+        hooks.signedOut()
+        clearSessionState()
         if keepsFiles, !isKeptDataExpired {
             markDataKept()
         } else {
             wipe()
         }
         userID = nil
+        isNewAccount = false
+        balance.reset()
     }
     
     func flush() async -> Bool {
-        _ = try? await Timeout.run(after: flushTimeout) { [weak self] in
-            await self?.flushAll()
+        await Log.sync.attempt("Changes not sent in time") {
+            try await Timeout.run(after: flushTimeout) { [weak self] in
+                await self?.flushAll()
+            }
         }
         return !hasPending
     }
@@ -107,9 +106,9 @@ final class UserDataManager {
     func appBecameActive() {
         sync.becameActive()
         Task { [weak self] in
-            await self?.links.refresh()
+            await self?.hooks.refreshLinks()
             guard self?.userID != nil else { return }
-            await self?.entitlements.refresh()
+            await self?.hooks.refreshGrants()
         }
     }
     
@@ -128,26 +127,49 @@ final class UserDataManager {
         await sync.flush()
     }
     
+    private func claimData() {
+        guard let userID, stack.isReady else { return }
+        let owner = ownerText(of: userID)
+        guard defaults.string(forKey: ownerKey) != owner else { return }
+        defaults.set(owner, forKey: ownerKey)
+    }
+    
+    private func ownerText(of userID: UUID) -> String {
+        userID.uuidString.lowercased()
+    }
+    
     private func dataWasReset() {
-        router.reset()
-        reminders.removeAll()
-        widgets.clear()
+        clearSessionState()
         images.removeAll()
+        hooks.eraseHistory()
         resetCount += 1
+    }
+    
+    private func clearSessionState() {
+        router.reset()
+        hooks.clearDevice()
+        balanceService.reset()
+        hooks.clearAssistant()
+    }
+    
+    private func askAboutBalance() {
+        balance.ask(isNewAccount: isNewAccount, hasServerSettings: sync.hasServerSettings, hasRecords: stack.hasRecords(besides: [CategoryEntity.self]))
     }
     
     private func wipe() {
         stack.erase()
         images.removeAll()
+        hooks.eraseHistory()
         for key in AppStorageKey.allCases where key.isUserScoped {
             defaults.removeObject(forKey: key.key)
         }
         currency.reset()
+        balance.reset()
         URLCache.shared.removeAllCachedResponses()
     }
     
     private func markDataKept() {
         guard defaults.string(forKey: ownerKey) != nil, defaults.object(forKey: keptKey) == nil else { return }
-        defaults.set(Date.now, forKey: keptKey)
+        defaults.set(AppDependencies.now, forKey: keptKey)
     }
 }

@@ -9,7 +9,6 @@ import Foundation
 
 @MainActor
 struct SpendItemFactory {
-    
     private var money: MoneyFormatter {
         Formatters.current.money
     }
@@ -20,7 +19,7 @@ struct SpendItemFactory {
     private let calculator = SpendCalculator()
     private let goalMoves = GoalMoveStore.shared
     
-    func days(of spends: [Spend], today: Date, shares: ShareGroup = ShareGroup()) -> [SpendDay] {
+    func days(of spends: [Spend], today: Date, shares: ShareGroup = ShareGroup()) -> [TotalGroup<SpendItem>] {
         let groups = Dictionary(grouping: spends, by: \.day)
         let dates = Formatters.current.dates
         
@@ -28,7 +27,7 @@ struct SpendItemFactory {
             let spends = groups[day] ?? []
             let kind = spends.first?.kind ?? .spending
             
-            return SpendDay(
+            return TotalGroup(
                 id: Calendar.zazuna.dayString(from: day),
                 title: dates.dayTitle(day, today: today),
                 total: amount(totals.summary(of: spends).amount, kind: kind, code: currency.baseCode),
@@ -37,28 +36,28 @@ struct SpendItemFactory {
         }
     }
     
-    func item(for spend: Spend, setAside: Decimal? = nil, shares: ShareGroup = ShareGroup()) -> SpendItem {
+    func item(for spend: Spend, shares: ShareGroup = ShareGroup()) -> SpendItem {
         let category = category(of: spend)
-        let categoryTitle = category?.title ?? L10n("Payments.Section.noCategory")
-        let note = spend.note.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let categoryTitle = category?.title ?? PaymentCategory.noCategoryTitle
+        let note = spend.note.singleLine
         let title = note.isEmpty ? categoryTitle : note
         let isDuplicate = note == categoryTitle && spend.planID == nil
         let subtitle = note.isEmpty || isDuplicate ? nil : categoryTitle
         let amount = amount(spend.amount, kind: spend.kind, code: spend.currencyCode)
         let convertedText = convertedText(for: spend)
         let spoken = spend.kind == .income ? spokenIncome(spend) : amount.full
-        let setAsideText = setAsideText(for: spend, amount: setAside)
+        let setAsideText = setAsideText(for: spend)
         
         return SpendItem(
+            subtitle: subtitle,
+            accessibilityLabel: [title, subtitle, spoken, convertedText, setAsideText].compactMap(\.self).joined(separator: ", "),
             spend: spend,
             category: category,
             color: shares.color(of: category?.id.uuidString, or: color(of: category)),
             title: title,
-            subtitle: subtitle,
             amount: amount,
             convertedText: convertedText,
-            setAsideText: setAsideText,
-            accessibilityLabel: [title, subtitle, spoken, convertedText, setAsideText].compactMap(\.self).joined(separator: ", ")
+            setAsideText: setAsideText
         )
     }
     
@@ -77,10 +76,10 @@ struct SpendItemFactory {
         }
     }
     
-    private func setAsideText(for spend: Spend, amount: Decimal?) -> String? {
+    private func setAsideText(for spend: Spend) -> String? {
         guard spend.kind == .income else { return nil }
         
-        let amount = amount ?? goalMoves.openParts(ofIncome: spend.id).reduce(0) { $0 + $1.amount }
+        let amount = goalMoves.openParts(ofIncome: spend.id).reduce(0) { $0 + $1.amount }
         guard amount > 0 else { return nil }
         return String(format: L10n("Goals.setAside"), money.trimmedStrings(amount, code: spend.currencyCode).full)
     }
@@ -91,11 +90,6 @@ struct SpendItemFactory {
     
     private func convertedText(for spend: Spend) -> String? {
         guard spend.currencyCode != currency.baseCode else { return nil }
-        
-        guard let amount = totals.baseAmount(of: spend) else {
-            return L10n("Assets.noRate")
-        }
-        
-        return String(format: L10n("Assets.converted"), money.strings(amount, code: currency.baseCode).rounded)
+        return money.convertedText(totals.baseAmount(of: spend), code: currency.baseCode)
     }
 }

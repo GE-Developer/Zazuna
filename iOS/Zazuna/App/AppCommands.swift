@@ -14,10 +14,10 @@ struct AppCommands: Commands {
     
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button(vm.addTitle, action: router.addItem)
+            Button(vm.addTitle) { router.addItem() }
                 .keyboardShortcut("n")
             if vm.hasSecondCommand {
-                Button(vm.secondTitle, action: router.addSecondItem)
+                Button(vm.secondTitle) { router.addSecondItem() }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
             }
         }
@@ -26,6 +26,7 @@ struct AppCommands: Commands {
             ForEach(RootTab.allCases, id: \.self) { tab in
                 Button(tab.title) { router.selectedTab = tab }
                     .keyboardShortcut(KeyEquivalent(tab.shortcut))
+                    .disabled(router.isShowingAssistant)
             }
         }
     }

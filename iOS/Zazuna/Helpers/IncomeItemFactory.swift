@@ -9,7 +9,6 @@ import Foundation
 
 @MainActor
 struct IncomeItemFactory {
-    
     private var money: MoneyFormatter {
         Formatters.current.money
     }
@@ -29,7 +28,7 @@ struct IncomeItemFactory {
     func item(for expectation: ExpectedIncome, today: Date) -> ExpectedItem {
         let plan = expectation.plan
         let amount = amount(of: plan)
-        let categoryTitle = setAsideText(of: plan) ?? category(of: plan)?.title ?? L10n("Payments.Section.noCategory")
+        let categoryTitle = setAsideText(of: plan) ?? category(of: plan)?.title ?? PaymentCategory.noCategoryTitle
         let subtitle = dates.whenText(expectation.date, today: today)
         
         return ExpectedItem(

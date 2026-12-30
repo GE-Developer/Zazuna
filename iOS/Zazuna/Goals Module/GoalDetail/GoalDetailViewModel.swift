@@ -26,7 +26,7 @@ final class GoalDetailViewModel {
         !moves.isEmpty
     }
     
-    var groups: [GoalMoveGroup] {
+    var groups: [TotalGroup<GoalMoveItem>] {
         groupCache.value(for: cacheKey) { factory.groups(of: moves, goal: goal, today: today) }
     }
     
@@ -39,20 +39,20 @@ final class GoalDetailViewModel {
     }
     
     var deadlineLine: String? {
-        goal.deadline.map { factory.deadlineText($0, today: today) }
+        goal.deadline.map { pace.due($0, today: today) }
     }
     
     var footerText: String? {
         switch item.status {
         case .reached:
-            return calculator.reachedDay(of: goal, moves: moves, exchange: currency.convert)
+            return calculator.reachedDay(of: goal, moves: moves, exchange: currency.exchange)
                 .map { String(format: L10n("Goals.reached.on"), dates.dayText($0, today: today)) }
         case .completed:
             return item.subtitle
         case .overdue, .saving:
             let left = calculator.remaining(of: goal, saved: item.savedAmount)
                 .map { String(format: L10n("Goals.left"), money.roundedStrings($0, code: goal.currencyCode).full) }
-            let parts = [left, item.monthlyNeed.map { factory.monthlyText($0, code: goal.currencyCode) }]
+            let parts = [left, item.monthlyNeed.map { pace.monthly($0, code: goal.currencyCode) }]
             let text = parts.compactMap(\.self).joined(separator: "\n")
             return text.isEmpty ? nil : text
         }
@@ -67,7 +67,7 @@ final class GoalDetailViewModel {
     }
     
     var deadlineText: String {
-        goal.deadline.map(days.string) ?? L10n("Goals.deadline.none")
+        goal.deadline.map { days.string($0) } ?? L10n("Goals.deadline.none")
     }
     
     var addedText: String {
@@ -82,8 +82,8 @@ final class GoalDetailViewModel {
         L10n("Goals.saved")
     }
     
-    var doneTitle: String {
-        L10n("Goals.done")
+    var reachedTitle: String? {
+        isReached ? L10n("Goals.done") : nil
     }
     
     var emptyTitle: String {
@@ -110,10 +110,6 @@ final class GoalDetailViewModel {
         L10n("Goals.deadline")
     }
     
-    var noteTitle: String {
-        L10n("Spends.note")
-    }
-    
     var addedTitle: String {
         L10n("Goals.created")
     }
@@ -138,11 +134,7 @@ final class GoalDetailViewModel {
         L10n("Goals.remove")
     }
     
-    var editTitle: String {
-        L10n("Payments.Menu.edit")
-    }
-    
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var moves: [GoalMove] {
         moveStore.moves(of: initialGoal.id)
@@ -167,7 +159,7 @@ final class GoalDetailViewModel {
     let actions = GoalActions()
     let moveActions = GoalMoveActions()
     let spendActions = SpendActions()
-    let titles = DetailTitles()
+    let titles = CommonTitles()
     
     private let initialGoal: Goal
     private let store = GoalStore.shared
@@ -175,15 +167,18 @@ final class GoalDetailViewModel {
     private let currency = CurrencyManager.shared
     private let factory = GoalItemFactory()
     private let calculator = GoalCalculator()
+    private let pace = PaceFormatter()
     private let itemCache = KeyedCache<GoalItem>()
-    private let groupCache = KeyedCache<[GoalMoveGroup]>()
+    private let groupCache = KeyedCache<[TotalGroup<GoalMoveItem>]>()
     
     init(goal: Goal) {
         initialGoal = goal
     }
     
+    // MARK: - Actions
+    
     func refreshToday() {
-        today = .now
+        today = AppDependencies.now
     }
     
     func add(_ kind: GoalMoveKind) {
@@ -192,14 +187,6 @@ final class GoalDetailViewModel {
     
     func edit() {
         actions.edit(goal)
-    }
-    
-    func open(_ item: GoalMoveItem) {
-        if let income = item.income {
-            spendActions.spendToShow = income
-        } else {
-            moveActions.edit(item.move)
-        }
     }
     
     func complete() {
@@ -214,12 +201,22 @@ final class GoalDetailViewModel {
         actions.requestDelete(goal)
     }
     
+    // MARK: - Moves
+    
+    func open(_ item: GoalMoveItem) {
+        if let income = item.income {
+            spendActions.spendToShow = income
+        } else {
+            moveActions.edit(item.move)
+        }
+    }
+    
     func requestDelete(_ item: GoalMoveItem) {
         moveActions.requestDelete(item.move)
     }
     
     func openTitle(of item: GoalMoveItem) -> String {
-        item.income == nil ? editTitle : L10n("Goals.openIncome")
+        item.income == nil ? titles.edit : L10n("Goals.openIncome")
     }
     
     func deleteTitle(of item: GoalMoveItem) -> String {

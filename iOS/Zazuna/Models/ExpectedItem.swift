@@ -8,6 +8,10 @@
 import Foundation
 
 struct ExpectedItem: Identifiable, Hashable {
+    var id: String {
+        expectation.id
+    }
+    
     let expectation: ExpectedIncome
     let title: String
     let subtitle: String
@@ -16,8 +20,4 @@ struct ExpectedItem: Identifiable, Hashable {
     let categoryTitle: String
     let accessibilityLabel: String
     let markLabel: String
-    
-    var id: String {
-        expectation.id
-    }
 }

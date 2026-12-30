@@ -19,8 +19,15 @@ enum PaywallReason: String, Identifiable {
     case trends
     case quickSpend
     case appIcon
+    case ultra
+    case ai
+    case imports
     
     var id: String { rawValue }
+    
+    var tier: PremiumTier {
+        self == .ultra || self == .imports ? .ultra : .premium
+    }
     
     @MainActor
     var message: String {
@@ -38,6 +45,9 @@ enum PaywallReason: String, Identifiable {
         case .trends: L10n("Paywall.message.trends")
         case .quickSpend: L10n("Paywall.message.quickSpend")
         case .appIcon: L10n("Paywall.message.appIcon")
+        case .ultra: L10n("Paywall.message.ultra")
+        case .ai: L10n("Assistant.paywallMessage")
+        case .imports: L10n("Paywall.message.imports")
         }
     }
 }

@@ -17,10 +17,6 @@ struct TrendsItemFactory {
         L10n("Trends.outflow")
     }
     
-    private var otherTitle: String {
-        L10n("Payments.Section.noCategory")
-    }
-    
     let code: String
     let categories: [PaymentCategory]
     let formatter: CashflowFormatter
@@ -78,7 +74,7 @@ struct TrendsItemFactory {
             let slices: [ShareCalculator.Slice] = keys(in: months).filter { $0.kind == .income }.map { key in
                 (id: key.shareID, title: title(of: key), color: .category(index: category(of: key)?.colorIndex), amount: total(of: months) { $0 == key })
             }
-            return shareCalculator.shares(slices, otherTitle: otherTitle)
+            return shareCalculator.shares(slices, otherTitle: PaymentCategory.noCategoryTitle)
         }
     }
     
@@ -103,7 +99,7 @@ struct TrendsItemFactory {
     
     func values(of months: ArraySlice<FlowMonth>, focus: FlowFocus?, side: CashflowSide, period: String? = nil) -> [FlowTile] {
         if let focus {
-            let amount = total(of: months, where: focus.contains)
+            let amount = total(of: months, where: { focus.contains($0) })
             
             return [FlowTile(
                 id: "focus",
@@ -178,8 +174,10 @@ struct TrendsItemFactory {
         }
     }
     
+    // MARK: - Texts
+    
     private func summary(of months: ArraySlice<FlowMonth>, focus: FlowFocus?, period: String?) -> String {
-        let text = focus.map { "\($0.title), \(formatter.plain(total(of: months, where: $0.contains), code: code).full)" }
+        let text = focus.map { focus in "\(focus.title), \(formatter.plain(total(of: months, where: { focus.contains($0) }), code: code).full)" }
             ?? spoken(
                 income: calculator.total(of: months) { $0.income.amount },
                 outflow: calculator.total(of: months) { $0.outgoing.amount }
@@ -208,7 +206,7 @@ struct TrendsItemFactory {
             return setAsideText(of: [month][...]).map { "\(text), \($0)" } ?? text
         }
         
-        return "\(focus.title), \(formatter.plain(month.amount(where: focus.contains), code: code).full)"
+        return "\(focus.title), \(formatter.plain(month.amount(where: { focus.contains($0) }), code: code).full)"
     }
     
     private func spoken(income: Decimal, outflow: Decimal) -> String {
@@ -218,6 +216,8 @@ struct TrendsItemFactory {
             formatter.plain(outflow, code: code).full
         )
     }
+    
+    // MARK: - Keys
     
     private func total(of months: ArraySlice<FlowMonth>, where isIncluded: (FlowKey) -> Bool) -> Decimal {
         calculator.total(of: months) { $0.amount(where: isIncluded) }
@@ -248,7 +248,7 @@ struct TrendsItemFactory {
     }
     
     private func title(of key: FlowKey) -> String {
-        category(of: key)?.title ?? otherTitle
+        category(of: key)?.title ?? PaymentCategory.noCategoryTitle
     }
     
     private func color(of key: FlowKey, side: CashflowSide, shares: [CostShare]) -> ShareColor {

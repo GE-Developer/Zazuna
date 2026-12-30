@@ -14,7 +14,7 @@ struct LanguageView: View {
         content
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
-            .pinnedSearch(text: $vm.searchText, isPresented: $vm.isSearching, prompt: vm.searchPrompt)
+            .pinnedSearch(vm.search, prompt: vm.titles.search)
     }
 }
 
@@ -34,7 +34,7 @@ extension LanguageView {
     private var emptyState: some View {
         EmptyStateView(
             image: Image.system.search,
-            title: vm.emptyTitle,
+            title: vm.titles.noResults,
             message: vm.emptyMessage
         )
     }

@@ -43,7 +43,7 @@ final class SpendDetailViewModel {
     }
     
     var categoryText: String {
-        item.category?.title ?? L10n("Payments.Section.noCategory")
+        item.category?.title ?? PaymentCategory.noCategoryTitle
     }
     
     var currencyText: String {
@@ -55,19 +55,11 @@ final class SpendDetailViewModel {
     }
     
     var planTitle: String {
-        L10n("Income.Plan.row")
-    }
-    
-    var amountTitle: String {
-        L10n("Spends.amount")
+        L10n("Income.Plan.title")
     }
     
     var canRepeat: Bool {
         spend.planID == nil
-    }
-    
-    var repeatTitle: String {
-        L10n("Spends.repeat")
     }
     
     var goalParts: [GoalPartItem] {
@@ -82,14 +74,10 @@ final class SpendDetailViewModel {
         }
     }
     
-    var goalsTitle: String {
-        L10n("Goals.split")
-    }
-    
     private(set) var spend: Spend
     private(set) var isDeleted = false
     
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var item: SpendItem {
         factory.item(for: spend)
@@ -100,7 +88,7 @@ final class SpendDetailViewModel {
     }
     
     let actions = SpendActions()
-    let titles = DetailTitles()
+    let titles = CommonTitles()
     
     let planActions = IncomePlanActions()
     let goalActions = GoalActions()
@@ -109,7 +97,6 @@ final class SpendDetailViewModel {
     private let goalStore = GoalStore.shared
     private let goalMoves = GoalMoveStore.shared
     private let planStore = IncomePlanStore.shared
-    private let router = AppRouter.shared
     private let factory = SpendItemFactory()
     
     init(spend: Spend) {
@@ -118,7 +105,7 @@ final class SpendDetailViewModel {
     }
     
     func refreshToday() {
-        today = .now
+        today = AppDependencies.now
     }
     
     func reload() {
@@ -130,7 +117,7 @@ final class SpendDetailViewModel {
     }
     
     func edit() {
-        router.spendForm = spend
+        actions.edit(spend)
     }
     
     func repeatToday() {
@@ -138,7 +125,8 @@ final class SpendDetailViewModel {
     }
     
     func showPlan() {
-        plan.map(planActions.show)
+        guard let plan else { return }
+        planActions.show(plan)
     }
     
     func requestDelete() {

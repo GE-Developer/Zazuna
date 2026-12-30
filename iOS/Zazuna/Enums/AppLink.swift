@@ -12,6 +12,7 @@ enum AppLink {
     case terms
     case developer
     case exchangeRates
+    case ai
     case iconSearch
     case serviceLogos
     case subscriptions
@@ -25,10 +26,11 @@ enum AppLink {
     
     private var address: String {
         switch self {
-        case .privacy: server("privacy") ?? Plist.get(.privacyPolicy)
-        case .terms: server("terms") ?? Plist.get(.termsOfUse)
-        case .developer: server("developer") ?? Plist.get(.developerLink)
+        case .privacy: server("privacy") ?? ""
+        case .terms: server("terms") ?? ""
+        case .developer: server("developer") ?? ""
         case .exchangeRates: server("exchange_rates") ?? "https://github.com/fawazahmed0/exchange-api"
+        case .ai: server("ai") ?? "https://openai.com/enterprise-privacy"
         case .iconSearch: server("icon_search") ?? "https://performance-partners.apple.com/search-api"
         case .serviceLogos: server("service_logos") ?? "https://simpleicons.org"
         case .subscriptions: "https://apps.apple.com/account/subscriptions"
@@ -38,13 +40,8 @@ enum AppLink {
         }
     }
     
-    private var appStoreAddress: String {
-        let id = Plist.get(.appID)
-        return id.isEmpty ? "" : "https://apps.apple.com/app/id" + id
-    }
-    
     private var storeAddress: String {
-        server("app_store") ?? appStoreAddress
+        server("app_store") ?? ""
     }
     
     private func server(_ key: String) -> String? {

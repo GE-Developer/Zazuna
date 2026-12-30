@@ -10,19 +10,27 @@ import Testing
 
 @MainActor
 struct TestPremiumTests {
-    @Test func switchTurnsPremiumOnAndOffWithoutPurchase() {
-        let purchases = PurchaseManager.shared
-        let defaults = UserDefaults.standard
-        let key = AppStorageKey.isTestPremium.key
-        let wasOn = purchases.isTestPremium
-        defer { purchases.isTestPremium = wasOn }
+    @Test func switchSetsEveryTierWithoutPurchase() {
+        let defaults = TestPlace.defaults()
+        let purchases = PurchaseManager(defaults: defaults)
+        let key = AppStorageKey.testTier.key
         
-        purchases.isTestPremium = true
+        #expect(purchases.tier == .free)
+        
+        purchases.testTier = .ultra
+        #expect(purchases.isPremium && purchases.isUltra)
+        #expect(defaults.integer(forKey: key) == PremiumTier.ultra.rawValue)
+        
+        purchases.testTier = .premium
+        #expect(purchases.isPremium && !purchases.isUltra)
+        
+        purchases.applyStore(PremiumStatus(access: [StoreAccess(tier: .premium, expiresAt: nil, willRenew: false)], subscriptions: [], ownsLifetime: true))
+        purchases.testTier = .free
+        #expect(!purchases.isPremium)
+        #expect(purchases.store.tier == .premium)
+        
+        purchases.testTier = nil
         #expect(purchases.isPremium)
-        #expect(defaults.bool(forKey: key))
-        
-        purchases.isTestPremium = false
-        #expect(purchases.isPremium == !purchases.owned.isEmpty)
-        #expect(!defaults.bool(forKey: key))
+        #expect(defaults.object(forKey: key) == nil)
     }
 }

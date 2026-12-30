@@ -10,6 +10,10 @@ import CoreData
 @MainActor
 @Observable
 final class CoreDataStack {
+    @ObservationIgnored private(set) var storeGeneration = 0
+    @ObservationIgnored private var reloads: [@MainActor () -> Void] = []
+    @ObservationIgnored private var localChanges: [@MainActor () -> Void] = []
+    
     var context: NSManagedObjectContext {
         container.viewContext
     }
@@ -20,67 +24,68 @@ final class CoreDataStack {
     
     private(set) var failure: StoreFailure?
     
-    @ObservationIgnored private var reloads: [@MainActor () -> Void] = []
-    @ObservationIgnored private var localChanges: [@MainActor () -> Void] = []
+    private var isErasePending = false
     
     private var clock: SyncClock {
         fixedClock ?? SyncClock(installID: UserDefaults.standard.string(forKey: AppStorageKey.installID.key))
     }
     
-    static let shared = CoreDataStack(upgrades: DataUpgrade.allCases)
-    static let modelURL = Bundle(for: CoreDataStack.self).url(forResource: ModelVersion.modelName, withExtension: "momd")
+    static let model = modelURL.flatMap { NSManagedObjectModel(contentsOf: $0) } ?? NSManagedObjectModel()
     
-    private static let model = modelURL.flatMap(NSManagedObjectModel.init(contentsOf:)) ?? NSManagedObjectModel()
+    private static let modelName = "ZazunaContainer"
+    private static let modelURL = Bundle(for: CoreDataStack.self).url(forResource: modelName, withExtension: "momd")
     
     private let container: NSPersistentContainer
-    private let upgrades: [DataUpgrade]
+    private let seedsCategories: Bool
     private let fixedClock: SyncClock?
+    private let timeZone: TimeZoneObserver
     private let sqliteFull = 13
     
-    init(storeURL: URL? = nil, upgrades: [DataUpgrade] = [], clock: SyncClock? = nil) {
-        container = NSPersistentContainer(name: ModelVersion.modelName, managedObjectModel: Self.model)
-        self.upgrades = upgrades
+    init(storeURL: URL? = nil, seedsCategories: Bool = false, clock: SyncClock? = nil, timeZone: TimeZoneObserver? = nil) {
+        container = NSPersistentContainer(name: Self.modelName, managedObjectModel: Self.model)
+        self.seedsCategories = seedsCategories
         fixedClock = clock
+        self.timeZone = timeZone ?? .shared
         
         if let storeURL {
             container.persistentStoreDescriptions = [NSPersistentStoreDescription(url: storeURL)]
         }
         
         load()
+        
+        self.timeZone.observe { [weak self] in
+            self?.notifyChanges()
+        }
     }
-    
+}
+
+// MARK: - Store
+extension CoreDataStack {
     func load() {
         guard container.persistentStoreCoordinator.persistentStores.isEmpty else { return }
+        guard !isErasePending else { return erase() }
         
         let wasFailed = failure != nil
-        let result = openStore()
+        failure = openStore()
         
-        if wasFailed, result == nil {
+        if wasFailed, failure == nil {
             reloads.forEach { $0() }
         }
-        
-        failure = result
     }
     
     func erase() {
+        storeGeneration += 1
         let urls = container.persistentStoreDescriptions.compactMap(\.url)
         closeStores()
         
-        for url in urls {
-            try? container.persistentStoreCoordinator.destroyPersistentStore(at: url, type: .sqlite)
-            removeFiles(of: url)
-            StoreBackup(storeURL: url, model: Self.model).removeAll()
-        }
-        
-        failure = openStore()
+        isErasePending = !urls.map { eraseFiles(of: $0) }.allSatisfy { $0 }
+        failure = isErasePending ? .load : openStore()
         reloads.forEach { $0() }
     }
     
     func resetData(epoch: Int64) throws {
         guard isReady else { return }
-        let previous = try SyncOutbox(context: context).state()
-        let clock = previous.clock
-        let checksum = previous.modelChecksum
+        let clock = try SyncOutbox(context: context).state().clock
         let settings = try SyncOutbox(context: context).rows(for: [.settings])[.settings]
         let kept = settings.map { (stamps: SyncOutbox.stamps(of: $0), kind: $0.kind, stamp: $0.stamp) }
         
@@ -91,7 +96,6 @@ final class CoreDataStack {
         let state = try outbox.state()
         state.epoch = epoch
         state.clock = clock
-        state.modelChecksum = checksum
         
         if let kept {
             let row = SyncChangeEntity(context: context)
@@ -111,16 +115,88 @@ final class CoreDataStack {
         let skipped = Set(excluded.map { String(describing: $0) })
         
         return Self.model.entities.contains { entity in
-            guard let name = entity.name, SyncEntity(entityName: name) != nil, !skipped.contains(name) else { return false }
+            guard let name = entity.name, SyncEntity(entityName: name)?.isRecord == true, !skipped.contains(name) else { return false }
             let request = NSFetchRequest<NSManagedObject>(entityName: name)
             request.fetchLimit = 1
             return ((try? context.count(for: request)) ?? 0) > 0
         }
     }
     
+    private func openStore() -> StoreFailure? {
+        guard Self.modelURL != nil else { return .load }
+        
+        var loadError: Error?
+        container.loadPersistentStores { _, error in loadError = error }
+        
+        do {
+            if let loadError { throw loadError }
+            try seedCategories()
+        } catch {
+            Log.store.failure("Store not opened", error)
+            closeStores()
+            return isOutOfSpace(error) ? .noSpace : .load
+        }
+        
+        return nil
+    }
+    
+    private func seedCategories() throws {
+        let coordinator = container.persistentStoreCoordinator
+        guard seedsCategories, let store = coordinator.persistentStores.first, !store.isReadOnly else { return }
+        
+        var metadata = coordinator.metadata(for: store)
+        guard metadata[CategorySeed.metadataKey] == nil else { return }
+        
+        CategorySeed.run(in: context)
+        metadata[CategorySeed.metadataKey] = true
+        coordinator.setMetadata(metadata, for: store)
+        try commit(mode: .untracked)
+    }
+    
+    private func isOutOfSpace(_ error: Error) -> Bool {
+        let error = error as NSError
+        let isFull = (error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError)
+            || (error.domain == NSSQLiteErrorDomain && error.code == sqliteFull)
+        
+        guard !isFull, let underlying = error.userInfo[NSUnderlyingErrorKey] as? Error else { return isFull }
+        return isOutOfSpace(underlying)
+    }
+    
+    private func eraseFiles(of url: URL) -> Bool {
+        let isDestroyed = Log.store.attempt("Store not erased") {
+            try container.persistentStoreCoordinator.destroyPersistentStore(at: url, type: .sqlite)
+        } != nil
+        removeFiles(of: url)
+        
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
+        return isDestroyed || attributes?[.type] as? FileAttributeType != .typeRegular
+    }
+    
+    private func removeFiles(of url: URL) {
+        let folder = url.deletingLastPathComponent()
+        let name = url.lastPathComponent
+        let support = ".\(url.deletingPathExtension().lastPathComponent)_SUPPORT"
+        let files = FileManager.default
+        
+        for item in [name, name + "-wal", name + "-shm", support] {
+            try? files.removeItem(at: folder.appending(path: item))
+        }
+    }
+    
+    private func closeStores() {
+        let coordinator = container.persistentStoreCoordinator
+        context.reset()
+        
+        for store in coordinator.persistentStores {
+            try? coordinator.remove(store)
+        }
+    }
+}
+
+// MARK: - Change observers
+extension CoreDataStack {
     func observeChanges(_ reload: @escaping @MainActor () -> Void) {
         reloads.append(reload)
-        TimeZoneObserver.shared.observe(reload)
     }
     
     func onLocalChange(_ handler: @escaping @MainActor () -> Void) {
@@ -130,28 +206,23 @@ final class CoreDataStack {
     func notifyChanges() {
         reloads.forEach { $0() }
     }
-    
+}
+
+// MARK: - Sync outbox
+extension CoreDataStack {
     func pendingChanges() -> Int {
         guard isReady else { return 0 }
-        return (try? SyncOutbox(context: context).count()) ?? 0
+        return Log.sync.attempt("Pending changes not counted") { try SyncOutbox(context: context).count() } ?? 0
     }
     
     func failedChanges() -> Int {
         guard isReady else { return 0 }
-        return (try? SyncOutbox(context: context).count(failedOnly: true)) ?? 0
+        return Log.sync.attempt("Failed changes not counted") { try SyncOutbox(context: context).count(failedOnly: true) } ?? 0
     }
     
-    func prepareSync(model checksum: String) throws {
+    func prepareSync() throws {
         guard isReady else { return }
-        let outbox = SyncOutbox(context: context)
-        let state = try outbox.state()
-        
-        if state.modelChecksum != checksum {
-            state.modelChecksum = checksum
-            state.cursor = 0
-        }
-        
-        try outbox.all().filter(\.isFailed).forEach { $0.isFailed = false }
+        try SyncOutbox(context: context).failed().forEach { $0.isFailed = false }
         try save(mode: .untracked)
     }
     
@@ -165,6 +236,23 @@ final class CoreDataStack {
         state.clock = stamp
         try commit(mode: .untracked)
         localChanges.forEach { $0() }
+    }
+}
+
+// MARK: - Fetching
+extension CoreDataStack {
+    func read<Value: Sendable>(_ body: @escaping @Sendable (NSManagedObjectContext) throws -> Value) async throws -> Value {
+        while true {
+            guard isReady else { throw StoreFailure.unavailable }
+            let generation = storeGeneration
+            
+            do {
+                let value = try await container.performBackgroundTask(body)
+                if storeGeneration == generation { return value }
+            } catch {
+                if storeGeneration == generation { throw error }
+            }
+        }
     }
     
     func fetch<Entity: NSManagedObject>(
@@ -189,21 +277,23 @@ final class CoreDataStack {
         return try context.fetch(request)
     }
     
-    func distinctValues<Entity: NSManagedObject>(
+    func distinctValues<Entity: NSManagedObject, Value>(
         of key: String,
         in type: Entity.Type,
         predicate: NSPredicate? = nil
-    ) throws -> [String] {
+    ) throws -> [Value] {
         let request = NSFetchRequest<NSDictionary>(entityName: String(describing: type))
         request.predicate = predicate
         request.resultType = .dictionaryResultType
         request.propertiesToFetch = [key]
         request.returnsDistinctResults = true
-        return try context.fetch(request).compactMap { $0[key] as? String }
+        return try context.fetch(request).compactMap { $0[key] as? Value }
     }
     
-    func count<Entity: NSManagedObject>(of type: Entity.Type) throws -> Int {
-        try context.count(for: NSFetchRequest<Entity>(entityName: String(describing: type)))
+    func count<Entity: NSManagedObject>(of type: Entity.Type, predicate: NSPredicate? = nil) throws -> Int {
+        let request = NSFetchRequest<Entity>(entityName: String(describing: type))
+        request.predicate = predicate
+        return try context.count(for: request)
     }
     
     func first<Entity: NSManagedObject>(_ type: Entity.Type, id: UUID) throws -> Entity? {
@@ -212,9 +302,22 @@ final class CoreDataStack {
         request.fetchLimit = 1
         return try context.fetch(request).first
     }
-    
+}
+
+// MARK: - Saving
+extension CoreDataStack {
     func save() throws {
         try save(mode: .tracked)
+    }
+    
+    func save(_ changes: () throws -> Void) throws {
+        do {
+            try changes()
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
     
     func save(mode: SyncMode) throws {
@@ -223,61 +326,24 @@ final class CoreDataStack {
         try commit(mode: mode)
     }
     
-    private func openStore() -> StoreFailure? {
-        guard
-            let modelURL = Self.modelURL,
-            let description = container.persistentStoreDescriptions.first,
-            let storeURL = description.url
-        else { return .invalidModel }
+    func saveInChunks<Item>(_ items: [Item], size: Int, _ write: ([Item]) throws -> Void) async throws {
+        let generation = storeGeneration
         
-        let plan = MigrationPlan(modelURL: modelURL)
-        guard plan.isValid else { return .invalidModel }
-        
-        let backup = StoreBackup(storeURL: storeURL, model: Self.model)
-        
-        do {
-            try backup.prepare()
-        } catch {
-            return .noSpace
+        for (index, chunk) in items.chunked(into: size).enumerated() {
+            if index > 0 {
+                await Task.yield()
+                guard storeGeneration == generation, isReady, !Task.isCancelled else { throw CancellationError() }
+            }
+            
+            try write(chunk)
         }
-        
-        if let manager = plan.manager() {
-            description.setOption(manager, forKey: NSPersistentStoreStagedMigrationManagerOptionKey)
-        }
-        
-        var loadError: Error?
-        container.loadPersistentStores { _, error in loadError = error }
-        
-        do {
-            if let loadError { throw loadError }
-            try upgradeData()
-        } catch {
-            closeStores()
-            try? backup.restore()
-            return isOutOfSpace(error) ? .noSpace : .load
-        }
-        
-        backup.removeAll()
-        return nil
     }
     
-    private func upgradeData() throws {
-        let coordinator = container.persistentStoreCoordinator
-        guard let store = coordinator.persistentStores.first, !store.isReadOnly else { return }
-        
-        var metadata = coordinator.metadata(for: store)
-        let done = metadata[DataUpgrade.metadataKey] as? Int ?? 0
-        let pending = upgrades.filter { $0.rawValue > done }
-        
-        guard let last = pending.last else { return }
-        
-        for upgrade in pending {
-            try upgrade.run(in: context)
-        }
-        
-        metadata[DataUpgrade.metadataKey] = last.rawValue
-        coordinator.setMetadata(metadata, for: store)
-        try commit(mode: .untracked)
+    func delete<Entity: NSManagedObject>(_ type: Entity.Type, id: UUID) throws -> Bool {
+        guard let entity = try first(type, id: id) else { return false }
+        context.delete(entity)
+        try save()
+        return true
     }
     
     private func commit(mode: SyncMode) throws {
@@ -296,33 +362,13 @@ final class CoreDataStack {
             localChanges.forEach { $0() }
         }
     }
-    
-    private func isOutOfSpace(_ error: Error) -> Bool {
-        let error = error as NSError
-        let isFull = (error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError)
-            || (error.domain == NSSQLiteErrorDomain && error.code == sqliteFull)
-        
-        guard !isFull, let underlying = error.userInfo[NSUnderlyingErrorKey] as? Error else { return isFull }
-        return isOutOfSpace(underlying)
+}
+
+// MARK: - Shared
+extension CoreDataStack {
+    static var shared: CoreDataStack {
+        AppDependencies.scoped?.stack ?? live
     }
     
-    private func removeFiles(of url: URL) {
-        let folder = url.deletingLastPathComponent()
-        let name = url.lastPathComponent
-        let support = ".\(url.deletingPathExtension().lastPathComponent)_SUPPORT"
-        let files = FileManager.default
-        
-        for item in [name, name + "-wal", name + "-shm", support] {
-            try? files.removeItem(at: folder.appending(path: item))
-        }
-    }
-    
-    private func closeStores() {
-        let coordinator = container.persistentStoreCoordinator
-        context.reset()
-        
-        for store in coordinator.persistentStores {
-            try? coordinator.remove(store)
-        }
-    }
+    private static let live = CoreDataStack(seedsCategories: true)
 }

@@ -14,7 +14,10 @@ struct TabBarBackgroundModifier: ViewModifier {
         content
             .toolbarBackgroundVisibility(visibility, for: .tabBar)
     }
-    
+}
+
+// MARK: - Logic
+extension TabBarBackgroundModifier {
     private var visibility: Visibility {
         horizontalSizeClass == .compact ? .visible : .automatic
     }

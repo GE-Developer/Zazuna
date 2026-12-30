@@ -21,11 +21,11 @@ struct MonthSlices {
     
     func categories(of spends: [Spend]) -> [SpendSlice] {
         calculator
-            .groups(of: spends, categories: categoryStore.categories, baseCode: currency.baseCode, convert: currency.convertToBase)
+            .groups(of: spends, categories: categoryStore.categories, baseCode: currency.baseCode, convert: currency.conversion)
             .map { group in
                 SpendSlice(
                     id: group.category?.id.uuidString ?? CostShare.otherID,
-                    title: group.category?.title ?? L10n("Payments.Section.noCategory"),
+                    title: group.category?.title ?? PaymentCategory.noCategoryTitle,
                     colorIndex: group.category?.colorIndex,
                     amount: group.summary.amount
                 )

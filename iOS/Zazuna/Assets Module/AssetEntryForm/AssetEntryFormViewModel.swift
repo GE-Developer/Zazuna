@@ -42,16 +42,12 @@ final class AssetEntryFormViewModel {
         entry.kind == .income
     }
     
-    var previewItem: LedgerItem {
-        factory.item(for: editedEntry, asset: asset)
-    }
-    
     var canSave: Bool {
         (amount.value ?? 0) > 0
     }
     
     var today: Date {
-        Calendar.zazuna.startOfDay(for: .now)
+        Calendar.zazuna.startOfDay(for: AppDependencies.now)
     }
     
     var kindTitle: String {
@@ -73,12 +69,13 @@ final class AssetEntryFormViewModel {
     }
     
     private var editedEntry: AssetEntry {
-        calculator.edited(entry, amount: amount.value, from: initialEntry, assetCode: asset.currencyCode, exchange: currency.convert)
+        calculator.edited(entry, amount: amount.value, from: initialEntry, assetCode: asset.currencyCode, exchange: currency.exchange)
     }
     
     let actions = AssetEntryActions()
-    let titles = FormTitles()
+    let titles = CommonTitles()
     let isNew: Bool
+    let hints: AIMarkHints
     
     private let initialEntry: AssetEntry
     private let store = AssetEntryStore.shared
@@ -88,9 +85,10 @@ final class AssetEntryFormViewModel {
     private let factory = LedgerItemFactory()
     private let calculator = AssetLedgerCalculator()
     
-    init(entry: AssetEntry) {
+    init(entry: AssetEntry, original: AssetEntry? = nil, marks: Set<AIField> = []) {
         self.entry = entry
-        initialEntry = entry
+        hints = AIMarkHints(marks: marks)
+        initialEntry = original ?? entry
         isNew = AssetEntryStore.shared.entry(id: entry.id) == nil
         amount = AmountInput(entry.amount > 0 ? entry.amount : nil)
         autoCurrencyCode = entry.currencyCode
@@ -112,7 +110,7 @@ final class AssetEntryFormViewModel {
         guard category != entry.category else { return }
         
         entry.category = category
-        haptics.selectionChanged()
+        haptics.play(.selection)
         
         let template = calculator.prefill(
             for: LedgerChoice(kind: entry.kind, category: category),
@@ -141,7 +139,7 @@ final class AssetEntryFormViewModel {
         guard kind != entry.kind else { return }
         
         entry.kind = kind
-        haptics.selectionChanged()
+        haptics.play(.selection)
         
         guard !AssetEntryCategory.choices(for: asset.category, kind: kind).contains(entry.category) else { return }
         entry.category = calculator.defaultCategory(of: kind, for: asset.category, in: entries)

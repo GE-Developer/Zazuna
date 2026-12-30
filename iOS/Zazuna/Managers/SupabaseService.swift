@@ -10,6 +10,14 @@ import Supabase
 import Synchronization
 
 enum SupabaseService {
+    static var functionsURL: URL {
+        projectURL.appending(path: functionsPath)
+    }
+    
+    static var publishableKey: String {
+        projectKey
+    }
+    
     private static var projectURL: URL {
         if let url = URL(string: Plist.get(.supabaseURL)), url.host() != nil {
             return url
@@ -48,6 +56,8 @@ enum SupabaseService {
     
     private static let storageKey = makeStorageKey()
     private static let requestTimeout: TimeInterval = 95
+    private static let tokenTimeout: Duration = .seconds(20)
+    private static let functionsPath = "functions/v1"
     private static let storagePrefix = "zazuna-auth-"
     private static let secureScheme = "https"
     private static let unconfiguredHost = "supabase.invalid"
@@ -85,6 +95,14 @@ enum SupabaseService {
         }
     }
     
+    static func accessToken(refresh: Bool) async throws -> String {
+        try await Timeout.run(after: tokenTimeout) {
+            let session = refresh ? try await client.auth.refreshSession() : try await ownerSession()
+            guard let expected = owner.withLock({ $0 }), session.user.id == expected else { throw SessionMismatch() }
+            return session.accessToken
+        }
+    }
+    
     static func makeEphemeralClient() -> SupabaseClient {
         SupabaseClient(
             supabaseURL: projectURL,
@@ -96,7 +114,6 @@ enum SupabaseService {
     }
     
     private static func makeStorageKey() -> String {
-        DeviceKeychainStorage.removeLegacySessions()
         let key = AppStorageKey.installID.key
         let defaults = UserDefaults.standard
         if let id = defaults.string(forKey: key) {

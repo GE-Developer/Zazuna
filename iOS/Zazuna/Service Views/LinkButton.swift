@@ -8,17 +8,16 @@
 import SwiftUI
 
 struct LinkButton: View {
+    @Environment(\.isEnabled) private var isEnabled
+    
     let title: String
-    var font = Font.subheadline.weight(.medium)
-    var color = Color.zazuna.accent
-    var chevronColor: Color?
-    let action: () -> Void
+    let action: @MainActor () -> Void
     
     var body: some View {
         Button(action: action) {
             label
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableText)
         .pointerHighlight(.capsule)
     }
 }
@@ -32,11 +31,10 @@ extension LinkButton {
             
             Image.system.chevron
                 .font(.caption.weight(.bold))
-                .foregroundStyle(chevronColor ?? color)
                 .accessibilityHidden(true)
         }
-        .font(font)
-        .foregroundStyle(color)
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(isEnabled ? Color.zazuna.accent : Color.zazuna.tertiaryText)
         .frame(minHeight: Metrics.hitTarget)
         .contentShape(.rect)
     }

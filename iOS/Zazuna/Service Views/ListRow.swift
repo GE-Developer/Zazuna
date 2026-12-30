@@ -10,6 +10,7 @@ import SwiftUI
 struct ListRow<Icon: View, Title: View, Value: View>: View {
     let height: RowHeight
     var valueShare: CGFloat?
+    var hasIcon = Icon.self != EmptyView.self
     
     @ViewBuilder let icon: Icon
     @ViewBuilder let title: Title
@@ -25,8 +26,8 @@ struct ListRow<Icon: View, Title: View, Value: View>: View {
 extension ListRow {
     private var content: some View {
         HStack(spacing: Metrics.iconSpacing) {
-            if Icon.self != EmptyView.self {
-                IconSlot(width: Metrics.iconSlot) { icon }
+            if hasIcon {
+                IconSlot { icon }
             }
             
             AdaptiveStack(valueShare: valueShare) {

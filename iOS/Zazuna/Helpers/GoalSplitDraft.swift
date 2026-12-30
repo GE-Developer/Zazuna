@@ -41,8 +41,9 @@ struct GoalSplitDraft {
     private var initial: [GoalShare]
     
     init(_ shares: [GoalShare] = []) {
-        parts = shares.map { GoalSplitPart(goalID: $0.goalID, amount: AmountInput($0.amount > 0 ? $0.amount : nil)) }
-        initial = shares.filter { $0.amount > 0 }
+        parts = []
+        initial = []
+        load(shares)
     }
     
     func isSelected(_ goalID: UUID) -> Bool {
@@ -88,7 +89,10 @@ struct GoalSplitDraft {
     
     mutating func reset(to shares: [GoalShare]) {
         guard Set(shares) != Set(initial) else { return }
-        
+        load(shares)
+    }
+    
+    private mutating func load(_ shares: [GoalShare]) {
         parts = shares.map { GoalSplitPart(goalID: $0.goalID, amount: AmountInput($0.amount > 0 ? $0.amount : nil)) }
         initial = shares.filter { $0.amount > 0 }
     }

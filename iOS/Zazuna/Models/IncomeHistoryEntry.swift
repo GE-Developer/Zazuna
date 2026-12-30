@@ -8,13 +8,21 @@
 import Foundation
 
 struct IncomeHistoryEntry: Identifiable, Hashable {
+    var id: String {
+        spend?.id.uuidString ?? Calendar.zazuna.dayString(from: date)
+    }
+    
     let date: Date
     let status: IncomeStatus
     let amount: Decimal?
     let currencyCode: String
-    var spend: Spend?
+    let spend: Spend?
     
-    var id: String {
-        spend?.id.uuidString ?? Calendar.zazuna.dayString(from: date)
+    init(date: Date, status: IncomeStatus, amount: Decimal?, currencyCode: String, spend: Spend? = nil) {
+        self.date = date
+        self.status = status
+        self.amount = amount
+        self.currencyCode = currencyCode
+        self.spend = spend
     }
 }

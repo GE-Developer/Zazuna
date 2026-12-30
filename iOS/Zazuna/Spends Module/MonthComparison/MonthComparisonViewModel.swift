@@ -34,7 +34,7 @@ final class MonthComparisonViewModel {
             return ComparisonRow(
                 id: id,
                 title: slice.title,
-                category: UUID(uuidString: id).flatMap(categoryStore.category),
+                category: UUID(uuidString: id).flatMap { categoryStore.category(id: $0) },
                 isRegular: id == monthSlices.regularID,
                 color: monthSlices.color(of: slice),
                 amount: strings(now),
@@ -54,16 +54,12 @@ final class MonthComparisonViewModel {
     var footer: String? {
         let now = total(of: month)
         let comparison = hasPrevious ? comparison(with: now) : nil
-        let lines = [comparison, now.footerText].compactMap(\.self)
+        let lines = [comparison, now.excludedText].compactMap(\.self)
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
     
     var title: String {
         L10n("Compare.title")
-    }
-    
-    var monthTitle: String {
-        L10n("Spends.month")
     }
     
     var emptyTitle: String {
@@ -74,10 +70,10 @@ final class MonthComparisonViewModel {
         String(format: L10n("Compare.Empty.message"), name(of: previousMonth))
     }
     
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var currentMonth: Date {
-        calendar.dateInterval(of: .month, for: today)?.start ?? today
+        calendar.monthStart(of: today)
     }
     
     private var previousMonth: Date {
@@ -92,6 +88,8 @@ final class MonthComparisonViewModel {
         Formatters.current.dates
     }
     
+    let titles = CommonTitles()
+    
     private let store = SpendStore.shared
     private let categoryStore = CategoryStore.shared
     private let currency = CurrencyManager.shared
@@ -100,7 +98,7 @@ final class MonthComparisonViewModel {
     private let comparable = ComparableMonths()
     
     init(month: Date) {
-        let months = ComparableMonths().months(today: .now)
+        let months = ComparableMonths().months(today: AppDependencies.now)
         self.month = months.contains(month) ? month : months.first ?? month
     }
     
@@ -148,7 +146,7 @@ final class MonthComparisonViewModel {
         let money = Formatters.current.money.signedString(now - before, code: currency.baseCode)
         guard before > 0 else { return money }
         
-        let percent = Formatters.current.percent.signedString(NSDecimalNumber(decimal: (now - before) / before).doubleValue)
+        let percent = Formatters.current.percent.signedString(((now - before) / before).double)
         return "\(money) (\(percent))"
     }
     

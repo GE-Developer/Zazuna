@@ -28,12 +28,12 @@ struct GoalSplitChoices {
         calculator.suggestion(free: free, remaining: service.remaining(of: goal, in: code))
     }
     
-    func hint(free: Decimal?, draft: GoalSplitDraft, reserved: Decimal = 0, code: String, fallback: String?) -> String? {
+    func hint(free: Decimal?, draft: GoalSplitDraft, reserved: Decimal = 0, code: String) -> String? {
         let reservedText = reserved > 0
             ? String(format: L10n("Goals.split.reserved"), money.trimmedStrings(reserved, code: code).full)
             : nil
         
-        guard let free, !draft.isEmpty || reserved > 0 else { return [reservedText, fallback].joinedHint }
+        guard let free, !draft.isEmpty || reserved > 0 else { return reservedText }
         
         guard free >= 0 else {
             let over = String(format: L10n("Goals.split.over"), money.trimmedStrings(-free, code: code).full)
@@ -41,7 +41,7 @@ struct GoalSplitChoices {
         }
         
         let left = draft.isEmpty ? nil : String(format: L10n("Goals.split.left"), money.trimmedStrings(free, code: code).full)
-        return [left, reservedText, fallback].joinedHint
+        return [left, reservedText].joinedHint
     }
     
     func lockedAmount(ofIncome id: UUID) -> Decimal {
@@ -52,7 +52,7 @@ struct GoalSplitChoices {
         let parts = Dictionary(grouping: moves.parts(ofIncome: id), by: \.goalID)
         
         return store.activeGoals.compactMap { goal in
-            parts[goal.id].map { GoalShare(goalID: goal.id, amount: $0.reduce(0) { $0 + $1.amount }) }
+            parts[goal.id].map { moves in GoalShare(goalID: goal.id, amount: moves.reduce(0) { $0 + $1.amount }) }
         }
     }
     

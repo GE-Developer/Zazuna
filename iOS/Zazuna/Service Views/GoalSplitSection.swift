@@ -18,7 +18,7 @@ struct GoalSplitSection<Extra: View>: View {
     
     @FocusState.Binding var focus: InputField?
     
-    let select: (Goal) -> Void
+    let select: @MainActor (Goal) -> Void
     
     @ViewBuilder let extra: Extra
     
@@ -27,7 +27,7 @@ struct GoalSplitSection<Extra: View>: View {
             FormField(title: title) {
                 ChoiceChips(
                     items: goals,
-                    title: \.name,
+                    title: { $0.name },
                     image: { Image.system.goal($0.icon) },
                     isSelected: { draft.isSelected($0.id) },
                     select: select
@@ -43,6 +43,32 @@ struct GoalSplitSection<Extra: View>: View {
             footer
         }
         .listRowBackground(Color.zazuna.groupBackground)
+    }
+}
+
+extension GoalSplitSection where Extra == EmptyView {
+    init(
+        title: String,
+        goals: [Goal],
+        currency: String,
+        hint: String?,
+        isWarning: Bool = false,
+        draft: Binding<GoalSplitDraft>,
+        focus: FocusState<InputField?>.Binding,
+        select: @escaping @MainActor (Goal) -> Void
+    ) {
+        self.init(
+            title: title,
+            goals: goals,
+            currency: currency,
+            hint: hint,
+            isWarning: isWarning,
+            draft: draft,
+            focus: focus,
+            select: select
+        ) {
+            EmptyView()
+        }
     }
 }
 
@@ -86,31 +112,5 @@ extension GoalSplitSection {
     
     private func name(of goalID: UUID) -> String {
         goals.first { $0.id == goalID }?.name ?? ""
-    }
-}
-
-extension GoalSplitSection where Extra == EmptyView {
-    init(
-        title: String,
-        goals: [Goal],
-        currency: String,
-        hint: String?,
-        isWarning: Bool = false,
-        draft: Binding<GoalSplitDraft>,
-        focus: FocusState<InputField?>.Binding,
-        select: @escaping (Goal) -> Void
-    ) {
-        self.init(
-            title: title,
-            goals: goals,
-            currency: currency,
-            hint: hint,
-            isWarning: isWarning,
-            draft: draft,
-            focus: focus,
-            select: select
-        ) {
-            EmptyView()
-        }
     }
 }

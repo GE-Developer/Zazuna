@@ -40,7 +40,7 @@ struct AmountParser {
         else { return nil }
         
         let number = latin(fraction).isEmpty ? latin(whole) : latin(whole) + "." + latin(fraction)
-        return Decimal(string: number, locale: Locale(identifier: "en_US_POSIX"))
+        return Decimal(string: number, locale: .posix)
     }
     
     func sanitized(_ text: String, fractionDigits: Int) -> String {
@@ -64,7 +64,7 @@ struct AmountParser {
     }
     
     func text(from amount: Decimal?) -> String {
-        amount.map { "\($0)".map(localized).joined() } ?? ""
+        amount.map { value in "\(value)".map { localized($0) }.joined() } ?? ""
     }
     
     private func isMark(_ character: Character) -> Bool {
@@ -72,7 +72,7 @@ struct AmountParser {
     }
     
     private func latin(_ text: Substring) -> String {
-        text.compactMap { Self.digit(of: $0) }.map(String.init).joined()
+        text.compactMap { Self.digit(of: $0) }.map { String($0) }.joined()
     }
     
     private func localized(_ character: Character) -> String {
@@ -81,7 +81,7 @@ struct AmountParser {
     }
     
     private func decimalSeparatorIndex(in text: String) -> String.Index? {
-        guard let index = text.lastIndex(where: isMark) else { return nil }
+        guard let index = text.lastIndex(where: { isMark($0) }) else { return nil }
         
         let parts = text.split(separator: text[index], omittingEmptySubsequences: false)
         let isForeign = String(text[index]) != separator

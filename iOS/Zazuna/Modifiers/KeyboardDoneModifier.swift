@@ -8,8 +8,6 @@
 import SwiftUI
 
 struct KeyboardDoneModifier: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    
     let title: String
     let isActive: Bool
     let action: () -> Void
@@ -19,7 +17,7 @@ struct KeyboardDoneModifier: ViewModifier {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if isActive {
                     bar
-                        .transition(.opacity.animation(.zazuna(reduceMotion: reduceMotion)))
+                        .transition(.asymmetric(insertion: .opacity.animation(.enter), removal: .opacity.animation(.exit)))
                 }
             }
     }

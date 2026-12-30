@@ -18,7 +18,7 @@ struct ServiceRow: View {
 // MARK: - Builder
 extension ServiceRow {
     private var content: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.spaceS) {
             ListRow(height: .avatar) {
                 PaymentIconView(name: service.name, colorHex: service.colorHex, icon: service.icon)
             } title: {

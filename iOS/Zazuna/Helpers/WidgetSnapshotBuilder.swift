@@ -22,15 +22,14 @@ struct WidgetSnapshotBuilder {
             dues: source.payments
                 .flatMap { dues(of: $0, source: source, now: now) }
                 .sorted { ($0.day, $0.name) < ($1.day, $1.name) },
-            spends: source.spends
+            spends: source.spends,
+            balance: source.balance
         )
     }
     
     private func dues(of payment: Payment, source: WidgetSource, now: Date) -> [PaymentDue] {
-        guard
-            let start = calendar.dateInterval(of: .month, for: now)?.start,
-            let end = calendar.date(byAdding: .month, value: months, to: start)
-        else { return [] }
+        let start = calendar.monthStart(of: now)
+        guard let end = calendar.date(byAdding: .month, value: months, to: start) else { return [] }
         
         return RecurrenceCalculator(calendar: calendar)
             .dueDates(for: payment, from: start, until: end)
@@ -45,16 +44,11 @@ struct WidgetSnapshotBuilder {
             name: payment.name,
             amount: price,
             currencyCode: payment.currencyCode,
-            baseAmount: price.flatMap { baseAmount($0, code: payment.currencyCode, source: source) },
+            baseAmount: price.flatMap { source.currency.toBase($0, from: payment.currencyCode) },
             day: calendar.dayString(from: date),
             isPaid: payment.paidAmount(on: date, calendar: calendar) != nil,
             colorHex: payment.colorHex,
             iconValue: payment.icon.storedValue
         )
-    }
-    
-    private func baseAmount(_ amount: Decimal, code: String, source: WidgetSource) -> Decimal? {
-        guard code != source.baseCode else { return amount }
-        return source.rates?.convert(amount, from: code, to: source.baseCode)
     }
 }

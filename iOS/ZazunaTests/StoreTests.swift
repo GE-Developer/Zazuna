@@ -5,6 +5,7 @@
 //  Created by GE-Developer
 //
 
+import CoreData
 import Foundation
 import Testing
 
@@ -18,27 +19,8 @@ struct PaymentStoreTests {
         return payment
     }
     
-    @Test func savedPaymentSurvivesAReload() throws {
-        var payment = Fixture.payment(name: "Ипотека", kind: .expense, amount: Decimal(string: "38500.5"), cycle: .quarterly)
-        payment.pauses = [PausePeriod(start: Fixture.day("2026-02-01"), end: Fixture.day("2026-03-01"))]
-        payment.pastPrices = [PastPrice(amount: 30000, end: Fixture.day("2026-01-01"))]
-        payment.setPaidAmount(39000, on: Fixture.day("2026-01-15"))
-        try PaymentStore(stack: stack).save(payment)
-        
-        let loaded = try #require(PaymentStore(stack: stack).payment(id: payment.id))
-        
-        #expect(loaded.name == "Ипотека")
-        #expect(loaded.kind == .expense)
-        #expect(loaded.amount == Decimal(string: "38500.5"))
-        #expect(loaded.cycle == .quarterly)
-        #expect(loaded.firstBillDate == payment.firstBillDate)
-        #expect(loaded.pauses == payment.pauses)
-        #expect(loaded.pastPrices == payment.pastPrices)
-        #expect(loaded.paidAmounts == payment.paidAmounts)
-    }
-    
     @Test func editingKeepsOneRecordAndTheFirstLastAdded() throws {
-        let store = PaymentStore(stack: stack)
+        let store = PaymentStore(stack: stack, purchases: Fixture.purchases())
         var payment = Fixture.payment(name: "Netflix")
         try store.save(payment)
         payment.name = "Netflix Premium"
@@ -49,22 +31,25 @@ struct PaymentStoreTests {
     }
     
     @Test func freeVersionLocksEverythingAfterTheTwoOldest() throws {
-        let store = PaymentStore(stack: stack)
+        let store = PaymentStore(stack: stack, purchases: Fixture.purchases())
         try store.save(payment("Newest", minutesAgo: 1))
         try store.save(payment("Oldest", minutesAgo: 30))
         try store.save(payment("Middle", minutesAgo: 10))
         
         #expect(store.payments.map(\.name) == ["Oldest", "Middle"])
         #expect(store.lockedPayments.map(\.name) == ["Newest"])
-        #expect(store.payment(id: store.lockedPayments[0].id) == nil)
+        
+        let locked = try #require(store.lockedPayments.first)
+        
+        #expect(store.payment(id: locked.id) == nil)
     }
     
     @Test func reorderKeepsLockedPaymentsLast() throws {
-        let store = PaymentStore(stack: stack)
+        let store = PaymentStore(stack: stack, purchases: Fixture.purchases())
         let first = payment("First", minutesAgo: 30)
         let second = payment("Second", minutesAgo: 20)
         let locked = payment("Locked", minutesAgo: 10)
-        try [first, second, locked].forEach(store.save)
+        try [first, second, locked].forEach { try store.save($0) }
         
         try store.reorder([second.id, first.id])
         let orders = Dictionary(uniqueKeysWithValues: (store.payments + store.lockedPayments).map { ($0.name, $0.sortOrder) })
@@ -72,14 +57,103 @@ struct PaymentStoreTests {
         #expect(orders == ["Second": 0, "First": 1, "Locked": 2])
     }
     
+    @Test func changeThatThrowsInsideSaveIsNotSavedWithTheNextPayment() throws {
+        let store = PaymentStore(stack: stack, purchases: Fixture.purchases())
+        let failure = CocoaError(.keyValueValidation)
+        let first = payment("First", minutesAgo: 30)
+        let second = payment("Second", minutesAgo: 20)
+        try [first, second].forEach { try store.save($0) }
+        
+        #expect(throws: failure) {
+            try stack.save {
+                try stack.first(PaymentEntity.self, id: second.id)?.sortOrder = 0
+                throw failure
+            }
+        }
+        try store.save(payment("Third", minutesAgo: 10))
+        let orders = Dictionary(uniqueKeysWithValues: (store.payments + store.lockedPayments).map { ($0.name, $0.sortOrder) })
+        
+        #expect(orders == ["First": 0, "Second": 1, "Third": 2])
+    }
+    
     @Test func deleteRemovesThePayment() throws {
-        let store = PaymentStore(stack: stack)
+        let store = PaymentStore(stack: stack, purchases: Fixture.purchases())
         let payment = Fixture.payment()
         try store.save(payment)
         try store.delete(payment)
         
         #expect(store.payments.isEmpty)
-        #expect(PaymentStore(stack: stack).payments.isEmpty)
+        #expect(PaymentStore(stack: stack, purchases: Fixture.purchases()).payments.isEmpty)
+    }
+    
+    @Test func pausedPaymentStaysInTheOpenListAndSurvivesAReload() throws {
+        let store = PaymentStore(stack: stack, purchases: Fixture.purchases())
+        var netflix = payment("Netflix", minutesAgo: 5)
+        try store.save(netflix)
+        netflix.togglePause(today: Fixture.day("2026-03-01"))
+        try store.save(netflix)
+        
+        let loaded = try #require(PaymentStore(stack: stack, purchases: Fixture.purchases()).payment(id: netflix.id))
+        
+        #expect(store.payments.map(\.name) == ["Netflix"])
+        #expect(loaded.isArchived)
+        #expect(loaded.pauses == [PausePeriod(start: Fixture.day("2026-03-01"))])
+        
+        var resumed = loaded
+        resumed.togglePause(today: Fixture.day("2026-03-20"))
+        try store.save(resumed)
+        let again = try #require(PaymentStore(stack: stack, purchases: Fixture.purchases()).payment(id: netflix.id))
+        
+        #expect(!again.isArchived)
+        #expect(again.pauses == [PausePeriod(start: Fixture.day("2026-03-01"), end: Fixture.day("2026-03-20"))])
+    }
+    
+    @Test func pausingDoesNotChangeWhichPaymentsAreLocked() throws {
+        let store = PaymentStore(stack: stack, purchases: Fixture.purchases())
+        var oldest = payment("Oldest", minutesAgo: 30)
+        try store.save(oldest)
+        try store.save(payment("Middle", minutesAgo: 10))
+        try store.save(payment("Newest", minutesAgo: 1))
+        oldest.togglePause(today: Fixture.day("2026-03-01"))
+        try store.save(oldest)
+        
+        #expect(store.payments.map(\.name) == ["Oldest", "Middle"])
+        #expect(store.lockedPayments.map(\.name) == ["Newest"])
+        #expect(store.payment(id: oldest.id)?.isArchived == true)
+    }
+    
+    @Test func everyPaymentFieldSurvivesARealFileAndANewStack() throws {
+        let url = try TestPlace.storeURL()
+        let first = CoreDataStack(storeURL: url)
+        let categoryID = try CategoryStore(stack: first).add(name: "Кино", kind: .subscription)
+        
+        var full = Fixture.payment(name: "Кинопоиск", amount: Decimal(string: "299.99"), code: "RUB", cycle: .yearly, first: "2026-01-31", last: "2027-01-31")
+        full.purpose = "Семья"
+        full.categoryID = categoryID
+        full.website = "kinopoisk.ru"
+        full.icon = .logo("kinopoisk")
+        full.colorHex = "#FF6600"
+        full.reminder = .threeDays
+        full.isArchived = true
+        full.pauses = [PausePeriod(start: Fixture.day("2026-02-10"), end: Fixture.day("2026-02-20")), PausePeriod(start: Fixture.day("2026-03-01"))]
+        full.pastPrices = [PastPrice(amount: 250, end: Fixture.day("2026-01-20")), PastPrice(amount: nil, end: Fixture.day("2026-02-01"))]
+        full.setPaidAmount(Decimal(string: "0.5"), on: Fixture.day("2026-01-31"))
+        full.createdAt = Date(timeIntervalSinceReferenceDate: 790_000_000.5)
+        
+        var byBill = Fixture.payment(name: "Электричество", kind: .expense, amount: nil)
+        byBill.createdAt = Date(timeIntervalSinceReferenceDate: 790_000_100)
+        
+        let store = PaymentStore(stack: first, purchases: Fixture.purchases())
+        try store.save(full)
+        try store.save(byBill)
+        
+        let reloaded = PaymentStore(stack: CoreDataStack(storeURL: url), purchases: Fixture.purchases())
+        byBill.sortOrder = 1
+        full.markedAt = try #require(reloaded.payment(id: full.id)).markedAt
+        
+        #expect(full.markedAt.keys.sorted() == ["2026-01-31"])
+        #expect(reloaded.payments == [full, byBill])
+        #expect(reloaded.payment(id: byBill.id)?.amount == nil)
     }
 }
 
@@ -93,7 +167,7 @@ struct SpendStoreTests {
     
     @Test func monthContainsOnlyItsSpendsNewestFirst() throws {
         let store = SpendStore(stack: stack)
-        try ["2026-03-01", "2026-04-01", "2026-03-15", "2026-02-28"].map { spend($0) }.forEach(store.save)
+        try ["2026-03-01", "2026-04-01", "2026-03-15", "2026-02-28"].map { spend($0) }.forEach { try store.save($0) }
         
         #expect(store.spends(inMonthOf: Fixture.day("2026-03-10")).map(\.day) == Fixture.days("2026-03-15", "2026-03-01"))
         #expect(store.months == Fixture.days("2026-04-01", "2026-03-01", "2026-02-01"))
@@ -128,7 +202,7 @@ struct SpendStoreTests {
         #expect(store.spend(id: spend.id)?.amount == 250)
     }
     
-    @Test func searchMatchesNotesIgnoringCaseAndCategories() throws {
+    @Test func searchMatchesNotesIgnoringCaseAndCategories() async throws {
         let categories = CategoryStore(stack: stack)
         let cafe = try categories.add(name: "Кафе", kind: .spending)
         let store = SpendStore(stack: stack)
@@ -136,8 +210,30 @@ struct SpendStoreTests {
         try store.save(spend("2026-03-02", note: "Такси", categoryID: cafe))
         try store.save(spend("2026-03-03", note: "Продукты"))
         
-        #expect(store.search("КОФЕ", categoryIDs: []).map(\.note) == ["Кофе с друзьями"])
-        #expect(Set(store.search("кофе", categoryIDs: [cafe]).map(\.note)) == ["Кофе с друзьями", "Такси"])
+        #expect(try await store.loadSearch("КОФЕ", categoryIDs: []).map(\.note) == ["Кофе с друзьями"])
+        #expect(try await Set(store.loadSearch("кофе", categoryIDs: [cafe]).map(\.note)) == ["Кофе с друзьями", "Такси"])
+    }
+    
+    @Test func monthMenuKeepsTheChosenMonthAfterItsLastRecordIsGone() throws {
+        let store = SpendStore(stack: stack)
+        let october = Fixture.day("2026-10-01")
+        let november = Fixture.day("2026-11-01")
+        let record = Fixture.record(.spending, 10, on: "2026-10-05")
+        try store.save(record)
+        try store.delete(record)
+        
+        #expect(store.months(including: [november, october]) == [november, october])
+    }
+    
+    @Test(arguments: JournalKind.allCases)
+    func secondSaveOnTheSameDayStillSignalsTheJournal(kind: JournalKind) throws {
+        let store = SpendStore(stack: stack, kind: kind)
+        try store.save(Fixture.record(kind, 100, on: "2026-11-27"))
+        let first = store.saveCount
+        try store.save(Fixture.record(kind, 200, on: "2026-11-27"))
+        
+        #expect(store.spends(inMonthOf: Fixture.day("2026-11-01")).count == 2)
+        #expect(store.saveCount != first)
     }
 }
 
@@ -146,19 +242,39 @@ struct AssetStoreTests {
     private let stack = memoryStack()
     
     @Test func assetSurvivesAReloadAndFreeVersionShowsOne() throws {
-        let store = AssetStore(stack: stack)
+        let store = AssetStore(stack: stack, purchases: Fixture.purchases())
         var flat = Asset(name: "Квартира", amount: 14_400_000, currencyCode: "RUB", category: .realEstate, note: "Москва")
         flat.createdAt = Date(timeIntervalSinceNow: -600)
         let car = Asset(name: "Машина", amount: 2_300_000, currencyCode: "RUB", category: .vehicles, customIcon: .bicycle)
         try store.save(flat)
         try store.save(car)
         
-        let reloaded = AssetStore(stack: stack)
+        let reloaded = AssetStore(stack: stack, purchases: Fixture.purchases())
         
         #expect(reloaded.assets.map(\.name) == ["Квартира"])
         #expect(reloaded.lockedAssets.map(\.name) == ["Машина"])
         #expect(reloaded.assets.first?.note == "Москва")
         #expect(reloaded.lockedAssets.first?.icon == .bicycle)
+    }
+    
+    @Test func editingAnAssetKeepsOneRecordAndItsPlaceAmongLockedOnes() throws {
+        let assets = AssetStore(stack: stack, purchases: Fixture.purchases())
+        var first = Asset(name: "Квартира", amount: 1_000_000, currencyCode: "RUB", category: .realEstate)
+        first.createdAt = Date(timeIntervalSinceNow: -600)
+        var second = Asset(name: "Машина", amount: 1_000_000, currencyCode: "RUB", category: .realEstate)
+        try assets.save(first)
+        try assets.save(second)
+        
+        first.name = "Дача"
+        first.amount = 2_000_000
+        try assets.save(first)
+        second.note = "Новая"
+        try assets.save(second)
+        
+        #expect(assets.assets.map(\.name) == ["Дача"])
+        #expect(assets.lockedAssets.map(\.note) == ["Новая"])
+        #expect(try stack.count(of: AssetEntity.self) == 2)
+        #expect(assets.lastAdded?.name == "Машина")
     }
 }
 
@@ -186,7 +302,7 @@ struct CategoryStoreTests {
         #expect(store.category(of: payment)?.id == id)
     }
     
-    @Test func deleteAndReorder() throws {
+    @Test func deleteAndReorder() async throws {
         let store = CategoryStore(stack: stack)
         let a = try store.add(name: "A", kind: .spending)
         let b = try store.add(name: "B", kind: .spending)
@@ -196,11 +312,12 @@ struct CategoryStoreTests {
         #expect(store.categories(of: .spending).map(\.id) == [c, a, b])
         
         let deleted = try #require(store.category(id: a))
-        try store.delete(deleted)
+        try await store.delete(deleted)
         #expect(store.categories(of: .spending).map(\.id) == [c, b])
     }
 }
 
+@MainActor
 struct CategoryColorTests {
     @Test func presetsOfOneKindNeverShareAColor() {
         for kind in CategoryKind.allCases {
@@ -220,75 +337,28 @@ struct CategoryColorTests {
         #expect(DefaultCategory.food.colorIndex == DefaultCategory.dining.colorIndex)
     }
     
-    @Test func customCategoryTakesAFreeSlotOfItsKindAndKeepsIt() {
+    @Test func customCategoryTakesAFreeSlotOfItsKindAndKeepsIt() throws {
+        let stack = Fixture.seededStack()
+        let store = CategoryStore(stack: stack)
+        
         for kind in CategoryKind.allCases {
             let taken = Set(DefaultCategory.presets(for: kind).map(\.colorIndex))
+            let id = try store.add(name: "Своя", kind: kind)
+            let color = try #require(store.category(id: id)).colorIndex
             
-            for _ in 0..<20 {
-                let category = PaymentCategory(customName: "Своя", kind: kind, sortOrder: 0)
-                #expect(!taken.contains(category.colorIndex), "\(kind)")
-                #expect((0..<ShareColor.paletteSize).contains(category.colorIndex))
-                #expect(category.colorIndex == PaymentCategory(id: category.id, customName: "Другое имя", kind: kind, sortOrder: 5).colorIndex)
-            }
+            #expect(!taken.contains(color), "\(kind)")
+            #expect((0..<ShareColor.paletteSize).contains(color))
+            #expect(CategoryStore(stack: stack).category(id: id)?.colorIndex == color)
         }
     }
-}
-
-@MainActor
-struct QAPausedPaymentStoreTests {
-    private let stack = memoryStack()
     
-    private func payment(_ name: String, minutesAgo: Double) -> Payment {
-        var payment = Fixture.payment(name: name)
-        payment.createdAt = Date(timeIntervalSinceNow: -minutesAgo * 60)
-        return payment
-    }
-    
-    @Test func pausedPaymentStaysInTheOpenListAndSurvivesAReload() throws {
-        let store = PaymentStore(stack: stack)
-        var netflix = payment("Netflix", minutesAgo: 5)
-        try store.save(netflix)
-        netflix.togglePause(today: Fixture.day("2026-03-01"))
-        try store.save(netflix)
+    @Test func customIncomeCategoryNeverTakesTheRedSlot() throws {
+        let store = CategoryStore(stack: Fixture.seededStack())
         
-        let loaded = try #require(PaymentStore(stack: stack).payment(id: netflix.id))
-        
-        #expect(store.payments.map(\.name) == ["Netflix"])
-        #expect(loaded.isArchived)
-        #expect(loaded.pauses == [PausePeriod(start: Fixture.day("2026-03-01"))])
-        
-        var resumed = loaded
-        resumed.togglePause(today: Fixture.day("2026-03-20"))
-        try store.save(resumed)
-        let again = try #require(PaymentStore(stack: stack).payment(id: netflix.id))
-        
-        #expect(!again.isArchived)
-        #expect(again.pauses == [PausePeriod(start: Fixture.day("2026-03-01"), end: Fixture.day("2026-03-20"))])
-    }
-    
-    @Test func pausingDoesNotChangeWhichPaymentsAreLocked() throws {
-        let store = PaymentStore(stack: stack)
-        var oldest = payment("Oldest", minutesAgo: 30)
-        try store.save(oldest)
-        try store.save(payment("Middle", minutesAgo: 10))
-        try store.save(payment("Newest", minutesAgo: 1))
-        oldest.togglePause(today: Fixture.day("2026-03-01"))
-        try store.save(oldest)
-        
-        #expect(store.payments.map(\.name) == ["Oldest", "Middle"])
-        #expect(store.lockedPayments.map(\.name) == ["Newest"])
-        #expect(store.payment(id: oldest.id)?.isArchived == true)
-    }
-}
-
-@MainActor
-struct QAFlowsCategoryColorTests {
-    @Test func customIncomeCategoryNeverTakesTheRedSlot() {
-        for byte in UInt8(0)..<UInt8(8) {
-            let id = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, byte))
-            let category = PaymentCategory(id: id, customName: "Аренда", kind: .income, sortOrder: 0)
+        for index in 0..<ShareColor.paletteSize {
+            let id = try store.add(name: "Аренда \(index)", kind: .income)
             
-            #expect(category.colorIndex != 7, "\(byte)")
+            #expect(store.category(id: id)?.colorIndex != ShareColor.lossIndex, "\(index)")
         }
     }
     
@@ -306,82 +376,5 @@ struct QAFlowsCategoryColorTests {
         #expect(reloaded.category(for: .groceries)?.colorIndex == DefaultCategory.groceries.colorIndex)
         #expect(reloaded.category(id: custom)?.colorIndex == color)
         #expect(reloaded.categories(of: .spending).count == DefaultCategory.presets(for: .spending).count + 1)
-    }
-}
-
-@MainActor
-struct StorageQATests {
-    private func fileURL() throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "Store.sqlite")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return url
-    }
-    
-    @Test func paymentsAreReadAgainAfterATimeZoneChange() throws {
-        let stack = memoryStack()
-        let store = PaymentStore(stack: stack)
-        let payment = Fixture.payment(first: "2026-01-15")
-        try store.save(payment)
-        let entity = try #require(try stack.first(PaymentEntity.self, id: payment.id))
-        entity.firstBillDay = "2026-01-16"
-        try stack.save()
-        
-        NotificationCenter.default.post(name: .NSSystemTimeZoneDidChange, object: nil)
-        
-        #expect(store.payment(id: payment.id)?.firstBillDate == Fixture.day("2026-01-16"))
-    }
-    
-    @Test func everyPaymentFieldSurvivesARealFileAndANewStack() throws {
-        let url = try fileURL()
-        let first = CoreDataStack(storeURL: url)
-        let categoryID = try CategoryStore(stack: first).add(name: "Кино", kind: .subscription)
-        
-        var full = Fixture.payment(name: "Кинопоиск", amount: Decimal(string: "299.99"), code: "RUB", cycle: .yearly, first: "2026-01-31", last: "2027-01-31")
-        full.purpose = "Семья"
-        full.categoryID = categoryID
-        full.website = "kinopoisk.ru"
-        full.icon = .logo("kinopoisk")
-        full.colorHex = "#FF6600"
-        full.reminder = .threeDays
-        full.isArchived = true
-        full.pauses = [PausePeriod(start: Fixture.day("2026-03-01"))]
-        full.pastPrices = [PastPrice(amount: nil, end: Fixture.day("2026-02-01"))]
-        full.setPaidAmount(Decimal(string: "0.5"), on: Fixture.day("2026-01-31"))
-        full.createdAt = Date(timeIntervalSinceReferenceDate: 790_000_000.5)
-        
-        var byBill = Fixture.payment(name: "Электричество", kind: .expense, amount: nil)
-        byBill.createdAt = Date(timeIntervalSinceReferenceDate: 790_000_100)
-        
-        let store = PaymentStore(stack: first)
-        try store.save(full)
-        try store.save(byBill)
-        
-        let reloaded = PaymentStore(stack: CoreDataStack(storeURL: url))
-        byBill.sortOrder = 1
-        
-        #expect(reloaded.payments == [full, byBill])
-        #expect(reloaded.payment(id: byBill.id)?.amount == nil)
-    }
-    
-    @Test func journalAndPlansSurviveARealFileAndANewStack() throws {
-        let url = try fileURL()
-        let first = CoreDataStack(storeURL: url)
-        var plan = Fixture.plan(amount: nil, skipped: ["2026-10-05", "2026-11-05"])
-        plan.note = "Фриланс"
-        try IncomePlanStore(stack: first, incomes: SpendStore(stack: first, kind: .income)).save(plan)
-        
-        var income = Fixture.record(.income, 1_000, on: "2026-11-06", code: "USD", note: "Заказ", plan: plan, planDay: "2026-11-05", planAmount: nil)
-        income.baseCode = "RUB"
-        income.baseAmount = 90_000
-        try SpendStore(stack: first, kind: .income).save(income)
-        let spending = Fixture.record(.spending, Decimal(string: "0.07")!, on: "2026-11-07", code: "EUR")
-        try SpendStore(stack: first).save(spending)
-        
-        let second = CoreDataStack(storeURL: url)
-        let incomes = SpendStore(stack: second, kind: .income)
-        
-        #expect(IncomePlanStore(stack: second, incomes: incomes).plans == [plan])
-        #expect(incomes.allSpends() == [income])
-        #expect(SpendStore(stack: second).allSpends() == [spending])
     }
 }

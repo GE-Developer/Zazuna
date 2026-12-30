@@ -16,7 +16,7 @@ final class WelcomeViewModel {
     }
     
     var isShowingNotice: Bool {
-        get { auth.notice != nil }
+        get { auth.notice != nil && !appRouter.isAssistantOnScreen }
         set { if !newValue { auth.notice = nil } }
     }
     
@@ -32,7 +32,7 @@ final class WelcomeViewModel {
         get { language.currentLanguageID }
         set {
             guard newValue != language.currentLanguageID else { return }
-            haptics.selectionChanged()
+            haptics.play(.selection)
             language.currentLanguageID = newValue
         }
     }
@@ -60,6 +60,7 @@ final class WelcomeViewModel {
     
     private(set) var isLoading = false
     private(set) var formError: String?
+    private(set) var legalLinks: [LegalLink] = []
     
     let title = L10n("Auth.Welcome.title")
     let message = L10n("Auth.Welcome.message")
@@ -69,27 +70,28 @@ final class WelcomeViewModel {
     let noAccountTitle = L10n("Auth.Welcome.noAccount")
     let signUpTitle = L10n("Auth.Welcome.signUp")
     let languageTitle = L10n("Language.title")
-    let okTitle = L10n("Payments.Action.ok")
+    let titles = CommonTitles()
     let languages: [Language]
-    let legalLinks: [LegalLink]
     
     private let auth = AuthManager.shared
+    private let links = LinkStore.shared
     private let language = LanguageManager.shared
     private let haptics = HapticsManager.shared
     private let apple = AppleAuthorization()
     private let router: AuthRouter
+    private let appRouter = AppRouter.shared
     private let termsTitle = L10n("Auth.Terms.terms")
     private let privacyTitle = L10n("Auth.Terms.privacy")
     
     init(router: AuthRouter) {
         self.router = router
         languages = Language.available(in: .main, current: LanguageManager.shared.currentLanguageID)
-        legalLinks = [
-            (termsTitle, Plist.get(.termsOfUse)),
-            (privacyTitle, Plist.get(.privacyPolicy))
-        ].compactMap { title, address in
-            URL(string: address).map { LegalLink(title: title, url: $0) }
-        }
+        legalLinks = currentLegalLinks()
+    }
+    
+    func loadLegalLinks() async {
+        await links.refresh()
+        legalLinks = currentLegalLinks()
     }
     
     func showSignIn() {
@@ -116,6 +118,12 @@ final class WelcomeViewModel {
         } catch {
             guard error != .cancelled else { return }
             formError = error.message
+        }
+    }
+    
+    private func currentLegalLinks() -> [LegalLink] {
+        [(termsTitle, AppLink.terms.url), (privacyTitle, AppLink.privacy.url)].compactMap { title, url in
+            url.map { LegalLink(title: title, url: $0) }
         }
     }
 }

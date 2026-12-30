@@ -26,7 +26,7 @@ final class DebtDetailViewModel {
         !payments.isEmpty
     }
     
-    var groups: [DebtPaymentGroup] {
+    var groups: [TotalGroup<DebtPaymentItem>] {
         groupCache.value(for: cacheKey) { factory.groups(of: payments, debt: debt, today: today) }
     }
     
@@ -38,9 +38,13 @@ final class DebtDetailViewModel {
         item.status == .overdue
     }
     
+    var title: String {
+        debt.kind.title
+    }
+    
     var dueLine: String {
         guard !isOverdue else { return L10n("Goals.overdue") }
-        return debt.dueDate.map { factory.dueText($0, today: today) } ?? L10n("Debts.due.none")
+        return debt.dueDate.map { pace.due($0, today: today) } ?? L10n("Debts.due.none")
     }
     
     var footerText: String? {
@@ -52,7 +56,7 @@ final class DebtDetailViewModel {
         let repaid = calculator.repaid(by: payments)
         let parts = [
             repaid > 0 ? String(format: L10n("Debts.repaid.amount"), money.trimmedStrings(repaid, code: debt.currencyCode).full) : nil,
-            item.monthlyNeed.map { factory.monthlyText($0, code: debt.currencyCode) }
+            item.monthlyNeed.map { pace.monthly($0, code: debt.currencyCode) }
         ]
         let text = parts.compactMap(\.self).joined(separator: "\n")
         return text.isEmpty ? nil : text
@@ -67,7 +71,7 @@ final class DebtDetailViewModel {
     }
     
     var dueText: String {
-        debt.dueDate.map(days.string) ?? L10n("Debts.due.none")
+        debt.dueDate.map { days.string($0) } ?? L10n("Debts.due.none")
     }
     
     var addedText: String {
@@ -75,11 +79,11 @@ final class DebtDetailViewModel {
     }
     
     var leftTitle: String {
-        L10n("Debts.left")
+        debt.kind.leftTitle
     }
     
-    var repaidTitle: String {
-        L10n("Debts.repaid")
+    var repaidTitle: String? {
+        isRepaid ? L10n("Debts.repaid") : nil
     }
     
     var emptyTitle: String {
@@ -87,7 +91,7 @@ final class DebtDetailViewModel {
     }
     
     var emptyMessage: String {
-        L10n("Debts.Payments.Empty.message")
+        debt.kind.paymentsEmptyMessage
     }
     
     var payTitle: String {
@@ -106,19 +110,11 @@ final class DebtDetailViewModel {
         L10n("Debts.due")
     }
     
-    var noteTitle: String {
-        L10n("Spends.note")
-    }
-    
     var addedTitle: String {
         L10n("AssetDetail.added")
     }
     
-    var editTitle: String {
-        L10n("Payments.Menu.edit")
-    }
-    
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var payments: [DebtPayment] {
         store.payments(of: initialDebt.id)
@@ -142,21 +138,22 @@ final class DebtDetailViewModel {
     
     let actions = DebtActions()
     let paymentActions = DebtPaymentActions()
-    let titles = DetailTitles()
+    let titles = CommonTitles()
     
     private let initialDebt: Debt
     private let store = DebtStore.shared
     private let factory = DebtItemFactory()
     private let calculator = DebtCalculator()
+    private let pace = PaceFormatter()
     private let itemCache = KeyedCache<DebtItem>()
-    private let groupCache = KeyedCache<[DebtPaymentGroup]>()
+    private let groupCache = KeyedCache<[TotalGroup<DebtPaymentItem>]>()
     
     init(debt: Debt) {
         initialDebt = debt
     }
     
     func refreshToday() {
-        today = .now
+        today = AppDependencies.now
     }
     
     func addPayment() {

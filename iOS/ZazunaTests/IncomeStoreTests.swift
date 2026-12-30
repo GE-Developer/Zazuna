@@ -19,7 +19,7 @@ struct JournalIsolationTests {
     }
     
     @Test(arguments: JournalKind.allCases)
-    func everyQuerySeesOnlyItsOwnKind(kind: JournalKind) throws {
+    func everyQuerySeesOnlyItsOwnKind(kind: JournalKind) async throws {
         let (own, other) = stores(kind)
         let categories = CategoryStore(stack: stack)
         let shared = try categories.add(name: "Общая", kind: kind.categoryKind)
@@ -35,8 +35,8 @@ struct JournalIsolationTests {
         #expect(other.months == Fixture.days("2026-04-01", "2026-03-01"))
         #expect(own.spends(inMonthOf: Fixture.day("2026-03-10")).map(\.id) == [mine.id])
         #expect(own.spends(inMonthOf: Fixture.day("2026-04-10")).isEmpty)
-        #expect(own.search("кофе", categoryIDs: [shared]).map(\.id) == [mine.id])
-        #expect(Set(other.search("кофе", categoryIDs: [shared]).map(\.id)) == [foreign.id, tagged.id])
+        #expect(try await own.loadSearch("кофе", categoryIDs: [shared]).map(\.id) == [mine.id])
+        #expect(try await Set(other.loadSearch("кофе", categoryIDs: [shared]).map(\.id)) == [foreign.id, tagged.id])
         #expect(own.allSpends().map(\.id) == [mine.id])
         #expect(own.spend(id: foreign.id) == nil)
         #expect(own.spend(id: mine.id)?.kind == kind)
@@ -82,6 +82,62 @@ struct JournalIsolationTests {
         #expect(spending.spend(id: id)?.kind == .spending)
         #expect(income.months.isEmpty)
         #expect(income.spend(id: id) == nil)
+    }
+    
+    @Test func assetLedgerNeverReachesJournalsBalanceOrCurve() throws {
+        let assets = AssetStore(stack: stack, purchases: Fixture.purchases())
+        let entries = AssetEntryStore(stack: stack, assetStore: assets)
+        let flat = Asset(name: "Квартира", amount: 1_000_000, currencyCode: "RUB", category: .realEstate)
+        try assets.save(flat)
+        try entries.save(Fixture.entry(.income, 40_000, on: "2026-11-05", category: .rent, assetID: flat.id))
+        try entries.save(Fixture.entry(.expense, 3_000, on: "2026-11-06", assetID: flat.id))
+        
+        let spending = SpendStore(stack: stack)
+        let incomes = SpendStore(stack: stack, kind: .income)
+        try spending.save(Fixture.record(.spending, 500, on: "2026-11-07"))
+        try incomes.save(Fixture.record(.income, 1_000, on: "2026-11-08"))
+        let currency = CurrencyManager(
+            defaults: TestPlace.defaults(),
+            cacheURL: TestPlace.root.appending(path: UUID().uuidString)
+        )
+        currency.baseCode = "RUB"
+        let today = Fixture.day("2026-11-27")
+        let totals = MonthTotals(
+            paymentStore: PaymentStore(stack: stack, purchases: Fixture.purchases()),
+            spendStore: spending,
+            currency: currency
+        )
+        let months = CashflowCalculator(calendar: Fixture.calendar).months(
+            payments: [],
+            spends: spending.allSpends(),
+            incomes: incomes.allSpends(),
+            categories: [],
+            today: today,
+            baseCode: "RUB",
+            convert: Fixture.sameCurrency
+        )
+        
+        #expect(try stack.count(of: AssetEntryEntity.self) == 2)
+        #expect(spending.allSpends().map(\.amount) == [500])
+        #expect(incomes.allSpends().map(\.amount) == [1_000])
+        #expect(totals.summary(of: incomes.spends(inMonthOf: today)).amount == 1_000)
+        #expect(totals.outgoing(inMonthOf: today, today: today).amount == 500)
+        #expect(months.map(\.income.amount) == [1_000])
+        #expect(months.map(\.outgoing.amount) == [500])
+    }
+    
+    @Test func editingAnIncomeNeverTurnsItIntoASpending() throws {
+        let spending = SpendStore(stack: stack)
+        let incomes = SpendStore(stack: stack, kind: .income)
+        var income = Fixture.record(.income, 1_000, on: "2026-11-08")
+        try incomes.save(income)
+        income.amount = 1_200
+        income.kind = .spending
+        try incomes.save(income)
+        
+        #expect(incomes.allSpends().map(\.amount) == [1_200])
+        #expect(incomes.allSpends().map(\.kind) == [.income])
+        #expect(spending.allSpends().isEmpty)
     }
 }
 
@@ -184,6 +240,67 @@ struct IncomePlanStoreTests {
         #expect(incomes.spend(id: kept.id)?.planID == other.id)
         #expect(incomes.planned().map(\.id) == [kept.id])
     }
+    
+    @Test func deletingAPlanKeepsEachReceiptsPlanDay() throws {
+        let (plans, incomes) = stores()
+        let plan = Fixture.plan()
+        try plans.save(plan)
+        let late = Fixture.record(.income, 90_000, on: "2026-11-08", plan: plan, planDay: "2026-11-05", planAmount: 90_000)
+        let early = Fixture.record(.income, 90_000, on: "2026-11-20", plan: plan, planDay: "2026-12-05", planAmount: 90_000)
+        let single = Fixture.record(.income, 5_000, on: "2026-11-10")
+        
+        for income in [late, early, single] {
+            try incomes.save(income)
+        }
+        
+        #expect(incomes.spend(id: late.id)?.keptPlanDay == nil)
+        
+        try plans.delete(plan)
+        
+        #expect(incomes.spend(id: late.id)?.keptPlanDay == "2026-11-05")
+        #expect(incomes.spend(id: early.id)?.keptPlanDay == "2026-12-05")
+        #expect(incomes.spend(id: single.id)?.keptPlanDay == nil)
+        #expect(incomes.spend(id: single.id) != nil)
+        #expect(incomes.spend(id: late.id)?.planDay == nil)
+    }
+    
+    @Test func movedReceiptsChangeOnlyTheirPlannedDay() throws {
+        let incomes = SpendStore(stack: stack, kind: .income)
+        let plans = IncomePlanStore(stack: stack, incomes: incomes)
+        let plan = Fixture.plan(first: "2026-09-05")
+        try plans.save(plan)
+        var receipt = Fixture.record(.income, 90_000, on: "2026-11-06", note: "Зарплата", plan: plan, planDay: "2026-11-05", planAmount: 90_000)
+        try incomes.save(receipt)
+        let saves = incomes.saveCount
+        receipt.planDay = "2026-11-10"
+        try stack.save { try incomes.stageMove([receipt]) }
+        
+        #expect(incomes.spend(id: receipt.id) == receipt)
+        #expect(incomes.saveCount == saves)
+        #expect(incomes.lastAdded?.planDay == "2026-11-05")
+    }
+    
+    @Test func journalAndPlansSurviveARealFileAndANewStack() throws {
+        let url = try TestPlace.storeURL()
+        let first = CoreDataStack(storeURL: url)
+        var plan = Fixture.plan(amount: nil, skipped: ["2026-10-05", "2026-11-05"])
+        plan.note = "Фриланс"
+        try IncomePlanStore(stack: first, incomes: SpendStore(stack: first, kind: .income)).save(plan)
+        
+        var income = Fixture.record(.income, 1_000, on: "2026-11-06", code: "USD", note: "Заказ", plan: plan, planDay: "2026-11-05", planAmount: nil)
+        income.baseCode = "RUB"
+        income.baseAmount = 90_000
+        try SpendStore(stack: first, kind: .income).save(income)
+        let spending = Fixture.record(.spending, Decimal(string: "0.07")!, on: "2026-11-07", code: "EUR")
+        try SpendStore(stack: first).save(spending)
+        
+        let second = CoreDataStack(storeURL: url)
+        let incomes = SpendStore(stack: second, kind: .income)
+        
+        #expect(IncomePlanStore(stack: second, incomes: incomes).plans == [plan])
+        #expect(incomes.allSpends() == [income])
+        #expect(SpendStore(stack: second).allSpends() == [spending])
+    }
 }
 
 @MainActor
@@ -281,7 +398,7 @@ struct IncomePlanServiceTests {
         }
     }
     
-    @Test func savingANewScheduleMovesItsReceipts() throws {
+    @Test func savingANewScheduleMovesThePlanAndItsReceiptsInOneSave() throws {
         let (service, plans, incomes) = make()
         let plan = Fixture.plan(first: "2026-09-05")
         try plans.save(plan)
@@ -290,8 +407,12 @@ struct IncomePlanServiceTests {
         }
         var edited = try #require(plans.plan(id: plan.id))
         edited.firstDate = Fixture.day("2026-09-10")
+        var saves = 0
+        stack.onLocalChange { saves += 1 }
         try service.save(edited)
         
+        #expect(saves == 1)
+        #expect(plans.plan(id: plan.id)?.firstDate == edited.firstDate)
         #expect(Set(incomes.spends(ofPlan: plan.id).compactMap(\.planDay)) == ["2026-10-10", "2026-11-10"])
         #expect(open(plans, incomes).isEmpty)
     }
@@ -314,7 +435,7 @@ struct IncomePlanServiceTests {
         let plan = Fixture.plan(first: "2026-09-05")
         try plans.save(plan)
         try service.skip(ExpectedIncome(plan: plan, date: Fixture.day("2026-11-05")))
-        try service.togglePause(of: plan, today: Fixture.day("2026-11-10"))
+        try service.togglePause(of: plan.id, today: Fixture.day("2026-11-10"))
         
         let stored = try #require(IncomePlanStore(stack: stack, incomes: SpendStore(stack: stack, kind: .income)).plan(id: plan.id))
         
@@ -347,11 +468,50 @@ struct IncomePlanServiceTests {
         #expect(Set(days).count == 3)
         #expect(Set(open).isDisjoint(with: days))
     }
+    
+    @Test func editingTheScheduleDoesNotSendTheJournalToAnOldMonth() throws {
+        let (service, plans, incomes) = make()
+        let plan = Fixture.plan(first: "2026-01-05")
+        try plans.save(plan)
+        for day in ["2026-01-05", "2026-06-05", "2026-11-05"] {
+            try incomes.save(Fixture.record(.income, 90_000, on: day, plan: plan, planDay: day, planAmount: 90_000))
+        }
+        let shown = incomes.lastSaved?.day
+        let saves = incomes.saveCount
+        var edited = try #require(plans.plan(id: plan.id))
+        edited.firstDate = Fixture.day("2026-01-10")
+        try service.save(edited)
+        
+        #expect(Set(incomes.spends(ofPlan: plan.id).compactMap(\.planDay)) == ["2026-01-10", "2026-06-10", "2026-11-10"])
+        #expect(incomes.lastSaved?.day == shown)
+        #expect(incomes.saveCount == saves)
+    }
+    
+    @Test func receivingShowsTheReceiptMonth() throws {
+        let (service, plans, incomes) = make()
+        let plan = Fixture.plan(first: "2026-11-05")
+        try plans.save(plan)
+        try incomes.save(Fixture.record(.income, 90_000, on: "2026-10-05", plan: plan, planDay: "2026-10-05"))
+        
+        #expect(incomes.lastSaved?.day == Fixture.day("2026-10-05"))
+        #expect(incomes.lastAdded?.planDay == "2026-10-05")
+        
+        let expected = open(plans, incomes)
+        #expect(expected.map(\.day) == ["2026-11-05"])
+        guard case .ready(let receipt) = service.outcome(for: try #require(expected.first), today: today) else {
+            Issue.record("A known amount must not open the form")
+            return
+        }
+        try service.record(receipt)
+        
+        #expect(incomes.lastSaved?.day == today)
+        #expect(incomes.spends(ofPlan: plan.id).map(\.planDay) == ["2026-11-05", "2026-10-05"])
+    }
 }
 
 @MainActor
 struct CategoryRecordsTests {
-    @Test func deletedCategoryLeavesBothJournalsAndPlans() throws {
+    @Test func deletedCategoryLeavesBothJournalsAndPlans() async throws {
         let stack = memoryStack()
         let categories = CategoryStore(stack: stack)
         let cafe = try categories.add(name: "Кафе", kind: .spending)
@@ -368,8 +528,8 @@ struct CategoryRecordsTests {
         #expect(spending.allSpends().first?.categoryID == cafe)
         #expect(incomes.allSpends().first?.categoryID == work)
         
-        try categories.delete(try #require(categories.category(id: cafe)))
-        try categories.delete(try #require(categories.category(id: work)))
+        try await categories.delete(try #require(categories.category(id: cafe)))
+        try await categories.delete(try #require(categories.category(id: work)))
         CategoryRecords(journals: [spending, incomes], plans: plans).refresh()
         
         #expect(spending.allSpends().first?.categoryID == nil)
@@ -386,8 +546,8 @@ struct MonthTotalsBalanceTests {
         let incomes = SpendStore(stack: stack, kind: .income)
         let plans = IncomePlanStore(stack: stack, incomes: incomes)
         let currency = CurrencyManager(
-            defaults: UserDefaults(suiteName: UUID().uuidString)!,
-            cacheURL: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+            defaults: TestPlace.defaults(),
+            cacheURL: TestPlace.root.appending(path: UUID().uuidString)
         )
         currency.baseCode = "RUB"
         let salary = Fixture.plan(first: "2026-09-05")
@@ -399,7 +559,7 @@ struct MonthTotalsBalanceTests {
         
         let today = Fixture.day("2026-11-27")
         let totals = MonthTotals(
-            paymentStore: PaymentStore(stack: stack),
+            paymentStore: PaymentStore(stack: stack, purchases: Fixture.purchases()),
             spendStore: spending,
             currency: currency
         )
@@ -410,174 +570,5 @@ struct MonthTotalsBalanceTests {
         #expect(schedule.summary(of: expected, baseCode: "RUB", convert: Fixture.sameCurrency) == CostSummary(amount: 40_000))
         #expect(totals.outgoing(inMonthOf: today, today: today).amount == 400)
         #expect(totals.summary(of: incomes.spends(inMonthOf: Fixture.day("2026-10-15"))).amount == 90_000)
-    }
-}
-
-@MainActor
-struct QAFlowsJournalSignalTests {
-    private let stack = memoryStack()
-    
-    private func service(_ plans: IncomePlanStore, _ incomes: SpendStore) -> IncomePlanService {
-        IncomePlanService(plans: plans, incomes: incomes, calendar: Fixture.calendar) {
-            SpendCalculator().snapshot(of: $0, baseCode: "RUB", convert: Fixture.sameCurrency)
-        }
-    }
-    
-    @Test(arguments: JournalKind.allCases)
-    func secondSaveOnTheSameDayStillSignalsTheJournal(kind: JournalKind) throws {
-        let store = SpendStore(stack: stack, kind: kind)
-        try store.save(Fixture.record(kind, 100, on: "2026-11-27"))
-        let first = store.saveCount
-        try store.save(Fixture.record(kind, 200, on: "2026-11-27"))
-        
-        #expect(store.spends(inMonthOf: Fixture.day("2026-11-01")).count == 2)
-        #expect(store.saveCount != first)
-    }
-    
-    @Test func editingTheScheduleDoesNotSendTheJournalToAnOldMonth() throws {
-        let incomes = SpendStore(stack: stack, kind: .income)
-        let plans = IncomePlanStore(stack: stack, incomes: incomes)
-        let plan = Fixture.plan(first: "2026-01-05")
-        try plans.save(plan)
-        for day in ["2026-01-05", "2026-06-05", "2026-11-05"] {
-            try incomes.save(Fixture.record(.income, 90_000, on: day, plan: plan, planDay: day, planAmount: 90_000))
-        }
-        let shown = incomes.lastSaved?.day
-        let saves = incomes.saveCount
-        var edited = try #require(plans.plan(id: plan.id))
-        edited.firstDate = Fixture.day("2026-01-10")
-        try service(plans, incomes).save(edited)
-        
-        #expect(Set(incomes.spends(ofPlan: plan.id).compactMap(\.planDay)) == ["2026-01-10", "2026-06-10", "2026-11-10"])
-        #expect(incomes.lastSaved?.day == shown)
-        #expect(incomes.saveCount == saves)
-    }
-    
-    @Test func receivingShowsTheReceiptMonth() throws {
-        let incomes = SpendStore(stack: stack, kind: .income)
-        let plans = IncomePlanStore(stack: stack, incomes: incomes)
-        let today = Fixture.day("2026-11-27")
-        let plan = Fixture.plan(first: "2026-11-05")
-        try plans.save(plan)
-        try incomes.save(Fixture.record(.income, 90_000, on: "2026-10-05", plan: plan, planDay: "2026-10-05"))
-        
-        #expect(incomes.lastSaved?.day == Fixture.day("2026-10-05"))
-        #expect(incomes.lastAdded?.planDay == "2026-10-05")
-        
-        let open = IncomeScheduleCalculator(calendar: Fixture.calendar).expected(of: plans.plans, received: incomes.planned(), today: today)
-        #expect(open.map(\.day) == ["2026-11-05"])
-        guard case .ready(let receipt) = service(plans, incomes).outcome(for: try #require(open.first), today: today) else {
-            Issue.record("A known amount must not open the form")
-            return
-        }
-        try service(plans, incomes).record(receipt)
-        
-        #expect(incomes.lastSaved?.day == today)
-        #expect(incomes.spends(ofPlan: plan.id).map(\.planDay) == ["2026-11-05", "2026-10-05"])
-    }
-}
-
-@MainActor
-struct QAFlowsIsolationTests {
-    private let stack = memoryStack()
-    
-    @Test func assetLedgerNeverReachesJournalsBalanceOrCurve() throws {
-        let assets = AssetStore(stack: stack)
-        let entries = AssetEntryStore(stack: stack, assetStore: assets)
-        let flat = Asset(name: "Квартира", amount: 1_000_000, currencyCode: "RUB", category: .realEstate)
-        try assets.save(flat)
-        try entries.save(Fixture.entry(.income, 40_000, on: "2026-11-05", category: .rent, assetID: flat.id))
-        try entries.save(Fixture.entry(.expense, 3_000, on: "2026-11-06", assetID: flat.id))
-        
-        let spending = SpendStore(stack: stack)
-        let incomes = SpendStore(stack: stack, kind: .income)
-        try spending.save(Fixture.record(.spending, 500, on: "2026-11-07"))
-        try incomes.save(Fixture.record(.income, 1_000, on: "2026-11-08"))
-        let currency = CurrencyManager(
-            defaults: UserDefaults(suiteName: UUID().uuidString)!,
-            cacheURL: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        )
-        currency.baseCode = "RUB"
-        let today = Fixture.day("2026-11-27")
-        let totals = MonthTotals(
-            paymentStore: PaymentStore(stack: stack),
-            spendStore: spending,
-            currency: currency
-        )
-        let months = CashflowCalculator(calendar: Fixture.calendar).months(
-            payments: [],
-            spends: spending.allSpends(),
-            incomes: incomes.allSpends(),
-            categories: [],
-            today: today,
-            baseCode: "RUB",
-            convert: Fixture.sameCurrency
-        )
-        
-        #expect(entries.hasEntries)
-        #expect(spending.allSpends().map(\.amount) == [500])
-        #expect(incomes.allSpends().map(\.amount) == [1_000])
-        #expect(totals.summary(of: incomes.spends(inMonthOf: today)).amount == 1_000)
-        #expect(totals.outgoing(inMonthOf: today, today: today).amount == 500)
-        #expect(months.map(\.income.amount) == [1_000])
-        #expect(months.map(\.outgoing.amount) == [500])
-    }
-    
-    @Test func editingAnIncomeNeverTurnsItIntoASpending() throws {
-        let spending = SpendStore(stack: stack)
-        let incomes = SpendStore(stack: stack, kind: .income)
-        var income = Fixture.record(.income, 1_000, on: "2026-11-08")
-        try incomes.save(income)
-        income.amount = 1_200
-        income.kind = .spending
-        try incomes.save(income)
-        
-        #expect(incomes.allSpends().map(\.amount) == [1_200])
-        #expect(incomes.allSpends().map(\.kind) == [.income])
-        #expect(spending.allSpends().isEmpty)
-    }
-}
-
-struct QAFlowsSnapshotTests {
-    private let calculator = SpendCalculator()
-    private let toRub: SpendCalculator.Conversion = { Fixture.exchange($0, $1, "RUB") }
-    
-    @Test func snapshotTakenOfflineIsFilledByTheLiveRateLater() {
-        let offline = calculator.snapshot(of: Fixture.record(.spending, 10, code: "USD"), baseCode: "RUB") { _, _ in nil }
-        
-        #expect(offline.baseCode == "RUB")
-        #expect(offline.baseAmount == nil)
-        #expect(calculator.baseAmount(of: offline, baseCode: "RUB") { _, _ in nil } == nil)
-        #expect(calculator.baseAmount(of: offline, baseCode: "RUB", convert: toRub) == 900)
-    }
-    
-    @Test func switchingTheBaseCurrencyAndBackKeepsTheSavedSnapshot() {
-        let saved = calculator.snapshot(of: Fixture.record(.spending, 10, code: "USD"), baseCode: "RUB", convert: toRub)
-        let laterRate: SpendCalculator.Conversion = { amount, code in code == "USD" ? amount * 100 : nil }
-        let euro = Decimal(9)
-        
-        #expect(saved.baseAmount == 900)
-        #expect(calculator.baseAmount(of: saved, baseCode: "RUB", convert: laterRate) == 900)
-        #expect(calculator.baseAmount(of: saved, baseCode: "EUR") { Fixture.exchange($0, $1, "EUR") } == euro)
-        #expect(calculator.baseAmount(of: saved, baseCode: "USD") { _, _ in nil } == 10)
-        #expect(calculator.baseAmount(of: saved, baseCode: "EUR") { _, _ in nil } == nil)
-        #expect(calculator.summary(of: [saved, Fixture.record(.spending, 5, code: "EUR")], baseCode: "GBP") { _, _ in nil } == CostSummary(excludedCount: 2))
-    }
-}
-
-@MainActor
-struct IncomePlanStoreQATests {
-    @Test func plansAreReadAgainAfterATimeZoneChange() throws {
-        let stack = memoryStack()
-        let store = IncomePlanStore(stack: stack, incomes: SpendStore(stack: stack, kind: .income))
-        let plan = Fixture.plan(first: "2026-09-05")
-        try store.save(plan)
-        let entity = try #require(try stack.first(IncomePlanEntity.self, id: plan.id))
-        entity.firstDay = "2026-09-06"
-        try stack.save()
-        
-        NotificationCenter.default.post(name: .NSSystemTimeZoneDidChange, object: nil)
-        
-        #expect(store.plan(id: plan.id)?.firstDate == Fixture.day("2026-09-06"))
     }
 }

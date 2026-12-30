@@ -7,14 +7,14 @@
 
 import SwiftUI
 
-struct FormPrincipal: View {
+struct FormPrincipal: ToolbarContent {
     let title: String
     let subtitle: String
     
-    var body: some View {
-        content
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            content
+        }
     }
 }
 
@@ -30,5 +30,7 @@ extension FormPrincipal {
                 .foregroundStyle(Color.zazuna.secondaryText)
         }
         .fitsOneLine()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }

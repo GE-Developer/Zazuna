@@ -17,18 +17,18 @@ struct RootView: View {
         content
             .environment(vm.language)
             .animation(.root(reduceMotion: reduceMotion), value: vm.phase)
-            .task { await vm.start() }
+            .task { vm.start() }
             .task(id: scenePhase) { await vm.sceneChanged(isActive: scenePhase == .active, isBackground: scenePhase == .background) }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 await vm.watchSession()
             }
-            .task(id: vm.isPremium) { await vm.resetIconIfNeeded() }
+            .task(id: vm.iconCheck) { await vm.resetIconIfNeeded() }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 vm.appBecameActive()
             }
-            .onOpenURL(perform: AppRouter.shared.open)
+            .onOpenURL { AppRouter.shared.open($0) }
     }
 }
 
@@ -37,7 +37,7 @@ extension RootView {
     private var content: some View {
         ZStack {
             phaseView
-                .id(vm.phase)
+                .id(vm.phase.screen)
                 .transition(transition)
         }
     }
@@ -45,52 +45,39 @@ extension RootView {
     @ViewBuilder
     private var phaseView: some View {
         switch vm.phase {
-        case .loading:
-            loading
+        case .loading, .restoring:
+            launch
         case .auth:
             AuthView()
                 .id(vm.languageID)
         case .setPassword:
             SetPasswordView()
                 .id(vm.languageID)
-        case .restoring:
-            restoring
+        case .balanceStart:
+            BalanceStartView()
+                .id(vm.languageID)
         case .session:
             SessionView()
                 .id(vm.sessionID)
         }
     }
     
-    private var loading: some View {
-        Color.zazuna.background
-            .overlay { Image.launchLogo }
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-    }
-    
-    private var restoring: some View {
-        ZStack {
-            loading
-            
-            VStack(spacing: Metrics.spaceM) {
-                ProgressView()
-                Text(vm.restoringTitle)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.zazuna.secondaryText)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.horizontal, Metrics.listMargin)
-            .padding(.bottom, Metrics.spaceXL)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .accessibilityElement(children: .combine)
-        }
+    private var launch: some View {
+        LoadingScreen(
+            isRestoring: vm.phase == .restoring,
+            title: vm.restoringTitle,
+            count: vm.restoredCount,
+            countText: vm.restoredText
+        )
     }
 }
 
 // MARK: - Logic
 extension RootView {
     private var transition: AnyTransition {
-        .asymmetric(
+        guard !reduceMotion else { return .opacity }
+        
+        return .asymmetric(
             insertion: .scale(scale: Metrics.rootInsertionScale).combined(with: .opacity),
             removal: .opacity
         )

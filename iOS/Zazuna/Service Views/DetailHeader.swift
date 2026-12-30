@@ -18,24 +18,27 @@ struct DetailHeader<Icon: View>: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity)
-            .listRowBackground(Color.zazuna.clear)
+            .clearRow(top: Metrics.heroTop, side: Metrics.listMargin)
     }
 }
 
 // MARK: - Builder
 extension DetailHeader {
     private var content: some View {
-        VStack(spacing: Metrics.blockSpacing) {
+        VStack(spacing: Metrics.spaceM) {
             icon
-            Text(title)
-                .font(.title.bold())
-                .multilineTextAlignment(.center)
-                .lineLimit(titleLines)
-                .foregroundStyle(Color.zazuna.mainText)
-                .accessibilityAddTraits(.isHeader)
             
-            if let status {
-                statusLabel(status)
+            VStack(spacing: Metrics.spaceS) {
+                Text(title)
+                    .font(.title.bold())
+                    .multilineTextAlignment(.center)
+                    .lineLimit(titleLines)
+                    .foregroundStyle(Color.zazuna.mainText)
+                    .accessibilityAddTraits(.isHeader)
+                
+                if let status {
+                    statusLabel(status)
+                }
             }
         }
     }

@@ -5,7 +5,7 @@
 //  Created by GE-Developer
 //
 
-enum PurchaseOutcome {
+enum PurchaseOutcome: Sendable {
     case success
     case pending
     case cancelled

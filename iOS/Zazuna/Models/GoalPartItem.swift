@@ -8,8 +8,8 @@
 import Foundation
 
 struct GoalPartItem: Identifiable, Hashable {
+    var id: UUID { goal.id }
+    
     let goal: Goal
     let amount: MoneyStrings
-    
-    var id: UUID { goal.id }
 }

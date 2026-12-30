@@ -20,7 +20,7 @@ struct CheckboxToggleStyle: ToggleStyle {
                     .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
                     .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .pointerHighlight(.circle)
             
             configuration.label

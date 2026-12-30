@@ -19,6 +19,10 @@ struct AmountInput {
         text != initialText
     }
     
+    var zero: String {
+        parser.digits.first ?? "0"
+    }
+    
     let placeholder: String
     
     private let initialText: String

@@ -20,10 +20,10 @@ struct IncomePlanDetailView: View {
         content
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .incomePlanAlerts(vm.actions)
-            .spendAlerts(vm.spendActions)
+            .actionAlerts(vm.actions)
+            .actionAlerts(vm.spendActions)
             .spendDetails(vm.spendActions)
-            .onDayChange(perform: vm.refreshToday)
+            .onDayChange { vm.refreshToday() }
             .closeWhenDeleted(vm.isDeleted)
     }
 }
@@ -38,12 +38,13 @@ extension IncomePlanDetailView {
             goalSplits(vm.goalSplits)
             history(vm.history)
         }
+        .compactTopMargin()
         .listScreenStyle(glow: Color.zazuna.glow)
     }
     
     private var header: some View {
         DetailHeader(title: vm.plan.name, status: vm.statusText, statusColor: statusColor) {
-            TintedIcon(image: Image.system.category(vm.category), color: vm.color, size: 72)
+            TintedIcon(image: Image.system.category(vm.category), color: vm.color, size: Metrics.headerIcon)
         }
     }
     
@@ -55,11 +56,11 @@ extension IncomePlanDetailView {
             trailingSubtitle: vm.nextTitle
         ) {
             if let pausedHint = vm.pausedHint {
-                PauseNotice(title: vm.activityTitle, hint: pausedHint, action: toggleActivity)
+                PauseNotice(title: vm.activityTitle, hint: pausedHint, action: { toggleActivity() })
             }
             
             if let pendingDateText = vm.pendingDateText {
-                Button(action: vm.receivePending) {
+                Button(action: { vm.receivePending() }) {
                     SettingsRow(title: vm.receiveTitle, image: Image.system.paid, value: pendingDateText)
                 }
             }
@@ -73,7 +74,7 @@ extension IncomePlanDetailView {
             SettingsRow(title: vm.titles.currency, image: Image.system.currency, value: vm.plan.currencyCode)
             
             if !vm.plan.note.isEmpty {
-                SettingsRow(title: vm.noteTitle, image: Image.system.purpose, value: vm.plan.note)
+                SettingsRow(title: vm.titles.note, image: Image.system.purpose, value: vm.plan.note)
             }
         }
         .listRowBackground(Color.zazuna.groupBackground)
@@ -87,7 +88,7 @@ extension IncomePlanDetailView {
                     SettingsRow(title: vm.goalName(of: split.goal), image: Image.system.goal(split.goal.icon), money: split.amount)
                 }
             } header: {
-                SectionTitle(title: vm.goalsTitle)
+                SectionTitle(title: vm.titles.setAside)
             }
             .listRowBackground(Color.zazuna.groupBackground)
         }
@@ -123,22 +124,18 @@ extension IncomePlanDetailView {
     @ViewBuilder
     private func historyMenu(for entry: IncomeHistoryEntry) -> some View {
         if vm.canRestore(entry) {
-            Button(action: { vm.restore(entry) }) {
-                IconLabel(title: vm.restoreTitle, image: Image.system.restore)
-            }
+            IconButton(title: vm.restoreTitle, image: Image.system.restore, action: { vm.restore(entry) })
         }
     }
     
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        DetailToolbar(editTitle: vm.titles.edit, menuTitle: vm.titles.menu, edit: vm.edit) {
-            Button(action: toggleActivity) {
-                IconLabel(title: vm.activityTitle, image: Image.system.activity(isActive: !vm.plan.isArchived))
-            }
-            
-            Button(role: .destructive, action: vm.requestDelete) {
-                IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
-            }
+        DetailToolbar(titles: vm.titles, edit: { vm.edit() }, delete: { vm.requestDelete() }) {
+            IconButton(
+                title: vm.activityTitle,
+                image: Image.system.activity(isActive: !vm.plan.isArchived),
+                action: { toggleActivity() }
+            )
         }
     }
 }

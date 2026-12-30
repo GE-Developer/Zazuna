@@ -26,12 +26,8 @@ struct FormPicker<Value: Hashable>: View {
 extension FormPicker {
     private var content: some View {
         Menu {
-            Picker(title, selection: $selection) {
-                ForEach(values, id: \.self) { value in
-                    Text(label(value)).tag(value)
-                }
-            }
-            .pickerStyle(.inline)
+            OptionPicker(title: title, values: values, selection: $selection, label: { label($0) })
+                .pickerStyle(.inline)
         } label: {
             FormValueRow(title: title, value: label(selection))
         }

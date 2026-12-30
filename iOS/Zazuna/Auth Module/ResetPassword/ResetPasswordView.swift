@@ -19,7 +19,7 @@ struct ResetPasswordView: View {
     var body: some View {
         content
             .onDisappear { submitTask?.cancel() }
-            .keyboardDone(vm.doneTitle, isActive: focus != nil) { focus = nil }
+            .keyboardDone(vm.titles.done, isActive: focus != nil) { focus = nil }
     }
 }
 
@@ -28,7 +28,7 @@ extension ResetPasswordView {
     private var content: some View {
         AuthScreen(isLoading: vm.isLoading, isEditing: focus != nil) {
             AuthHeader(title: vm.title, message: vm.message) {
-                TintedSymbol(image: Image.system.resetPassword, size: Metrics.heroSymbolSlot)
+                TintedSymbol(image: Image.system.resetPassword)
             }
         } content: {
             AuthField(
@@ -42,10 +42,7 @@ extension ResetPasswordView {
             .submitLabel(.go)
             .onSubmit { submit() }
         } footer: {
-            VStack(spacing: Metrics.spaceM) {
-                if let formError = vm.formError {
-                    FieldMessage(text: formError, isError: true, alignment: .center)
-                }
+            AuthFooter(error: vm.formError) {
                 AuthButton(title: vm.submitTitle, isLoading: vm.isLoading) {
                     submit()
                 }

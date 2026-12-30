@@ -21,13 +21,15 @@ struct SpendEditor {
         return isRepriced ? snapshot(edited) : edited
     }
     
-    func repeated(_ spend: Spend, now: Date) -> Spend {
+    func repeated(_ spend: Spend, now: Date, id: UUID = UUID()) -> Spend {
         var copy = spend
-        copy.id = UUID()
+        copy.id = id
         copy.day = Calendar.zazuna.startOfDay(for: now)
         copy.planID = nil
         copy.planDay = nil
+        copy.keptPlanDay = nil
         copy.createdAt = now
+        copy.importDay = nil
         return copy
     }
 }

@@ -16,10 +16,16 @@ struct SettingsRow: View {
     var value = ""
     var money: MoneyStrings?
     var valueTruncation: Text.TruncationMode?
+    var isBusy = false
     
     var body: some View {
         content
-            .opacity(isEnabled ? 1 : 0.4)
+            .opacity(isEnabled ? 1 : Metrics.disabledOpacity)
+            .overlay(alignment: .trailing) {
+                if isBusy {
+                    ProgressView()
+                }
+            }
     }
 }
 

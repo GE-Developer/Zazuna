@@ -8,12 +8,8 @@
 import SwiftUI
 
 struct PremiumRow: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    
     let title: String
     let value: String
-    
-    private let motion = MotionManager.shared
     
     var body: some View {
         content
@@ -25,11 +21,7 @@ struct PremiumRow: View {
 extension PremiumRow {
     private var content: some View {
         ListRow(height: .line) {
-            Image.system.premium
-                .imageScale(.large)
-                .fontWeight(.semibold)
-                .symbolEffect(.breathe, isActive: !reduceMotion && motion.canAnimateBackground)
-                .accessibilityHidden(true)
+            PremiumSymbol()
         } title: {
             Text(title)
                 .fontWeight(.semibold)
@@ -37,8 +29,7 @@ extension PremiumRow {
                 .layoutPriority(1)
         } value: {
             Text(value)
-                .opacity(0.85)
         }
-        .foregroundStyle(Color.zazuna.white)
+        .foregroundStyle(Color.zazuna.onAccent)
     }
 }

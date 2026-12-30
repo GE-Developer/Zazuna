@@ -21,9 +21,9 @@ struct PaymentDetailView: View {
         content
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .paymentAlerts(vm.actions)
+            .actionAlerts(vm.actions)
             .paymentEditor(vm.actions)
-            .onDayChange(perform: vm.refreshToday)
+            .onDayChange { vm.refreshToday() }
             .closeWhenDeleted(vm.isDeleted)
             .task(id: scenePhase) { await vm.checkNotifications() }
     }
@@ -38,6 +38,7 @@ extension PaymentDetailView {
             details
             history(vm.history)
         }
+        .compactTopMargin()
         .listScreenStyle(glow: Color.zazuna.glow(vm.payment.colorHex))
     }
     
@@ -47,7 +48,7 @@ extension PaymentDetailView {
                 name: vm.payment.name,
                 colorHex: vm.payment.colorHex,
                 icon: vm.payment.icon,
-                size: 72
+                size: Metrics.headerIcon
             )
         }
     }
@@ -60,7 +61,7 @@ extension PaymentDetailView {
             trailingSubtitle: vm.nextPaymentTitle
         ) {
             if let pausedHint = vm.pausedHint {
-                PauseNotice(title: vm.activityTitle, hint: pausedHint, action: toggleActivity)
+                PauseNotice(title: vm.activityTitle, hint: pausedHint, action: { toggleActivity() })
             }
             
             if vm.canMarkPaid {
@@ -70,7 +71,7 @@ extension PaymentDetailView {
     }
     
     private var paidButton: some View {
-        Button(action: vm.markLatestPaid) {
+        Button(action: { vm.markLatestPaid() }) {
             SettingsRow(title: vm.paidTitle, image: Image.system.paid, value: vm.paidValue, money: vm.paidMoney)
         }
     }
@@ -78,7 +79,7 @@ extension PaymentDetailView {
     private var details: some View {
         Section {
             if !vm.payment.purpose.isEmpty {
-                SettingsRow(title: vm.purposeTitle, image: Image.system.purpose, value: vm.payment.purpose)
+                SettingsRow(title: vm.titles.note, image: Image.system.purpose, value: vm.payment.purpose)
             }
             
             SettingsRow(title: vm.kindTitle, image: Image.system.kind, value: vm.kindText)
@@ -131,17 +132,12 @@ extension PaymentDetailView {
     
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        DetailToolbar(editTitle: vm.titles.edit, menuTitle: vm.titles.menu, edit: vm.edit) {
-            Button(action: toggleActivity) {
-                IconLabel(
-                    title: vm.activityTitle,
-                    image: Image.system.activity(isActive: !vm.payment.isArchived)
-                )
-            }
-            
-            Button(role: .destructive, action: vm.requestDelete) {
-                IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
-            }
+        DetailToolbar(titles: vm.titles, edit: { vm.edit() }, delete: { vm.requestDelete() }) {
+            IconButton(
+                title: vm.activityTitle,
+                image: Image.system.activity(isActive: !vm.payment.isArchived),
+                action: { toggleActivity() }
+            )
         }
     }
     
@@ -156,6 +152,7 @@ extension PaymentDetailView {
                         number: vm.numberText(for: entry),
                         amount: vm.money(entry.amount),
                         dotColor: dotColor(of: entry),
+                        hasEditSlot: true,
                         isEditable: vm.canSetPaid(entry),
                         isFirst: entry == history.entries.first,
                         isLast: entry == history.entries.last
@@ -166,19 +163,15 @@ extension PaymentDetailView {
                     .accessibilityAction { vm.markPaid(entry) }
                 }
             }
-        } footer: {
-            CostFooter(note: vm.unpricedText)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
     private func historyButton(total: Decimal?) -> some View {
-        Button(action: toggleHistory) {
-            HStack(spacing: 8) {
-                SettingsRow(title: vm.totalTitle, image: Image.system.card, money: total.map(vm.money))
-                Image.system.expand
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.zazuna.secondaryText)
+        Button(action: { toggleHistory() }) {
+            HStack(spacing: Metrics.spaceS) {
+                SettingsRow(title: vm.totalTitle, image: Image.system.card, money: total.map { vm.money($0) })
+                ExpandMark(font: .footnote.weight(.semibold))
                     .rotationEffect(.degrees(vm.isHistoryExpanded ? 180 : 0))
             }
         }

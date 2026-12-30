@@ -26,7 +26,9 @@ extension LedgerJournal {
         if groups.isEmpty {
             emptyPeriod
         } else {
-            ForEach(groups, content: section)
+            ForEach(groups) { group in
+                TotalSection(group: group) { row($0) }
+            }
         }
     }
     
@@ -38,45 +40,22 @@ extension LedgerJournal {
             .listRowBackground(Color.zazuna.clear)
     }
     
-    private func section(_ group: LedgerGroup) -> some View {
-        Section {
-            CardRows(items: group.items) { row($0) }
-        } header: {
-            TotalSectionHeader(title: group.title, total: group.total)
-        }
-    }
-    
     private func row(_ item: LedgerItem) -> some View {
-        Button(action: { vm.entryActions.show(item) }) {
+        ActionRow(
+            deleteTitle: vm.entryActions.deletion.title,
+            open: { vm.entryActions.show(item) },
+            delete: { vm.entryActions.requestDelete(item) }
+        ) {
             LedgerRow(item: item)
-                .rowPadding()
+        } menu: {
+            IconButton(title: vm.titles.edit, image: Image.system.edit, action: { vm.edit(item) })
+            repeatButton(for: item)
         }
-        .swipeActions { deleteButton(for: item).tint(Color.zazuna.destructive) }
         .swipeActions(edge: .leading, allowsFullSwipe: false) { repeatButton(for: item).tint(Color.zazuna.info) }
-        .contextMenu { menu(for: item) }
-        .listRowInsets(EdgeInsets())
-    }
-    
-    @ViewBuilder
-    private func menu(for item: LedgerItem) -> some View {
-        Button(action: { vm.edit(item) }) {
-            IconLabel(title: vm.editTitle, image: Image.system.edit)
-        }
-        
-        repeatButton(for: item)
-        deleteButton(for: item, role: .destructive)
     }
     
     private func repeatButton(for item: LedgerItem) -> some View {
-        Button(action: { repeatToday(item) }) {
-            IconLabel(title: vm.repeatTitle, image: Image.system.repeatSpend)
-        }
-    }
-    
-    private func deleteButton(for item: LedgerItem, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { vm.entryActions.requestDelete(item) }) {
-            IconLabel(title: vm.entryActions.deletion.title, image: Image.system.trash)
-        }
+        IconButton(title: vm.titles.repeatToday, image: Image.system.repeatSpend, action: { repeatToday(item) })
     }
 }
 

@@ -10,8 +10,6 @@ import SwiftUI
 struct ExportView: View {
     @State private var vm = ExportViewModel()
     
-    private let iconSize: CGFloat = 52
-    
     var body: some View {
         content
             .navigationTitle(vm.title)
@@ -33,37 +31,14 @@ extension ExportView {
     }
     
     private var intro: some View {
-        Section {
-            VStack(spacing: 12) {
-                Image.system.table
-                    .font(.title2)
-                    .foregroundStyle(Color.zazuna.accent)
-                    .frame(width: iconSize, height: iconSize)
-                    .background(Color.zazuna.groupBackground, in: .rect(cornerRadius: 14))
-                    .accessibilityHidden(true)
-                
-                Text(vm.message)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.zazuna.mainText)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .listRowBackground(Color.zazuna.clear)
-        }
+        IntroSection(image: Image.system.table, message: vm.message)
     }
     
     private var sections: some View {
         Section {
             ForEach(ExportSection.allCases) { section in
                 Toggle(isOn: binding(for: section)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(vm.title(of: section))
-                            .foregroundStyle(Color.zazuna.mainText)
-                        Text(vm.subtitle(of: section))
-                            .font(.footnote)
-                            .foregroundStyle(Color.zazuna.secondaryText)
-                    }
-                    .multilineTextAlignment(.leading)
+                    RowTitles(title: vm.title(of: section), subtitle: vm.subtitle(of: section), subtitleFont: .footnote, lines: nil)
                 }
                 .disabled(!vm.isAvailable(section))
                 .rowHeight(.message)
@@ -105,8 +80,7 @@ extension ExportView {
     private var share: some View {
         Section {
             shareButton
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.zazuna.clear)
+                .clearRow()
         }
     }
     
@@ -117,7 +91,7 @@ extension ExportView {
                     shareLabel(image: Image.system.share)
                 }
             } else {
-                Button(action: vm.unlock) {
+                Button(action: { vm.unlock() }) {
                     shareLabel(image: Image.system.lock)
                 }
             }
@@ -128,13 +102,9 @@ extension ExportView {
     }
     
     private func shareLabel(image: Image) -> some View {
-        Label {
-            Text(vm.shareTitle)
-        } icon: {
-            image
-        }
-        .font(.headline)
-        .frame(maxWidth: .infinity, minHeight: Metrics.hitTarget)
+        IconLabel(title: vm.shareTitle, image: image)
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: Metrics.hitTarget)
     }
 }
 

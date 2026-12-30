@@ -14,7 +14,7 @@ struct DueDayMover {
         RecurrenceCalculator(calendar: calendar)
     }
     
-    func day<Item: Recurring & Pausable>(nearestTo day: String, in item: Item) -> String? {
+    func day<Item: Recurring & Pausable>(nearestTo day: String, in item: Item, notAfter today: Date? = nil) -> String? {
         guard let date = calendar.date(fromDay: day) else { return nil }
         
         var open = item
@@ -28,12 +28,16 @@ struct DueDayMover {
         let after = recurrence.nextDueDate(for: open, from: date).flatMap { $0 < limit ? $0 : nil }
         let nearest = [before, after].compactMap(\.self).min { distance($0, date) < distance($1, date) }
         
-        return nearest.map(calendar.dayString)
+        if let today, let nearest, date <= today, today < nearest {
+            return day
+        }
+        
+        return nearest.map { calendar.dayString(from: $0) }
     }
     
-    func moved<Item: Recurring & Pausable, Value>(_ values: [String: Value], in item: Item) -> [String: Value] {
+    func moved<Item: Recurring & Pausable, Value>(_ values: [String: Value], in item: Item, notAfter today: Date? = nil) -> [String: Value] {
         let candidates = values.map { key, value in
-            let day = self.day(nearestTo: key, in: item) ?? key
+            let day = self.day(nearestTo: key, in: item, notAfter: today) ?? key
             return (key: key, day: day, distance: distance(from: key, to: day), value: value)
         }
         

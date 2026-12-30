@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct ExchangeRates: Codable, Hashable {
+struct ExchangeRates: Codable, Hashable, Sendable {
     let rates: [String: Decimal]
     let updatedAt: Date
     let nextUpdateAt: Date

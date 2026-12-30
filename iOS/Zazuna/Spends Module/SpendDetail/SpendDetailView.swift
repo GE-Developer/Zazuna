@@ -18,10 +18,10 @@ struct SpendDetailView: View {
         content
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .spendAlerts(vm.actions)
+            .actionAlerts(vm.actions)
             .incomePlanDetails(vm.planActions)
             .goalDetails(vm.goalActions)
-            .onDayChange(perform: vm.refreshToday)
+            .onDayChange { vm.refreshToday() }
             .onChange(of: vm.revision) { vm.reload() }
             .closeWhenDeleted(vm.isDeleted)
     }
@@ -36,19 +36,20 @@ extension SpendDetailView {
             details
             goals
         }
+        .compactTopMargin()
         .listScreenStyle(glow: Color.zazuna.glow)
     }
     
     private var header: some View {
         DetailHeader(title: vm.title, status: vm.dayText, titleLines: 6) {
-            TintedIcon(image: Image.system.category(vm.category), color: vm.color, size: 72)
+            TintedIcon(image: Image.system.category(vm.category), color: vm.color, size: Metrics.headerIcon)
         }
     }
     
     private var summary: some View {
         DetailSummary(
             money: vm.amount,
-            subtitle: vm.amountTitle,
+            subtitle: vm.titles.amount,
             trailing: vm.convertedText,
             trailingSubtitle: vm.titles.converted
         ) {}
@@ -63,7 +64,9 @@ extension SpendDetailView {
             SettingsRow(title: vm.titles.currency, image: Image.system.currency, value: vm.currencyText)
             
             if let plan = vm.plan {
-                planButton(plan)
+                linkRow(action: { vm.showPlan() }) {
+                    SettingsRow(title: vm.planTitle, image: Image.system.recurring, value: plan.name)
+                }
             }
         }
         .listRowBackground(Color.zazuna.groupBackground)
@@ -75,49 +78,39 @@ extension SpendDetailView {
         
         if !parts.isEmpty {
             Section {
-                ForEach(parts, content: goalButton)
+                ForEach(parts) { part in
+                    linkRow(action: { vm.goalActions.show(part.goal) }) {
+                        SettingsRow(title: part.goal.name, image: Image.system.goal(part.goal.icon), money: part.amount)
+                    }
+                }
             } header: {
-                SectionTitle(title: vm.goalsTitle)
+                SectionTitle(title: vm.titles.setAside)
             }
             .listRowBackground(Color.zazuna.groupBackground)
         }
     }
     
-    private func goalButton(_ part: GoalPartItem) -> some View {
-        Button(action: { vm.goalActions.show(part.goal) }) {
-            HStack(spacing: 8) {
-                SettingsRow(title: part.goal.name, image: Image.system.goal(part.goal.icon), money: part.amount)
-                Image.system.chevron
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.zazuna.secondaryText)
-                    .accessibilityHidden(true)
+    private func linkRow<Row: View>(action: @escaping @MainActor () -> Void, @ViewBuilder row: () -> Row) -> some View {
+        Button(action: action) {
+            HStack(spacing: Metrics.spaceS) {
+                row()
+                chevron
             }
         }
     }
     
-    private func planButton(_ plan: IncomePlan) -> some View {
-        Button(action: vm.showPlan) {
-            HStack(spacing: 8) {
-                SettingsRow(title: vm.planTitle, image: Image.system.recurring, value: plan.name)
-                Image.system.chevron
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.zazuna.secondaryText)
-                    .accessibilityHidden(true)
-            }
-        }
+    private var chevron: some View {
+        Image.system.chevron
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.zazuna.secondaryText)
+            .accessibilityHidden(true)
     }
     
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        DetailToolbar(editTitle: vm.titles.edit, menuTitle: vm.titles.menu, edit: vm.edit) {
+        DetailToolbar(titles: vm.titles, edit: { vm.edit() }, delete: { vm.requestDelete() }) {
             if vm.canRepeat {
-                Button(action: vm.repeatToday) {
-                    IconLabel(title: vm.repeatTitle, image: Image.system.repeatSpend)
-                }
-            }
-            
-            Button(role: .destructive, action: vm.requestDelete) {
-                IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
+                IconButton(title: vm.titles.repeatToday, image: Image.system.repeatSpend, action: { vm.repeatToday() })
             }
         }
     }

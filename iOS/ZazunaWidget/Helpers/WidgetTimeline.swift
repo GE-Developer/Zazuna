@@ -36,7 +36,7 @@ struct WidgetTimeline {
         guard let snapshot else { return .empty }
         guard snapshot.isPremium(on: date) else { return .locked }
         
-        return .schedule(WidgetSchedule(today: date, baseCode: snapshot.baseCode, dues: snapshot.dues, spends: snapshot.spends))
+        return .schedule(WidgetSchedule(today: date, baseCode: snapshot.baseCode, dues: snapshot.dues, spends: snapshot.spends, balance: snapshot.balance))
     }
     
     private func prepared() -> WidgetSnapshot? {

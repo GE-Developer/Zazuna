@@ -18,11 +18,7 @@ struct SpendCalculator {
     
     func summary(of spends: [Spend], baseCode: String, convert: Conversion) -> CostSummary {
         spends.reduce(into: CostSummary()) { summary, spend in
-            if let amount = baseAmount(of: spend, baseCode: baseCode, convert: convert) {
-                summary.amount += amount
-            } else {
-                summary.excludedCount += 1
-            }
+            summary.add(converted: baseAmount(of: spend, baseCode: baseCode, convert: convert))
         }
     }
     

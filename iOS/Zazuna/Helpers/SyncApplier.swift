@@ -15,14 +15,14 @@ final class SyncApplier {
         let links: [SyncCodec.Link]
     }
     
-    var knownDeleted: Set<SyncKey> = []
-    
     private(set) var deleted: Set<SyncKey> = []
     private(set) var didChange = false
     
     private var cache: [SyncKey: NSManagedObject] = [:]
+    private var descriptions: [SyncEntity: NSEntityDescription] = [:]
     private var missing: Set<SyncKey> = []
     private var parkedKeys: Set<SyncKey>?
+    private var tombstones: [SyncKey: Bool] = [:]
     
     private let context: NSManagedObjectContext
     private let outbox: SyncOutbox
@@ -34,6 +34,7 @@ final class SyncApplier {
     }
     
     func apply(_ rows: [SyncRow]) throws {
+        try remember(rows)
         try prefetch(rows)
         let pending = try outbox.rows(for: Set(rows.map(\.key)))
         
@@ -41,27 +42,20 @@ final class SyncApplier {
             try upsert(row, pending: pending[row.key])
         }
         
-        let tombstones = rows.filter(\.deleted)
-        guard !tombstones.isEmpty else { return }
-        
-        var parked = try parkedRows()
-        for row in tombstones {
-            try remove(row, pending: pending[row.key], parked: &parked)
+        for row in rows where row.deleted {
+            try remove(row, pending: pending[row.key])
         }
     }
     
     func upsert(_ row: SyncRow, pending: SyncChangeEntity?) throws {
-        guard
-            let entity = SyncEntity(rawValue: row.entity),
-            let description = NSEntityDescription.entity(forEntityName: entity.entityName, in: context)
-        else { return }
+        guard let (entity, description) = describe(row) else { return }
         
         if let pending, pending.kind == SyncChangeKind.delete.rawValue { return }
         
         try unpark(row.key)
         
         let links = codec.links(in: row.payload, of: description, as: entity)
-        let unresolved = links.filter { isUnresolved($0) }
+        let unresolved = links.filter { isMissing($0) }
         
         if unresolved.contains(where: \.isRequired) {
             try park(row)
@@ -103,13 +97,19 @@ final class SyncApplier {
         didChange = true
     }
     
-    func retryParked() throws {
-        let parked = try parkedRows()
+    func retryParked(among keys: Set<SyncKey>) throws {
+        let parked = try parkedRows(among: keys)
         guard !parked.isEmpty else { return }
         
         let pending = try outbox.rows(for: Set(parked.map(\.row.key)))
         
         for item in parked {
+            if item.links.contains(where: { $0.isRequired && isGone($0) }) {
+                context.delete(item.object)
+                parkedKeys?.remove(item.row.key)
+                continue
+            }
+            
             let unresolved = item.links.filter { isUnresolved($0) }
             guard !unresolved.contains(where: \.isRequired) else { continue }
             
@@ -129,25 +129,10 @@ final class SyncApplier {
         }
     }
     
-    private func isUnresolved(_ link: SyncCodec.Link) -> Bool {
-        let key = SyncKey(type: link.type, id: link.id)
-        return object(type: link.type, id: link.id) == nil && !knownDeleted.contains(key)
-    }
+    // MARK: - Rows
     
-    private func remove(_ row: SyncRow, pending: SyncChangeEntity?, parked: inout [Parked]) throws {
+    private func remove(_ row: SyncRow, pending: SyncChangeEntity?) throws {
         try unpark(row.key)
-        
-        parked.removeAll { item in
-            let pointsHere = item.links.contains { $0.type == row.entity && $0.id == row.id }
-            guard pointsHere else { return false }
-            
-            let isRequired = item.links.contains { $0.isRequired && $0.type == row.entity && $0.id == row.id }
-            guard isRequired || object(type: item.row.entity, id: item.row.id) != nil else { return false }
-            
-            context.delete(item.object)
-            parkedKeys?.remove(item.row.key)
-            return true
-        }
         
         if let pending {
             if pending.kind == SyncChangeKind.insert.rawValue, pending.insertStamp > (row.deletedStamp ?? 0) { return }
@@ -156,6 +141,55 @@ final class SyncApplier {
         
         remove(row.key)
     }
+    
+    private func prune(_ pending: SyncChangeEntity, keeping stamps: [String: Int64]) {
+        if stamps.isEmpty {
+            context.delete(pending)
+            return
+        }
+        
+        if pending.kind == SyncChangeKind.insert.rawValue {
+            pending.kind = SyncChangeKind.patch.rawValue
+        }
+        SyncOutbox.setStamps(stamps, of: pending)
+    }
+    
+    // MARK: - Links
+    
+    private func remember(_ rows: [SyncRow]) throws {
+        let parents = rows.filter { row in
+            guard let (entity, description) = describe(row) else { return false }
+            return SyncSchema.of(description, as: entity).isParent
+        }
+        let gone = Set(parents.filter(\.deleted).map(\.key))
+        let live = Set(parents.filter { !$0.deleted }.map(\.key))
+        
+        try outbox.bury(gone)
+        try outbox.unbury(live)
+        gone.forEach { tombstones[$0] = true }
+        live.forEach { tombstones[$0] = false }
+    }
+    
+    private func isMissing(_ link: SyncCodec.Link) -> Bool {
+        object(type: link.type, id: link.id) == nil
+    }
+    
+    private func isUnresolved(_ link: SyncCodec.Link) -> Bool {
+        isMissing(link) && !isBuried(link.key)
+    }
+    
+    private func isGone(_ link: SyncCodec.Link) -> Bool {
+        isMissing(link) && isBuried(link.key)
+    }
+    
+    private func isBuried(_ key: SyncKey) -> Bool {
+        if let known = tombstones[key] { return known }
+        let known = (try? outbox.tombstones(among: [key]).contains(key)) ?? false
+        tombstones[key] = known
+        return known
+    }
+    
+    // MARK: - Parking
     
     private func park(_ row: SyncRow) throws {
         try outbox.park(row)
@@ -172,33 +206,17 @@ final class SyncApplier {
     
     private func loadParkedKeys() throws {
         guard parkedKeys == nil else { return }
-        parkedKeys = Set(try outbox.parked().compactMap { parked in
-            guard let type = parked.recordType, let id = parked.recordID else { return nil }
-            return SyncKey(type: type, id: id)
-        })
+        parkedKeys = Set(try outbox.parkedKeys())
     }
     
-    private func prune(_ pending: SyncChangeEntity, keeping stamps: [String: Int64]) {
-        if stamps.isEmpty {
-            context.delete(pending)
-            return
-        }
-        
-        if pending.kind == SyncChangeKind.insert.rawValue {
-            pending.kind = SyncChangeKind.patch.rawValue
-        }
-        SyncOutbox.setStamps(stamps, of: pending)
-    }
-    
-    private func parkedRows() throws -> [Parked] {
+    private func parkedRows(among keys: Set<SyncKey>) throws -> [Parked] {
         let decoder = JSONDecoder()
         
-        return try outbox.parked().compactMap { object in
+        return try outbox.parked(among: keys).compactMap { object in
             guard
                 let data = object.row,
-                let row = try? decoder.decode(SyncRow.self, from: data),
-                let entity = SyncEntity(rawValue: row.entity),
-                let description = NSEntityDescription.entity(forEntityName: entity.entityName, in: context)
+                let row = Log.sync.attempt("Parked row not read", { try decoder.decode(SyncRow.self, from: data) }),
+                let (entity, description) = describe(row)
             else {
                 context.delete(object)
                 return nil
@@ -208,16 +226,15 @@ final class SyncApplier {
         }
     }
     
+    // MARK: - Objects
+    
     private func prefetch(_ rows: [SyncRow]) throws {
         var ids: [String: Set<UUID>] = [:]
         
         for row in rows {
             ids[row.entity, default: []].insert(row.id)
             
-            guard
-                let entity = SyncEntity(rawValue: row.entity),
-                let description = NSEntityDescription.entity(forEntityName: entity.entityName, in: context)
-            else { continue }
+            guard let (entity, description) = describe(row) else { continue }
             
             for link in codec.links(in: row.payload, of: description, as: entity) {
                 ids[link.type, default: []].insert(link.id)
@@ -243,6 +260,15 @@ final class SyncApplier {
                 missing.insert(SyncKey(type: type, id: id))
             }
         }
+    }
+    
+    private func describe(_ row: SyncRow) -> (SyncEntity, NSEntityDescription)? {
+        guard let entity = SyncEntity(rawValue: row.entity) else { return nil }
+        if let description = descriptions[entity] { return (entity, description) }
+        guard let description = NSEntityDescription.entity(forEntityName: entity.entityName, in: context) else { return nil }
+        
+        descriptions[entity] = description
+        return (entity, description)
     }
     
     private func object(type: String, id: UUID) -> NSManagedObject? {

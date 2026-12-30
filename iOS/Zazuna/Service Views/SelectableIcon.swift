@@ -19,8 +19,8 @@ struct SelectableIcon<Icon: View>: View {
         Button(action: action) {
             content
         }
-        .buttonStyle(.plain)
-        .pointerHighlight(shape)
+        .buttonStyle(.pressable)
+        .pointerHighlight(ring)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -31,17 +31,22 @@ extension SelectableIcon {
     private var content: some View {
         icon
             .frame(width: size, height: size)
+            .background(Color.zazuna.background, in: tile)
             .padding(Metrics.selectionBorder * 2)
             .contentShape(.rect)
             .overlay {
-                shape.stroke(isSelected ? Color.zazuna.accent : Color.zazuna.clear, lineWidth: Metrics.selectionBorder)
+                ring.stroke(isSelected ? Color.zazuna.accent : Color.zazuna.clear, lineWidth: Metrics.selectionBorder)
             }
     }
 }
 
 // MARK: - Logic
 extension SelectableIcon {
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+    private var tile: RoundedRectangle {
+        RoundedRectangle(cornerRadius: size * Metrics.symbolCornerShare, style: .continuous)
+    }
+    
+    private var ring: RoundedRectangle {
+        RoundedRectangle(cornerRadius: size * Metrics.symbolCornerShare + Metrics.selectionBorder * 2, style: .continuous)
     }
 }

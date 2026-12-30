@@ -17,64 +17,53 @@ struct CatalogView: View {
     }
     
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(vm.title)
-                .navigationBarTitleDisplayMode(.inline)
-                .pinnedSearch(text: $vm.searchText, isPresented: $vm.isSearching, prompt: vm.searchPrompt)
-                .toolbar { toolbar }
-                .navigationDestination(item: $vm.newPayment) { payment in
-                    NavigationLazyView(
-                        PaymentFormView(payment: payment, isNew: true) { dismiss() }
-                    )
-                }
-        }
-        .barStyle()
+        content
+            .navigationTitle(vm.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .pinnedSearch(vm.search, prompt: vm.titles.search)
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
+            .toolbar { toolbar }
+            .navigationDestination(item: $vm.newPayment) { payment in
+                NavigationLazyView(
+                    PaymentFormView(payment: payment, isNew: true) { dismiss() }
+                )
+            }
     }
 }
 
 // MARK: - Builder
 extension CatalogView {
     private var content: some View {
-        List(vm.sections, rowContent: section)
+        List(vm.sections) { section($0) }
             .compactTopMargin()
             .scrollDismissesKeyboard(.immediately)
             .emptyState(vm.sections.isEmpty) { emptyState }
             .listScreenStyle(glow: Color.zazuna.glow)
-            .safeAreaInset(edge: .bottom) { customButton }
     }
     
     private var emptyState: some View {
         EmptyStateView(
             image: Image.system.search,
-            title: vm.emptyTitle,
+            title: vm.titles.noResults,
             message: vm.emptyMessage
         )
     }
     
-    private var customButton: some View {
-        Button(action: { open(vm.customPayment()) }) {
-            Text(vm.customTitle)
-                .fontWeight(.medium)
-                .frame(maxWidth: .infinity, minHeight: Metrics.hitTarget)
-        }
-        .prominentButtonStyle()
-        .buttonBorderShape(.capsule)
-        .tint(Color.zazuna.accent)
-        .padding(.horizontal)
-        .padding(.vertical, Metrics.barInset)
-        .background(.bar)
-    }
-    
+    @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            CloseButton(title: vm.closeTitle)
+            CloseButton(title: vm.titles.close)
+        }
+        
+        ToolbarItem(placement: .topBarTrailing) {
+            AddButton(title: vm.customTitle, action: { open(vm.customPayment()) })
+                .tint(Color.zazuna.accent)
         }
     }
     
     private func section(_ section: CatalogSection) -> some View {
         Section {
-            ForEach(section.services, content: row)
+            ForEach(section.services) { row(for: $0) }
         } header: {
             SectionTitle(title: section.title)
         }
@@ -91,6 +80,6 @@ extension CatalogView {
 // MARK: - Logic
 extension CatalogView {
     private func open(_ payment: Payment) {
-        $vm.isSearching.endSearch { vm.newPayment = payment }
+        vm.search.end { vm.newPayment = payment }
     }
 }

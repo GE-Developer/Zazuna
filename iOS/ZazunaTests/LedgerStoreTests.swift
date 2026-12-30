@@ -20,12 +20,8 @@ struct AssetEntryStoreTests {
     }
     
     private func stores() -> (assets: AssetStore, entries: AssetEntryStore) {
-        let assets = AssetStore(stack: stack)
+        let assets = AssetStore(stack: stack, purchases: Fixture.purchases())
         return (assets, AssetEntryStore(stack: stack, assetStore: assets))
-    }
-    
-    private func count(_ entity: String) throws -> Int {
-        try stack.context.count(for: NSFetchRequest<NSManagedObject>(entityName: entity))
     }
     
     @Test func entrySurvivesAReloadWithAllFields() throws {
@@ -78,7 +74,7 @@ struct AssetEntryStoreTests {
         #expect(entries.entries(of: flat.id).map(\.amount) == [3_000])
         #expect(entries.entries(of: flat.id).first?.kind == .income)
         #expect(entries.lastSaved?.amount == 3_000)
-        #expect(try count("AssetEntryEntity") == 1)
+        #expect(try stack.count(of: AssetEntryEntity.self) == 1)
     }
     
     @Test func deleteRemovesOnlyThatEntry() throws {
@@ -113,7 +109,7 @@ struct AssetEntryStoreTests {
         
         #expect(entries.storedCount(of: flat.id) == 0)
         #expect(entries.storedCount(of: car.id) == 1)
-        #expect(try count("AssetEntryEntity") == 1)
+        #expect(try stack.count(of: AssetEntryEntity.self) == 1)
     }
     
     @Test func savingWithoutTheAssetThrows() throws {
@@ -122,7 +118,7 @@ struct AssetEntryStoreTests {
         #expect(throws: (any Error).self) {
             try entries.save(Fixture.entry(.expense, 1))
         }
-        #expect(try count("AssetEntryEntity") == 0)
+        #expect(try stack.count(of: AssetEntryEntity.self) == 0)
     }
     
     @Test func lockedAssetHidesItsEntriesWithoutDeletingThem() throws {
@@ -175,80 +171,28 @@ struct AssetEntryStoreTests {
         #expect(entries.entry(id: entry.id)?.category == .other)
         #expect(entries.entry(id: entry.id)?.kind == .expense)
     }
-}
-
-@MainActor
-struct LedgerQAStoreTests {
-    private let stack = memoryStack()
-    
-    private func flat(minutesAgo: Double = 0) -> Asset {
-        var asset = Asset(name: "Квартира", amount: 1_000_000, currencyCode: "RUB", category: .realEstate)
-        asset.createdAt = Date(timeIntervalSinceNow: -minutesAgo * 60)
-        return asset
-    }
-    
-    @Test func ledgerReadsItsDaysAgainAfterATimeZoneChangeLikeTheSpendJournal() throws {
-        let spends = SpendStore(stack: stack)
-        let assets = AssetStore(stack: stack)
-        let entries = AssetEntryStore(stack: stack, assetStore: assets)
-        let asset = flat()
-        try assets.save(asset)
-        try entries.save(Fixture.entry(.expense, 1, on: "2026-11-01", assetID: asset.id))
-        try spends.save(Fixture.record(.spending, 1, on: "2026-11-01"))
-        _ = entries.entries(of: asset.id)
-        _ = spends.spends(inMonthOf: Fixture.day("2026-11-01"))
-        let spendRevision = spends.revision
-        let entryRevision = entries.revision
-        
-        NotificationCenter.default.post(name: .NSSystemTimeZoneDidChange, object: nil)
-        
-        #expect(spends.revision > spendRevision)
-        #expect(entries.revision > entryRevision)
-    }
     
     @Test func changingTheAssetCurrencyKeepsEveryEntryAndItsSnapshot() throws {
-        let assets = AssetStore(stack: stack)
-        let entries = AssetEntryStore(stack: stack, assetStore: assets)
-        var asset = flat()
-        try assets.save(asset)
-        var entry = Fixture.entry(.income, 900, category: .rent, code: "USD", assetID: asset.id)
+        let (assets, entries) = stores()
+        var flat = asset("Квартира")
+        try assets.save(flat)
+        var entry = Fixture.entry(.income, 900, category: .rent, code: "USD", assetID: flat.id)
         entry.assetAmount = 81_000
         entry.assetCode = "RUB"
         try entries.save(entry)
         
-        asset.currencyCode = "EUR"
-        try assets.save(asset)
+        flat.currencyCode = "EUR"
+        try assets.save(flat)
         
         #expect(assets.assets.map(\.currencyCode) == ["EUR"])
-        #expect(entries.entries(of: asset.id) == [entry])
+        #expect(entries.entries(of: flat.id) == [entry])
         #expect(try stack.count(of: AssetEntryEntity.self) == 1)
     }
     
-    @Test func editingAnAssetKeepsOneRecordAndItsPlaceAmongLockedOnes() throws {
-        let assets = AssetStore(stack: stack)
-        var first = flat(minutesAgo: 10)
-        var second = flat()
-        second.name = "Машина"
-        try assets.save(first)
-        try assets.save(second)
-        
-        first.name = "Дача"
-        first.amount = 2_000_000
-        try assets.save(first)
-        second.note = "Новая"
-        try assets.save(second)
-        
-        #expect(assets.assets.map(\.name) == ["Дача"])
-        #expect(assets.lockedAssets.map(\.note) == ["Новая"])
-        #expect(try stack.count(of: AssetEntity.self) == 2)
-        #expect(assets.lastAdded?.name == "Машина")
-    }
-    
-    @Test func everythingSurvivesARealFileAndANewStack() throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "Store.sqlite")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    @Test func anAssetWithItsEntriesSurvivesARealFileAndANewStack() throws {
+        let url = try TestPlace.storeURL()
         let firstStack = CoreDataStack(storeURL: url)
-        let assets = AssetStore(stack: firstStack)
+        let assets = AssetStore(stack: firstStack, purchases: Fixture.purchases())
         var asset = Asset(name: "Вклад", amount: Decimal(string: "15000.75")!, currencyCode: "USD", category: .deposits, customIcon: .card, note: "Тинькофф")
         asset.createdAt = Date(timeIntervalSinceReferenceDate: 800_000_000.25)
         try assets.save(asset)
@@ -258,7 +202,7 @@ struct LedgerQAStoreTests {
         try AssetEntryStore(stack: firstStack, assetStore: assets).save(withoutRate)
         
         let secondStack = CoreDataStack(storeURL: url)
-        let reloadedAssets = AssetStore(stack: secondStack)
+        let reloadedAssets = AssetStore(stack: secondStack, purchases: Fixture.purchases())
         let reloaded = AssetEntryStore(stack: secondStack, assetStore: reloadedAssets)
         
         #expect(reloadedAssets.assets == [asset])

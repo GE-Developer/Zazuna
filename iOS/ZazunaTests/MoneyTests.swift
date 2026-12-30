@@ -50,6 +50,21 @@ struct AmountParserTests {
         #expect(english.text(from: Decimal(string: "12.5")) == "12.5")
         #expect(russian.text(from: nil) == "")
     }
+    
+    @Test func pastedAmountsWithGroupingAreReadAsWholeNumbers() {
+        #expect(russian.amount(from: russian.sanitized("1 000,50", fractionDigits: 2)) == Decimal(string: "1000.5"))
+        #expect(russian.amount(from: russian.sanitized("1\u{00A0}000,50", fractionDigits: 2)) == Decimal(string: "1000.5"))
+        #expect(english.amount(from: english.sanitized("1,000,000", fractionDigits: 2)) == 1_000_000)
+        #expect(english.amount(from: english.sanitized("1,000.5", fractionDigits: 2)) == Decimal(string: "1000.5"))
+        #expect(russian.amount(from: russian.sanitized("1.000,5", fractionDigits: 2)) == Decimal(string: "1000.5"))
+    }
+    
+    @Test func fractionIsCutToTheCurrencyDigitsAndTheWholePartToTwelveDigits() {
+        #expect(russian.sanitized("0,005", fractionDigits: 2) == "0,00")
+        #expect(russian.sanitized("1500,5", fractionDigits: 0) == "1500")
+        #expect(russian.sanitized("1,2345", fractionDigits: 3) == "1,234")
+        #expect(russian.amount(from: "999999999999,99") == Decimal(string: "999999999999.99"))
+    }
 }
 
 struct CurrencyTests {
@@ -81,81 +96,72 @@ struct CurrencyTests {
 }
 
 struct MoneyFormatterTests {
-    private let formatter = MoneyFormatter(locale: Locale(identifier: "en_US"))
+    private let russian = MoneyFormatter(locale: Locale(identifier: "ru_RU"))
+    private let english = MoneyFormatter(locale: Locale(identifier: "en_US"))
     
     @Test func fullAndRoundedStrings() {
-        let strings = formatter.strings(Decimal(string: "1234.4")!, code: "USD")
+        let strings = english.strings(Decimal(string: "1234.4")!, code: "USD")
         
         #expect(strings.full == "$1,234.40")
         #expect(strings.rounded == "$1,234")
     }
     
     @Test func trimmedStringsDropZeroCents() {
-        #expect(formatter.trimmedStrings(1200, code: "USD").full == "$1,200")
-        #expect(formatter.trimmedStrings(Decimal(string: "12.5")!, code: "USD").full == "$12.50")
-    }
-}
-
-struct QAMoneyTests {
-    private let russian = MoneyFormatter(locale: Locale(identifier: "ru_RU"))
-    private let english = MoneyFormatter(locale: Locale(identifier: "en_US"))
-    private let russianParser = AmountParser(locale: Locale(identifier: "ru_RU"))
-    private let englishParser = AmountParser(locale: Locale(identifier: "en_US"))
-    
-    private func plain(_ text: String) -> String {
-        String(text.map { $0.isWhitespace ? " " : $0 })
+        #expect(english.trimmedStrings(1200, code: "USD").full == "$1,200")
+        #expect(english.trimmedStrings(Decimal(string: "12.5")!, code: "USD").full == "$12.50")
     }
     
     @Test func russianMoneyUsesSpacesCommaAndTrailingSymbol() {
         let strings = russian.strings(Decimal(string: "1234.5")!, code: "RUB")
         
-        #expect(plain(strings.full) == "1 234,50 ₽")
-        #expect(plain(strings.rounded) == "1 234 ₽")
-        #expect(plain(russian.string(Decimal(string: "999999999999.99")!, code: "RUB")) == "999 999 999 999,99 ₽")
+        #expect(Fixture.plain(strings.full) == "1 234,50 ₽")
+        #expect(Fixture.plain(strings.rounded) == "1 234 ₽")
+        #expect(Fixture.plain(russian.string(Decimal(string: "999999999999.99")!, code: "RUB")) == "999 999 999 999,99 ₽")
     }
     
     @Test func currenciesKeepTheirOwnFractionDigits() {
         #expect(english.string(1500, code: "JPY") == "¥1,500")
-        #expect(plain(english.string(Decimal(string: "1.5")!, code: "KWD")) == "KWD 1.500")
+        #expect(Fixture.plain(english.string(Decimal(string: "1.5")!, code: "KWD")) == "KWD 1.500")
         #expect(english.trimmedStrings(1500, code: "JPY").full == "¥1,500")
     }
     
     @Test func signedStringsUseARealMinus() {
         let strings = russian.signedStrings(Decimal(string: "-1234.5")!, code: "RUB")
         
-        #expect(plain(strings.full) == "\u{2212}1 234,50 ₽")
+        #expect(Fixture.plain(strings.full) == "\u{2212}1 234,50 ₽")
         #expect(!strings.rounded.contains("-"))
     }
     
-    @Test func pastedAmountsWithGroupingAreReadAsWholeNumbers() {
-        #expect(russianParser.amount(from: russianParser.sanitized("1 000,50", fractionDigits: 2)) == Decimal(string: "1000.5"))
-        #expect(russianParser.amount(from: russianParser.sanitized("1\u{00A0}000,50", fractionDigits: 2)) == Decimal(string: "1000.5"))
-        #expect(englishParser.amount(from: englishParser.sanitized("1,000,000", fractionDigits: 2)) == 1_000_000)
-        #expect(englishParser.amount(from: englishParser.sanitized("1,000.5", fractionDigits: 2)) == Decimal(string: "1000.5"))
-        #expect(russianParser.amount(from: russianParser.sanitized("1.000,5", fractionDigits: 2)) == Decimal(string: "1000.5"))
+    @Test func signsUseTrueMinusAndPlusAndZeroHasNone() {
+        let loss = russian.signedStrings(-18_650, code: "RUB")
+        let profit = russian.signedStrings(41_350, code: "RUB")
+        let zero = russian.signedStrings(0, code: "RUB")
+        
+        #expect(loss.full.hasPrefix("\u{2212}18"))
+        #expect(!loss.full.contains("-"))
+        #expect(profit.full.hasPrefix("+41"))
+        #expect(zero.full.first == "0")
     }
     
-    @Test func fractionIsCutToTheCurrencyDigitsAndTheWholePartToTwelveDigits() {
-        #expect(russianParser.sanitized("0,005", fractionDigits: 2) == "0,00")
-        #expect(russianParser.sanitized("1500,5", fractionDigits: 0) == "1500")
-        #expect(russianParser.sanitized("1,2345", fractionDigits: 3) == "1,234")
-        #expect(russianParser.amount(from: "999999999999,99") == Decimal(string: "999999999999.99"))
+    @Test func wholeAmountsHaveNoFraction() {
+        #expect(!russian.signedStrings(2_500, code: "RUB").full.contains(","))
+        #expect(russian.signedStrings(Decimal(string: "12.5")!, code: "RUB").full.contains(","))
     }
 }
 
 @MainActor
-struct CurrencyManagerQATests {
-    private func manager(defaults: UserDefaults = UserDefaults(suiteName: UUID().uuidString)!, cacheURL: URL? = nil) -> CurrencyManager {
+struct CurrencyManagerTests {
+    private func manager(defaults: UserDefaults = TestPlace.defaults(), cacheURL: URL? = nil) -> CurrencyManager {
         CurrencyManager(
             defaults: defaults,
-            cacheURL: cacheURL ?? FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+            cacheURL: cacheURL ?? TestPlace.root.appending(path: UUID().uuidString)
         )
     }
     
     @Test func freshInstallStartsWithTheCurrencyOfTheRegion() {
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let url = TestPlace.root.appending(path: UUID().uuidString)
         let fresh = { (identifier: String) in
-            CurrencyManager(defaults: UserDefaults(suiteName: UUID().uuidString)!, cacheURL: url, locale: Locale(identifier: identifier)).baseCode
+            CurrencyManager(defaults: TestPlace.defaults(), cacheURL: url, locale: Locale(identifier: identifier)).baseCode
         }
         
         #expect(fresh("ru_RU") == "RUB")
@@ -165,8 +171,8 @@ struct CurrencyManagerQATests {
     }
     
     @Test func savedBaseCurrencyWinsOverTheRegionAndTheFirstChoiceIsKept() {
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let url = TestPlace.root.appending(path: UUID().uuidString)
+        let defaults = TestPlace.defaults()
         let first = CurrencyManager(defaults: defaults, cacheURL: url, locale: Locale(identifier: "ru_RU"))
         let moved = CurrencyManager(defaults: defaults, cacheURL: url, locale: Locale(identifier: "de_DE"))
         
@@ -179,9 +185,8 @@ struct CurrencyManagerQATests {
     }
     
     @Test func baseCurrencyAndCachedRatesSurviveARestart() throws {
-        let defaults = UserDefaults(suiteName: UUID().uuidString)!
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "Rates.json")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let defaults = TestPlace.defaults()
+        let url = try TestPlace.folder().appending(path: "Rates.json")
         try JSONEncoder().encode(Fixture.rates).write(to: url)
         
         let first = manager(defaults: defaults, cacheURL: url)
@@ -199,8 +204,22 @@ struct CurrencyManagerQATests {
         #expect(second.convert(nine, from: "EUR", to: "USD") == ten)
     }
     
+    @Test func theClosuresOfASnapshotKeepItsRates() throws {
+        let currency = manager()
+        currency.baseCode = "RUB"
+        let empty = currency.conversion
+        let snapshot = CurrencySnapshot(baseCode: "RUB", rates: Fixture.rates)
+        
+        #expect(snapshot.conversion(10, "USD") == Decimal(900))
+        #expect(snapshot.conversion(10, "GEL") == nil)
+        #expect(snapshot.exchange(9, "EUR", "USD") == Decimal(10))
+        #expect(empty(10, "RUB") == Decimal(10))
+        #expect(empty(10, "USD") == nil)
+        #expect(currency.exchange(5, "GEL", "GEL") == Decimal(5))
+    }
+    
     @Test func brokenCacheMeansNoRatesAndSameCurrencyStillWorks() throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let url = try TestPlace.folder().appending(path: "Rates.json")
         try Data("{".utf8).write(to: url)
         let currency = manager(cacheURL: url)
         let five: Decimal = 5
@@ -231,10 +250,10 @@ struct CurrencyManagerQATests {
 @MainActor
 struct EntryCurrencyTests {
     private func manager(entry: String?) -> CurrencyManager {
-        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let defaults = TestPlace.defaults()
         defaults.set("RUB", forKey: AppStorageKey.baseCurrency.key)
         defaults.set(entry, forKey: AppStorageKey.entryCurrency.key)
-        return CurrencyManager(defaults: defaults, cacheURL: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        return CurrencyManager(defaults: defaults, cacheURL: TestPlace.root.appending(path: UUID().uuidString))
     }
     
     @Test func entryCurrencyFollowsTheMainOneUntilChosen() {

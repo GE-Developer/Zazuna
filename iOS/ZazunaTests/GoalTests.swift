@@ -85,9 +85,8 @@ struct GoalCalculatorTests {
         let today = Fixture.day("2026-11-28")
         let trip = goal(target: 120_000, deadline: "2027-05-01")
         
-        #expect(calculator.monthCount(until: Fixture.day("2027-05-01"), today: today) == 6)
-        #expect(calculator.monthCount(until: Fixture.day("2026-11-30"), today: today) == 1)
         #expect(calculator.monthlyNeed(of: trip, saved: 60_000, today: today) == 10_000)
+        #expect(calculator.monthlyNeed(of: goal(target: 120_000, deadline: "2026-11-30"), saved: 60_000, today: today) == 60_000)
         #expect(calculator.monthlyNeed(of: trip, saved: 120_000, today: today) == nil)
         #expect(calculator.monthlyNeed(of: goal(target: nil, deadline: "2027-05-01"), saved: 0, today: today) == nil)
     }
@@ -141,13 +140,12 @@ struct GoalCalculatorTests {
     }
     
     @Test func reachedGoalsComeFirstThenByDeadline() {
-        let today = Fixture.day("2026-11-28")
         let later = goal("Позже", deadline: "2027-08-01", minutesAgo: 3)
         let sooner = goal("Раньше", deadline: "2027-02-01", minutesAgo: 2)
         let open = goal("Без срока", minutesAgo: 1)
         let done = goal("Готово", target: 10)
         
-        let sorted = calculator.sorted([open, later, done, sooner], saved: [done.id: 10], today: today)
+        let sorted = calculator.sorted([open, later, done, sooner], saved: [done.id: 10])
         
         #expect(sorted.map(\.name) == ["Готово", "Раньше", "Позже", "Без срока"])
     }
@@ -225,16 +223,13 @@ struct GoalSplitDraftTests {
 @MainActor
 struct GoalStoreTests {
     private let stack = CoreDataStack(storeURL: URL(fileURLWithPath: "/dev/null"))
+    private let purchases = Fixture.purchases()
     
     private func stores() -> (incomes: SpendStore, goals: GoalStore, moves: GoalMoveStore, service: GoalService) {
         let incomes = SpendStore(stack: stack, kind: .income)
-        let goals = GoalStore(stack: stack)
+        let goals = GoalStore(stack: stack, purchases: purchases)
         let moves = GoalMoveStore(stack: stack, goalStore: goals, incomes: incomes)
         return (incomes, goals, moves, GoalService(incomes: incomes, goals: goals, moves: moves, exchange: Fixture.exchange))
-    }
-    
-    private func count(_ entity: String) throws -> Int {
-        try stack.context.count(for: NSFetchRequest<NSManagedObject>(entityName: entity))
     }
     
     @Test func goalSurvivesAReloadWithAllFields() throws {
@@ -244,7 +239,7 @@ struct GoalStoreTests {
         trip.note = "Грузия"
         try goals.save(trip)
         
-        let loaded = try #require(GoalStore(stack: stack).goal(id: trip.id))
+        let loaded = try #require(GoalStore(stack: stack, purchases: Fixture.purchases()).goal(id: trip.id))
         
         #expect(loaded.name == trip.name)
         #expect(loaded.icon == .trip)
@@ -290,8 +285,11 @@ struct GoalStoreTests {
         #expect(goals.activeGoals.map(\.id) == [first.id])
         #expect(goals.lockedGoals.map(\.id) == [second.id])
         #expect(goals.completedGoals.map(\.id) == [done.id])
-        #expect(!goals.canAdd(isPremium: false))
-        #expect(goals.canAdd(isPremium: true))
+        #expect(!goals.canAdd)
+        
+        purchases.testTier = .premium
+        
+        #expect(goals.canAdd)
     }
     
     @Test func incomeWithPartsIsSavedTogether() throws {
@@ -335,7 +333,7 @@ struct GoalStoreTests {
         try service.save(income: salary, shares: [])
         
         #expect(moves.parts(ofIncome: salary.id).isEmpty)
-        #expect(try count("SpendEntity") == 1)
+        #expect(try stack.count(of: SpendEntity.self) == 1)
     }
     
     @Test func lockedGoalPartsStayWhenTheIncomeIsEdited() throws {
@@ -395,7 +393,7 @@ struct GoalStoreTests {
         try goals.delete(trip)
         moves.refresh()
         
-        #expect(try count("GoalMoveEntity") == 0)
+        #expect(try stack.count(of: GoalMoveEntity.self) == 0)
         #expect(incomes.allSpends().count == 1)
     }
     
@@ -445,14 +443,14 @@ struct GoalStoreTests {
     }
     
     @Test func everythingSurvivesARealFileAndANewStack() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("goals-\(UUID().uuidString).sqlite")
+        let url = try TestPlace.storeURL()
         let trip = goal()
         let salary = Fixture.record(.income, 100_000)
         
         do {
             let stack = CoreDataStack(storeURL: url)
             let incomes = SpendStore(stack: stack, kind: .income)
-            let goals = GoalStore(stack: stack)
+            let goals = GoalStore(stack: stack, purchases: Fixture.purchases())
             let moves = GoalMoveStore(stack: stack, goalStore: goals, incomes: incomes)
             try goals.save(trip)
             try GoalService(incomes: incomes, goals: goals, moves: moves, exchange: Fixture.exchange)
@@ -461,12 +459,30 @@ struct GoalStoreTests {
         
         let stack = CoreDataStack(storeURL: url)
         let incomes = SpendStore(stack: stack, kind: .income)
-        let goals = GoalStore(stack: stack)
+        let goals = GoalStore(stack: stack, purchases: Fixture.purchases())
         let moves = GoalMoveStore(stack: stack, goalStore: goals, incomes: incomes)
         
         #expect(goals.goal(id: trip.id)?.name == trip.name)
         #expect(moves.parts(ofIncome: salary.id).map(\.amount) == [30_000])
         #expect(incomes.allSpends().map(\.amount) == [100_000])
+    }
+    
+    @Test func completingAGoalChangesOnlyTheDateOfTheStoredGoal() throws {
+        let usage = try Usage()
+        let trip = Goal(name: "Отпуск", currencyCode: "RUB", target: 150_000)
+        var renamed = trip
+        renamed.name = "Грузия"
+        try usage.goals.save(renamed)
+        
+        try usage.goals.setCompleted(trip, at: Usage.today)
+        
+        #expect(usage.goals.goal(id: trip.id)?.completedAt == Usage.today)
+        #expect(usage.goals.completedGoals.map(\.name) == ["Грузия"])
+        
+        try usage.goals.setCompleted(trip, at: nil)
+        
+        #expect(usage.goals.completedGoals.isEmpty)
+        #expect(usage.goals.activeGoals.map(\.id) == [trip.id])
     }
 }
 
@@ -499,7 +515,7 @@ struct GoalChartTests {
 
 @MainActor
 struct GoalExportTests {
-    @Test func movesBecomeRowsOldestFirstWithSigns() {
+    @Test func movesBecomeRowsOldestFirstWithSigns() async throws {
         let trip = goal()
         let moves = [
             move(.withdrawal, 5_000, on: "2026-11-25", goalID: trip.id, snapshot: (5_000, "RUB")),
@@ -507,9 +523,9 @@ struct GoalExportTests {
         ]
         
         let file = GoalExporter().file(for: moves, goals: [trip], today: Fixture.day("2026-11-28"), exchange: Fixture.exchange) { _ in nil }
-        let lines = file.text.split(whereSeparator: \.isNewline)
+        let lines = try await file.text().split(whereSeparator: \.isNewline)
         
-        #expect(lines.count == 3)
+        try #require(lines.count == 3)
         #expect(lines[1].contains("2026-11-05"))
         #expect(lines[2].contains("-5000"))
     }

@@ -25,7 +25,6 @@ struct RowOverflowModifier: ViewModifier {
     }
 }
 
-// MARK: - Bridge
 private struct RowOverflowBridge: UIViewRepresentable {
     func makeUIView(context: Context) -> RowOverflowBridgeView {
         RowOverflowBridgeView()
@@ -36,7 +35,6 @@ private struct RowOverflowBridge: UIViewRepresentable {
     }
 }
 
-// MARK: - Bridge View
 private final class RowOverflowBridgeView: UIView {
     private var held: [HeldView] = []
     
@@ -109,14 +107,12 @@ private final class RowOverflowBridgeView: UIView {
     }
 }
 
-// MARK: - Held View
 private struct HeldView {
     weak var view: UIView?
     let id: ObjectIdentifier
     let observation: NSKeyValueObservation
 }
 
-// MARK: - Registry
 @MainActor
 private enum RowOverflowRegistry {
     private static var holds: [ObjectIdentifier: (count: Int, wasClipping: Bool)] = [:]

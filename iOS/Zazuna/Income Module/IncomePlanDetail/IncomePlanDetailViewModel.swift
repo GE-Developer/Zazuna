@@ -39,11 +39,11 @@ final class IncomePlanDetailViewModel {
     }
     
     var nextDateText: String? {
-        schedule.nextDate(of: plan, received: received, today: today).map(days.string)
+        schedule.nextDate(of: plan, received: received, today: today).map { days.string($0) }
     }
     
     var categoryText: String {
-        category?.title ?? L10n("Payments.Section.noCategory")
+        category?.title ?? PaymentCategory.noCategoryTitle
     }
     
     var firstDateText: String {
@@ -59,11 +59,11 @@ final class IncomePlanDetailViewModel {
     }
     
     var activityTitle: String {
-        actions.activityTitle(for: plan)
+        plan.activityTitle
     }
     
     var pausedHint: String? {
-        guard plan.isArchived, let start = plan.pauses.last?.start else { return nil }
+        guard let start = plan.pausedSince else { return nil }
         return String(format: L10n("Income.Plan.paused.hint"), days.string(start))
     }
     
@@ -85,18 +85,6 @@ final class IncomePlanDetailViewModel {
         }
     }
     
-    func goalName(of goal: Goal) -> String {
-        goal.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L10n("Goals.unnamed") : goal.name
-    }
-    
-    var goalsTitle: String {
-        L10n("Goals.split")
-    }
-    
-    var noteTitle: String {
-        L10n("Spends.note")
-    }
-    
     var historyTitle: String {
         L10n("Income.history")
     }
@@ -105,7 +93,7 @@ final class IncomePlanDetailViewModel {
         L10n("Income.restore")
     }
     
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var received: [Spend] {
         incomeStore.spends(ofPlan: initialPlan.id)
@@ -121,7 +109,7 @@ final class IncomePlanDetailViewModel {
     
     let actions = IncomePlanActions()
     let spendActions = SpendActions()
-    let titles = DetailTitles()
+    let titles = CommonTitles()
     
     private let initialPlan: IncomePlan
     private let store = IncomePlanStore.shared
@@ -135,7 +123,7 @@ final class IncomePlanDetailViewModel {
     }
     
     func refreshToday() {
-        today = .now
+        today = AppDependencies.now
     }
     
     func edit() {
@@ -151,7 +139,8 @@ final class IncomePlanDetailViewModel {
     }
     
     func receivePending() {
-        pending.map(actions.openReceipt)
+        guard let pending else { return }
+        actions.openReceipt(pending)
     }
     
     func open(_ entry: IncomeHistoryEntry) {
@@ -184,5 +173,9 @@ final class IncomePlanDetailViewModel {
     
     func amount(of entry: IncomeHistoryEntry) -> MoneyStrings {
         factory.amount(of: entry)
+    }
+    
+    func goalName(of goal: Goal) -> String {
+        goal.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L10n("Goals.unnamed") : goal.name
     }
 }

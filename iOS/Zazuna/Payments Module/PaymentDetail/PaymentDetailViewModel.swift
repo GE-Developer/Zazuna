@@ -31,7 +31,7 @@ final class PaymentDetailViewModel {
     }
     
     var nextDateText: String? {
-        payment.isArchived ? nil : item.dueDate.map(days.string)
+        payment.isArchived ? nil : item.dueDate.map { days.string($0) }
     }
     
     var lastDateText: String? {
@@ -83,12 +83,6 @@ final class PaymentDetailViewModel {
         historyCalculator.history(of: payment, today: today)
     }
     
-    var unpricedText: String? {
-        let history = history
-        guard history.totalSpent != nil else { return nil }
-        return CostSummary(unpricedCount: history.unpricedCount).footerText
-    }
-    
     var canMarkPaid: Bool {
         latestDueDate != nil
     }
@@ -99,19 +93,19 @@ final class PaymentDetailViewModel {
     }
     
     var paidValue: String {
-        latestDueDate.map(days.string) ?? ""
+        latestDueDate.map { days.string($0) } ?? ""
     }
     
     var paidMoney: MoneyStrings? {
-        latestDueDate.flatMap { payment.paidAmount(on: $0) }.map(money)
+        latestDueDate.flatMap { payment.paidAmount(on: $0) }.map { money($0) }
     }
     
     var activityTitle: String {
-        actions.activityTitle(for: payment)
+        payment.activityTitle
     }
     
     var pausedHint: String? {
-        guard payment.isArchived, let start = payment.pauses.last?.start else { return nil }
+        guard let start = payment.pausedSince else { return nil }
         return String(format: L10n("PaymentDetail.paused.hint"), days.string(start))
     }
     
@@ -121,10 +115,6 @@ final class PaymentDetailViewModel {
     
     var upcomingTitle: String {
         L10n("PaymentDetail.upcoming")
-    }
-    
-    var purposeTitle: String {
-        L10n("PaymentForm.purpose")
     }
     
     var firstDateTitle: String {
@@ -144,7 +134,7 @@ final class PaymentDetailViewModel {
     }
     
     var websiteTitle: String {
-        L10n("PaymentDetail.website")
+        L10n("PaymentForm.website")
     }
     
     var reminderTitle: String {
@@ -155,7 +145,7 @@ final class PaymentDetailViewModel {
         L10n("PaymentDetail.totalSpent")
     }
     
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var remainingDates: [Date]? {
         guard !payment.isArchived else { return nil }
@@ -179,7 +169,7 @@ final class PaymentDetailViewModel {
     }
     
     let actions = PaymentActions()
-    let titles = DetailTitles()
+    let titles = CommonTitles()
     let settingsURL = AppLink.settings.url
     
     private let initialPayment: Payment
@@ -196,12 +186,14 @@ final class PaymentDetailViewModel {
         initialPayment = payment
     }
     
+    // MARK: - Actions
+    
     func checkNotifications() async {
         isNotificationsOff = await !reminders.isAllowed()
     }
     
     func refreshToday() {
-        today = .now
+        today = AppDependencies.now
     }
     
     func edit() {
@@ -209,11 +201,8 @@ final class PaymentDetailViewModel {
     }
     
     func markLatestPaid() {
-        latestDueDate.map { actions.markPaid(payment, on: $0) }
-    }
-    
-    func canSetPaid(_ entry: HistoryEntry) -> Bool {
-        entry.date <= today
+        guard let date = latestDueDate else { return }
+        actions.markPaid(payment, on: date)
     }
     
     func markPaid(_ entry: HistoryEntry) {
@@ -227,6 +216,12 @@ final class PaymentDetailViewModel {
     
     func requestDelete() {
         actions.requestDelete(payment)
+    }
+    
+    // MARK: - History
+    
+    func canSetPaid(_ entry: HistoryEntry) -> Bool {
+        entry.date <= today
     }
     
     func money(_ amount: Decimal?) -> MoneyStrings {

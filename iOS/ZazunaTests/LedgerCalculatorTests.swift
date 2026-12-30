@@ -70,6 +70,15 @@ struct LedgerTotalsTests {
         
         #expect(expenses == [.cleaning: 2_500, .utilities: 700])
     }
+    
+    @Test func yearAndAllTimeAgreeForEntriesOfOneYear() {
+        let entries = ["2026-01-01", "2026-06-15", "2026-12-31"].map { Fixture.entry(.income, 100, on: $0) }
+        let year = calculator.entries(entries, in: .year(Fixture.day("2026-03-03")))
+        
+        #expect(year.count == 3)
+        #expect(calculator.entries(entries, in: .all).count == 3)
+        #expect(calculator.entries(entries, in: .year(Fixture.day("2025-12-31"))).isEmpty)
+    }
 }
 
 struct LedgerCurrencyTests {
@@ -113,6 +122,27 @@ struct LedgerCurrencyTests {
         #expect(foreign.assetCode == "RUB")
         #expect(local.assetAmount == 10)
         #expect(missing.assetAmount == nil)
+    }
+    
+    @Test func snapshotWithoutRateKeepsTheEntryButLeavesItOutUntilARateAppears() {
+        let entry = calculator.snapshot(of: Fixture.entry(.expense, 10, code: "GEL"), assetCode: "RUB", exchange: Fixture.noExchange)
+        
+        #expect(entry.assetAmount == nil)
+        #expect(entry.assetCode == "RUB")
+        #expect(calculator.summary(of: [entry], code: "RUB", exchange: Fixture.noExchange) == LedgerSummary(excludedCount: 1))
+        
+        let rated = { (amount: Decimal, source: String, target: String) -> Decimal? in
+            source == "GEL" && target == "RUB" ? amount * 30 : nil
+        }
+        #expect(calculator.summary(of: [entry], code: "RUB", exchange: rated).expense == 300)
+    }
+    
+    @Test func snapshotOfAnotherAssetCurrencyIsNotUsed() {
+        let entry = calculator.snapshot(of: Fixture.entry(.income, 90, code: "RUB"), assetCode: "USD", exchange: Fixture.exchange)
+        
+        #expect(entry.assetAmount == 1)
+        #expect(calculator.amount(of: entry, in: "EUR", exchange: Fixture.exchange) == Decimal(string: "0.9"))
+        #expect(calculator.amount(of: entry, in: "USD", exchange: Fixture.noExchange) == 1)
     }
 }
 
@@ -182,12 +212,25 @@ struct LedgerTrendTests {
         #expect(trend([Fixture.entry(.income, 100, on: "2024-01-01")]) == nil)
         #expect(trend([]) == nil)
     }
+    
+    @Test func trendIgnoresAnEntryOfTomorrowAndCountsTodayInTheWindow() {
+        let entries = [
+            Fixture.entry(.expense, 3_000, on: "2026-11-27"),
+            Fixture.entry(.expense, 9_000, on: "2026-11-28")
+        ]
+        
+        #expect(calculator.trend(of: entries, value: 1_000_000, code: "RUB", today: today, exchange: Fixture.exchange) == .ownership(monthly: 3_000, excludedCount: 0))
+    }
 }
 
 struct LedgerEntryDefaultsTests {
     private let calculator = AssetLedgerCalculator(calendar: Fixture.calendar)
     private let flat = Asset(name: "Квартира", amount: 12_500_000, currencyCode: "RUB", category: .realEstate)
     private let today = Fixture.day("2026-11-27")
+    
+    private func snapshotted(_ entry: AssetEntry, assetCode: String) -> AssetEntry {
+        calculator.snapshot(of: entry, assetCode: assetCode, exchange: Fixture.exchange)
+    }
     
     @Test func preferredKindFollowsTheAssetTypeAndThenTheLastEntry() {
         #expect(calculator.preferredKind(of: [], category: .deposits) == .income)
@@ -265,6 +308,28 @@ struct LedgerEntryDefaultsTests {
         #expect(copy.amount == 52_000)
         #expect(copy.choice == original.choice)
     }
+    
+    @Test func draftAfterTheAssetCurrencyChangedUsesTheNewAssetCurrency() {
+        var flat = Asset(name: "Квартира", amount: 150_000, currencyCode: "USD", category: .realEstate)
+        let entries = [
+            snapshotted(Fixture.entry(.expense, 40, category: .utilities, code: "USD", minutesAgo: 60), assetCode: "USD"),
+            snapshotted(Fixture.entry(.income, 900, category: .rent, code: "USD", minutesAgo: 30), assetCode: "USD")
+        ]
+        flat.currencyCode = "RUB"
+        
+        let draft = calculator.draft(for: flat, kind: .expense, entries: entries, today: today)
+        
+        #expect(draft.currencyCode == "RUB")
+    }
+    
+    @Test func draftKeepsAForeignCurrencyChosenAfterTheAssetCurrency() {
+        let flat = Asset(name: "Квартира", amount: 12_500_000, currencyCode: "RUB", category: .realEstate)
+        let entries = [snapshotted(Fixture.entry(.expense, 20, category: .cleaning, code: "USD"), assetCode: "RUB")]
+        
+        let draft = calculator.draft(for: flat, kind: .expense, entries: entries, today: today)
+        
+        #expect(draft.currencyCode == "USD")
+    }
 }
 
 struct LedgerCategoryTests {
@@ -296,7 +361,6 @@ struct LedgerCategoryTests {
         #expect(AssetEntryCategory.other.colorIndex == nil)
         #expect(AssetEntryCategory.other.shareID == nil)
     }
-
 }
 
 struct LedgerShareTests {
@@ -349,10 +413,14 @@ struct LedgerShareTests {
 
 @MainActor
 struct LedgerItemFactoryTests {
-    private let factory = LedgerItemFactory()
+    private let factory: LedgerItemFactory
     private let flat = Asset(name: "Квартира", amount: 1_000_000, currencyCode: "RUB", category: .realEstate)
     private let today = Fixture.day("2026-11-27")
     private let money = MoneyFormatter(locale: LanguageManager.shared.locale)
+    
+    init() throws {
+        factory = try Usage().run { LedgerItemFactory() }
+    }
     
     @Test func monthJournalIsGroupedByDayNewestFirstWithNetTotals() {
         let entries = [
@@ -399,101 +467,11 @@ struct LedgerItemFactoryTests {
         #expect(!line.isIncome)
         #expect(factory.groups(of: entries, asset: flat, byMonth: false, today: today).first?.total != exact)
     }
-}
-
-struct SignedMoneyTests {
-    private let russian = MoneyFormatter(locale: Locale(identifier: "ru_RU"))
     
-    @Test func signsUseTrueMinusAndPlusAndZeroHasNone() {
-        let loss = russian.signedStrings(-18_650, code: "RUB")
-        let profit = russian.signedStrings(41_350, code: "RUB")
-        let zero = russian.signedStrings(0, code: "RUB")
+    @Test func approximateTotalIsReadWithTheBalancePhrase() {
+        let summary = LedgerSummary(income: 100, expense: 8_000, excludedCount: 1)
+        let exact = money.signedStrings(-7_900, code: "RUB")
         
-        #expect(loss.full.hasPrefix("\u{2212}18"))
-        #expect(!loss.full.contains("-"))
-        #expect(profit.full.hasPrefix("+41"))
-        #expect(zero.full.first == "0")
-    }
-    
-    @Test func wholeAmountsHaveNoFraction() {
-        #expect(!russian.signedStrings(2_500, code: "RUB").full.contains(","))
-        #expect(russian.signedStrings(Decimal(string: "12.5")!, code: "RUB").full.contains(","))
-    }
-    
-    @Test func ratioUsesTrueMinusAndOneDecimal() {
-        let percent = PercentFormatter(locale: Locale(identifier: "ru_RU"))
-        
-        #expect(percent.ratioString(0.033).hasPrefix("3,3"))
-        #expect(percent.ratioString(-0.004).hasPrefix("\u{2212}0,4"))
-    }
-}
-
-struct LedgerQAAssetsTests {
-    private let calculator = AssetLedgerCalculator(calendar: Fixture.calendar)
-    private let today = Fixture.day("2026-11-27")
-    
-    private func snapshotted(_ entry: AssetEntry, assetCode: String) -> AssetEntry {
-        calculator.snapshot(of: entry, assetCode: assetCode, exchange: Fixture.exchange)
-    }
-    
-    @Test func draftAfterTheAssetCurrencyChangedUsesTheNewAssetCurrency() {
-        var flat = Asset(name: "Квартира", amount: 150_000, currencyCode: "USD", category: .realEstate)
-        let entries = [
-            snapshotted(Fixture.entry(.expense, 40, category: .utilities, code: "USD", minutesAgo: 60), assetCode: "USD"),
-            snapshotted(Fixture.entry(.income, 900, category: .rent, code: "USD", minutesAgo: 30), assetCode: "USD")
-        ]
-        flat.currencyCode = "RUB"
-        
-        let draft = calculator.draft(for: flat, kind: .expense, entries: entries, today: today)
-        
-        #expect(draft.currencyCode == "RUB")
-    }
-    
-    @Test func draftKeepsAForeignCurrencyChosenAfterTheAssetCurrency() {
-        let flat = Asset(name: "Квартира", amount: 12_500_000, currencyCode: "RUB", category: .realEstate)
-        let entries = [snapshotted(Fixture.entry(.expense, 20, category: .cleaning, code: "USD"), assetCode: "RUB")]
-        
-        let draft = calculator.draft(for: flat, kind: .expense, entries: entries, today: today)
-        
-        #expect(draft.currencyCode == "USD")
-    }
-    
-    @Test func snapshotWithoutRateKeepsTheEntryButLeavesItOutUntilARateAppears() {
-        let entry = calculator.snapshot(of: Fixture.entry(.expense, 10, code: "GEL"), assetCode: "RUB", exchange: Fixture.noExchange)
-        
-        #expect(entry.assetAmount == nil)
-        #expect(entry.assetCode == "RUB")
-        #expect(calculator.summary(of: [entry], code: "RUB", exchange: Fixture.noExchange) == LedgerSummary(excludedCount: 1))
-        
-        let rated = { (amount: Decimal, source: String, target: String) -> Decimal? in
-            source == "GEL" && target == "RUB" ? amount * 30 : nil
-        }
-        #expect(calculator.summary(of: [entry], code: "RUB", exchange: rated).expense == 300)
-    }
-    
-    @Test func snapshotOfAnotherAssetCurrencyIsNotUsed() {
-        let entry = snapshotted(Fixture.entry(.income, 90, code: "RUB"), assetCode: "USD")
-        
-        #expect(entry.assetAmount == 1)
-        #expect(calculator.amount(of: entry, in: "EUR", exchange: Fixture.exchange) == Decimal(string: "0.9"))
-        #expect(calculator.amount(of: entry, in: "USD", exchange: Fixture.noExchange) == 1)
-    }
-    
-    @Test func trendIgnoresAnEntryOfTomorrowAndCountsTodayInTheWindow() {
-        let entries = [
-            Fixture.entry(.expense, 3_000, on: "2026-11-27"),
-            Fixture.entry(.expense, 9_000, on: "2026-11-28")
-        ]
-        
-        #expect(calculator.trend(of: entries, value: 1_000_000, code: "RUB", today: today, exchange: Fixture.exchange) == .ownership(monthly: 3_000, excludedCount: 0))
-    }
-    
-    @Test func yearAndAllTimeAgreeForEntriesOfOneYear() {
-        let entries = ["2026-01-01", "2026-06-15", "2026-12-31"].map { Fixture.entry(.income, 100, on: $0) }
-        let year = calculator.entries(entries, in: .year(Fixture.day("2026-03-03")))
-        
-        #expect(year.count == 3)
-        #expect(calculator.entries(entries, in: .all).count == 3)
-        #expect(calculator.entries(entries, in: .year(Fixture.day("2025-12-31"))).isEmpty)
+        #expect(factory.total(of: summary, code: "RUB").spokenText == String(format: L10n("Amount.converted.spoken"), exact.spokenText))
     }
 }

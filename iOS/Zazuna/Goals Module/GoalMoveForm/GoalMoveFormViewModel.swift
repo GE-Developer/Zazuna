@@ -39,7 +39,7 @@ final class GoalMoveFormViewModel {
     }
     
     var previewItem: GoalItem {
-        factory.item(for: goal, moves: otherMoves + [editedMove], today: .now)
+        factory.item(for: goal, moves: otherMoves + [editedMove], today: AppDependencies.now)
     }
     
     var canSave: Bool {
@@ -47,14 +47,17 @@ final class GoalMoveFormViewModel {
     }
     
     var hint: String? {
-        guard !isDeposit else { return L10n("Goals.deposit.hint") }
-        guard !isUnpriced else { return L10n("Assets.noRate") }
-        guard isOverdrawn else { return nil }
-        return String(format: L10n("Goals.withdrawal.hint"), money.roundedStrings(available, code: goal.currencyCode).full)
+        if !isDeposit, isUnpriced {
+            return L10n("Assets.noRate")
+        }
+        if !isDeposit, isOverdrawn {
+            return String(format: L10n("Goals.withdrawal.hint"), money.roundedStrings(available, code: goal.currencyCode).full)
+        }
+        return hints.amount
     }
     
     var today: Date {
-        Calendar.zazuna.startOfDay(for: .now)
+        Calendar.zazuna.startOfDay(for: AppDependencies.now)
     }
     
     var kindTitle: String {
@@ -74,15 +77,15 @@ final class GoalMoveFormViewModel {
     }
     
     private var available: Decimal {
-        calculator.balance(of: otherMoves, code: goal.currencyCode, exchange: currency.convert).saved
+        calculator.balance(of: otherMoves, code: goal.currencyCode, exchange: currency.exchange).saved
     }
     
     private var isUnpriced: Bool {
-        move.kind == .withdrawal && calculator.amount(of: editedMove, in: goal.currencyCode, exchange: currency.convert) == nil
+        move.kind == .withdrawal && calculator.amount(of: editedMove, in: goal.currencyCode, exchange: currency.exchange) == nil
     }
     
     private var isOverdrawn: Bool {
-        guard move.kind == .withdrawal, let amount = calculator.amount(of: editedMove, in: goal.currencyCode, exchange: currency.convert) else {
+        guard move.kind == .withdrawal, let amount = calculator.amount(of: editedMove, in: goal.currencyCode, exchange: currency.exchange) else {
             return false
         }
         
@@ -90,17 +93,7 @@ final class GoalMoveFormViewModel {
     }
     
     private var editedMove: GoalMove {
-        var edited = move
-        edited.note = move.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.amount = amount.value ?? 0
-        edited.day = Calendar.zazuna.startOfDay(for: move.day)
-        
-        let isRepriced = edited.amount != initialMove.amount
-            || edited.currencyCode != initialMove.currencyCode
-            || edited.goalCode != goal.currencyCode
-            || edited.goalAmount == nil
-        
-        return isRepriced ? calculator.snapshot(of: edited, goalCode: goal.currencyCode, exchange: currency.convert) : edited
+        calculator.edited(move, amount: amount.value, from: initialMove, goalCode: goal.currencyCode, exchange: currency.exchange)
     }
     
     private var money: MoneyFormatter {
@@ -108,8 +101,9 @@ final class GoalMoveFormViewModel {
     }
     
     let actions = GoalMoveActions()
-    let titles = FormTitles()
+    let titles = CommonTitles()
     let isNew: Bool
+    let hints: AIMarkHints
     
     private let initialMove: GoalMove
     private let store = GoalStore.shared
@@ -119,9 +113,10 @@ final class GoalMoveFormViewModel {
     private let factory = GoalItemFactory()
     private let calculator = GoalCalculator()
     
-    init(move: GoalMove) {
+    init(move: GoalMove, original: GoalMove? = nil, marks: Set<AIField> = []) {
         self.move = move
-        initialMove = move
+        hints = AIMarkHints(marks: marks)
+        initialMove = original ?? move
         isNew = GoalMoveStore.shared.move(id: move.id) == nil
         amount = AmountInput(move.amount > 0 ? move.amount : nil)
     }
@@ -142,6 +137,6 @@ final class GoalMoveFormViewModel {
         guard kind != move.kind else { return }
         
         move.kind = kind
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
 }

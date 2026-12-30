@@ -9,15 +9,10 @@ import Foundation
 
 struct Plist {
     enum Key: String {
-        case appID = "App ID"
-        case developerLink = "Developer Link"
-        case termsOfUse = "Terms of Use"
-        case privacyPolicy = "Privacy Policy"
-        case lifetimePurchase = "Lifetime Purchase"
-        case monthlySubscription = "Monthly Subscription"
         case exchangeRatesURL = "Exchange Rates URL"
         case exchangeRatesMirrorURL = "Exchange Rates Mirror URL"
         case iconSearchURL = "Icon Search URL"
+        case revenueCatAPIKey = "RevenueCat API Key"
         case supabaseURL = "Supabase URL"
         case supabaseKey = "Supabase Key"
     }

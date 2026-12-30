@@ -12,6 +12,7 @@ struct RowValue: View {
     let subtitle: String?
     var subtitleFont = Font.caption
     var moneyColor = Color.zazuna.mainText
+    var subtitleColor = Color.zazuna.secondaryText
     var subtitleLines: Int? = 2
     
     var body: some View {
@@ -22,15 +23,15 @@ struct RowValue: View {
 // MARK: - Builder
 extension RowValue {
     private var content: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        VStack(alignment: .trailing, spacing: Metrics.spaceXXS) {
             MoneyLabel(money: money)
-                .fontDesign(.monospaced)
+                .monospacedDigit()
                 .foregroundStyle(moneyColor)
             
             if let subtitle {
                 Text(subtitle)
                     .font(subtitleFont)
-                    .foregroundStyle(Color.zazuna.secondaryText)
+                    .foregroundStyle(subtitleColor)
                     .lineLimit(subtitleLines)
                     .multilineTextAlignment(.trailing)
             }

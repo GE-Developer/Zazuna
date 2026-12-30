@@ -21,5 +21,4 @@ struct Asset: Identifiable, Hashable {
         get { customIcon ?? category.icon }
         set { customIcon = newValue == category.icon ? nil : newValue }
     }
-
 }

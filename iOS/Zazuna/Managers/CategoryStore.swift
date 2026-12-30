@@ -11,14 +11,14 @@ import Foundation
 @Observable
 final class CategoryStore {
     private(set) var categories: [PaymentCategory] = []
-    
-    static let shared = CategoryStore()
+    private(set) var revision = 0
     
     private let stack: CoreDataStack
+    private let chunkSize = 100
     
     init(stack: CoreDataStack = .shared) {
         self.stack = stack
-        try? reload()
+        refresh()
         stack.observeChanges { [weak self] in self?.refresh() }
     }
     
@@ -53,11 +53,12 @@ final class CategoryStore {
     }
     
     func reorder(_ ids: [UUID]) throws {
-        for (order, id) in ids.enumerated() {
-            try stack.first(CategoryEntity.self, id: id)?.sortOrder = Int32(order)
+        try stack.save {
+            for (order, id) in ids.enumerated() {
+                try stack.first(CategoryEntity.self, id: id)?.sortOrder = Int32(order)
+            }
         }
         
-        try stack.save()
         try reload()
     }
     
@@ -69,16 +70,23 @@ final class CategoryStore {
         try reload()
     }
     
-    func delete(_ category: PaymentCategory) throws {
-        guard let entity = try stack.first(CategoryEntity.self, id: category.id) else { return }
+    func delete(_ category: PaymentCategory) async throws {
+        let categoryID = category.id as NSUUID
+        let spendIDs: [UUID] = try stack.distinctValues(of: "id", in: SpendEntity.self, predicate: NSPredicate(format: "category.id == %@", categoryID))
         
-        stack.context.delete(entity)
-        try stack.save()
+        try await stack.saveInChunks(spendIDs, size: chunkSize) { chunk in
+            try stack.save {
+                let predicate = NSPredicate(format: "category.id == %@ AND id IN %@", categoryID, chunk.map { $0 as NSUUID })
+                try stack.fetch(SpendEntity.self, predicate: predicate, sortedBy: []).forEach { $0.category = nil }
+            }
+        }
+        
+        guard try stack.delete(CategoryEntity.self, id: category.id) else { return }
         try reload()
     }
     
     func refresh() {
-        try? reload()
+        Log.store.attempt("Categories not loaded") { try reload() }
     }
     
     private func reload() throws {
@@ -86,8 +94,18 @@ final class CategoryStore {
             .fetch(CategoryEntity.self, sortedBy: #keyPath(CategoryEntity.sortOrder))
             .compactMap(\.paymentCategory)
         
-        categories = PaymentCategory.resolvingColors(CategoryKind.allCases.flatMap { kind in
+        categories = CategoryKind.allCases.flatMap { kind in
             stored.filter { $0.kind == kind }
-        })
+        }
+        revision += 1
     }
+}
+
+// MARK: - Shared
+extension CategoryStore {
+    static var shared: CategoryStore {
+        AppDependencies.scoped?.categories ?? live
+    }
+    
+    private static let live = CategoryStore()
 }

@@ -21,7 +21,7 @@ struct CurrencyFactory {
             name: name.capitalizedFirst(with: locale),
             symbol: symbol(for: code),
             country: region.flatMap { locale.localizedString(forRegionCode: $0) },
-            flag: region.map(flag)
+            flag: region.map { flag(for: $0) }
         )
     }
     

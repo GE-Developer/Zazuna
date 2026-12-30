@@ -23,7 +23,6 @@ extension LedgerHeader {
             amount: vm.headerAmount,
             shares: vm.shares,
             focus: vm.focus,
-            topInset: 8,
             amountColor: vm.isHeaderIncome ? Color.zazuna.income : Color.zazuna.mainText,
             amountValue: vm.headerValue
         ) {
@@ -34,6 +33,7 @@ extension LedgerHeader {
         } footer: {
             footer
         }
+        .clearRow(top: Metrics.spaceL)
     }
     
     private var periodMenu: some View {
@@ -67,7 +67,7 @@ extension LedgerHeader {
     @ViewBuilder
     private var tiles: some View {
         if vm.showsTiles {
-            HStack(spacing: 8) {
+            HStack(spacing: Metrics.spaceS) {
                 tile(.income)
                 tile(.expense)
             }
@@ -75,7 +75,7 @@ extension LedgerHeader {
     }
     
     private var footer: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: Metrics.spaceXS) {
             if let trend = vm.trend {
                 trendText(trend)
                 
@@ -117,7 +117,7 @@ extension LedgerHeader {
     private func trendText(_ trend: LedgerTrendText) -> Text {
         Text(trend.lead + " ")
             + Text(trend.money)
-                .monospaced()
+                .monospacedDigit()
                 .foregroundStyle(trend.isIncome ? Color.zazuna.income : Color.zazuna.mainText)
             + Text(trend.tail.map { " " + $0 } ?? "")
     }

@@ -9,11 +9,7 @@ import Foundation
 
 struct AppleNameStore {
     private let key = AppStorageKey.pendingAppleNames.key
-    private let defaults: UserDefaults
-    
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-    }
+    private let defaults = AppDependencies.defaults
     
     func save(_ name: PersonName, for appleUserID: String) {
         guard !name.isEmpty else { return }

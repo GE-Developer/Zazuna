@@ -22,15 +22,13 @@ final class LaunchViewModel {
         stack.failure == .noSpace ? L10n("Store.failed.space") : L10n("Store.failed.message")
     }
     
-    var retryTitle: String {
-        L10n("Store.retry")
-    }
+    let titles = CommonTitles()
     
     private let stack = CoreDataStack.shared
     private let haptics = HapticsManager.shared
     
     func retry() {
         stack.load()
-        haptics.notification(type: stack.isReady ? .success : .error)
+        haptics.play(stack.isReady ? .success : .error)
     }
 }

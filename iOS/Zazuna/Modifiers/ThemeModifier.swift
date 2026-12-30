@@ -13,10 +13,13 @@ struct ThemeModifier: ViewModifier {
     
     func body(content: Content) -> some View {
         content
-            .onAppear(perform: apply)
+            .onAppear { apply() }
             .onChange(of: theme) { apply() }
     }
-    
+}
+
+// MARK: - Logic
+extension ThemeModifier {
     private var style: UIUserInterfaceStyle {
         switch theme {
         case .system: .unspecified
@@ -28,7 +31,7 @@ struct ThemeModifier: ViewModifier {
     private func apply() {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
+            .flatMap { $0.windows }
             .forEach { $0.overrideUserInterfaceStyle = style }
     }
 }

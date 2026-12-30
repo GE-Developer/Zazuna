@@ -10,6 +10,8 @@ import Foundation
 struct DebtItem: Identifiable, Hashable {
     var color: ShareColor
     
+    var id: UUID { debt.id }
+    
     let debt: Debt
     let left: MoneyStrings
     let leftAmount: Decimal
@@ -20,6 +22,4 @@ struct DebtItem: Identifiable, Hashable {
     let subtitle: String?
     let progress: Double?
     let monthlyNeed: Decimal?
-    
-    var id: UUID { debt.id }
 }

@@ -37,14 +37,11 @@ extension CostCaption {
     }
     
     private var capsule: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Metrics.labelGap) {
             text
                 .foregroundStyle(Color.zazuna.mainText)
                 .fitsOneLine()
-            Image.system.expand
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.zazuna.secondaryText)
-                .accessibilityHidden(true)
+            ExpandMark()
         }
         .capsuleBackground()
         .tapArea(height: hitInset)

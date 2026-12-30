@@ -24,7 +24,7 @@ struct GoalService {
         self.incomes = incomes
         self.goals = goals
         self.moves = moves
-        self.exchange = exchange ?? { CurrencyManager.shared.convert($0, from: $1, to: $2) }
+        self.exchange = exchange ?? { [currency = CurrencyManager.shared] in currency.convert($0, from: $1, to: $2) }
     }
     
     func save(income: Spend, shares: [GoalShare]) throws {

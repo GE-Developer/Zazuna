@@ -6,8 +6,10 @@
 //
 
 struct IconSuggestion: Identifiable, Hashable {
+    var id: PaymentIcon { icon }
+    
+    var bundleID: String?
+    
     let name: String
     let icon: PaymentIcon
-    
-    var id: PaymentIcon { icon }
 }

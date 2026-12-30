@@ -47,4 +47,11 @@ enum DayPeriod: CaseIterable {
         case .night: L10n("Greeting.Named.night \(isolated)")
         }
     }
+    
+    @MainActor
+    static func greeting(at date: Date, name: String?) -> String {
+        let period = DayPeriod(date: date)
+        guard let name, !name.isEmpty else { return period.greeting }
+        return period.greeting(name: name)
+    }
 }

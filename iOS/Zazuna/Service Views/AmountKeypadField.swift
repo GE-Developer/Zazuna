@@ -17,12 +17,13 @@ struct AmountKeypadField: UIViewRepresentable {
     let placeholder: String
     let separator: String?
     var textColor: Color?
+    var fontSize: CGFloat = 20
+    var isCentered = false
     
     @Binding var isActive: Bool
     @Binding var text: String
     
     private let keypadHeight: CGFloat = 280
-    private let fontSize: CGFloat = 20
     
     func makeCoordinator() -> Coordinator {
         Coordinator(text: $text, isActive: $isActive)
@@ -30,9 +31,9 @@ struct AmountKeypadField: UIViewRepresentable {
     
     func makeUIView(context: Context) -> UITextField {
         let field = UITextField()
-        field.font = .monospacedSystemFont(ofSize: fontSize, weight: .semibold)
+        field.font = font
         field.textColor = uiTextColor
-        field.placeholder = placeholder
+        field.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: Color.zazuna.secondaryText.uiColor])
         field.accessibilityLabel = title
         field.keyboardType = .decimalPad
         field.semanticContentAttribute = semanticContent
@@ -52,8 +53,10 @@ struct AmountKeypadField: UIViewRepresentable {
         context.coordinator.isActive = $isActive
         field.inputView?.overrideUserInterfaceStyle = colorScheme == .dark ? .dark : .light
         field.textColor = uiTextColor
+        field.font = font
         field.semanticContentAttribute = semanticContent
         field.textAlignment = textAlignment
+        field.accessibilityLabel = title
         
         if context.coordinator.separator != separator || context.coordinator.digits != digits {
             field.inputView = keypad(for: field, coordinator: context.coordinator)
@@ -74,8 +77,58 @@ struct AmountKeypadField: UIViewRepresentable {
         }
     }
     
+    @MainActor
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var text: Binding<String>
+        var isActive: Binding<Bool>
+        var separator: String?
+        var digits: [String] = []
+        
+        init(text: Binding<String>, isActive: Binding<Bool>) {
+            self.text = text
+            self.isActive = isActive
+        }
+        
+        @objc func textChanged(_ field: UITextField) {
+            text.wrappedValue = field.text ?? ""
+        }
+        
+        func textFieldDidBeginEditing(_ textField: UITextField) {
+            Task { @MainActor [weak textField] in
+                guard let textField else { return }
+                textField.selectedTextRange = textField.textRange(from: textField.endOfDocument, to: textField.endOfDocument)
+            }
+            guard !isActive.wrappedValue else { return }
+            isActive.wrappedValue = true
+        }
+        
+        func textFieldDidEndEditing(_ textField: UITextField) {
+            guard isActive.wrappedValue else { return }
+            isActive.wrappedValue = false
+        }
+        
+        func textField(
+            _ textField: UITextField,
+            shouldChangeCharactersIn range: NSRange,
+            replacementString string: String
+        ) -> Bool {
+            string.count != 1 || string.allSatisfy { $0.isNumber || ",.\(separator ?? "")".contains($0) }
+        }
+        
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            textField.resignFirstResponder()
+        }
+    }
+}
+
+// MARK: - Logic
+extension AmountKeypadField {
+    private var font: UIFont {
+        .monospacedDigitSystemFont(ofSize: fontSize, weight: isCentered ? .medium : .semibold)
+    }
+    
     private var uiTextColor: UIColor? {
-        textColor.map { UIColor($0) }
+        textColor?.uiColor
     }
     
     private var digits: [String] {
@@ -87,7 +140,8 @@ struct AmountKeypadField: UIViewRepresentable {
     }
     
     private var textAlignment: NSTextAlignment {
-        layoutDirection == .rightToLeft ? .right : .left
+        guard !isCentered else { return .center }
+        return layoutDirection == .rightToLeft ? .right : .left
     }
     
     private func keypad(for field: UITextField, coordinator: Coordinator) -> UIView {
@@ -120,47 +174,5 @@ struct AmountKeypadField: UIViewRepresentable {
         content.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(content)
         return view
-    }
-}
-
-// MARK: - Coordinator
-extension AmountKeypadField {
-    @MainActor
-    final class Coordinator: NSObject, UITextFieldDelegate {
-        var text: Binding<String>
-        var isActive: Binding<Bool>
-        var separator: String?
-        var digits: [String] = []
-        
-        init(text: Binding<String>, isActive: Binding<Bool>) {
-            self.text = text
-            self.isActive = isActive
-        }
-        
-        @objc func textChanged(_ field: UITextField) {
-            text.wrappedValue = field.text ?? ""
-        }
-        
-        func textFieldDidBeginEditing(_ textField: UITextField) {
-            guard !isActive.wrappedValue else { return }
-            isActive.wrappedValue = true
-        }
-        
-        func textFieldDidEndEditing(_ textField: UITextField) {
-            guard isActive.wrappedValue else { return }
-            isActive.wrappedValue = false
-        }
-        
-        func textField(
-            _ textField: UITextField,
-            shouldChangeCharactersIn range: NSRange,
-            replacementString string: String
-        ) -> Bool {
-            string.count != 1 || string.allSatisfy { $0.isNumber || ",.\(separator ?? "")".contains($0) }
-        }
-        
-        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-            textField.resignFirstResponder()
-        }
     }
 }

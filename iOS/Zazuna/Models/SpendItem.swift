@@ -8,16 +8,8 @@
 import Foundation
 
 struct SpendItem: Identifiable, Hashable {
-    let spend: Spend
-    let category: PaymentCategory?
-    let color: ShareColor
-    let title: String
-    let subtitle: String?
-    let amount: MoneyStrings
-    
-    let convertedText: String?
-    let setAsideText: String?
-    let accessibilityLabel: String
+    var subtitle: String?
+    var accessibilityLabel: String
     
     var id: UUID { spend.id }
     
@@ -37,4 +29,13 @@ struct SpendItem: Identifiable, Hashable {
         let texts = [convertedText, setAsideText].compactMap(\.self)
         return texts.isEmpty ? nil : texts.joined(separator: "\n")
     }
+    
+    let spend: Spend
+    let category: PaymentCategory?
+    let color: ShareColor
+    let title: String
+    let amount: MoneyStrings
+    
+    let convertedText: String?
+    let setAsideText: String?
 }

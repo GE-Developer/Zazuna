@@ -36,28 +36,12 @@ final class AssetFormViewModel {
         !isNew && store.asset(id: asset.id) == nil
     }
     
-    var previewItem: AssetItem {
-        factory.item(for: editedAsset)
-    }
-    
     var canSave: Bool {
         !editedAsset.name.isEmpty
     }
     
-    var nameHint: String? {
-        editedAsset.name.isEmpty ? L10n("AssetForm.name.hint") : nil
-    }
-    
-    var amountHint: String? {
-        editedAsset.amount == nil ? L10n("AssetForm.value.hint") : nil
-    }
-    
-    var unnamedTitle: String {
-        L10n("AssetForm.unnamed")
-    }
-    
-    var iconTitle: String {
-        L10n("PaymentForm.icon")
+    var mainHint: String? {
+        hints.name ?? hints.category
     }
     
     var amountTitle: String {
@@ -69,7 +53,7 @@ final class AssetFormViewModel {
     }
     
     private var canAdd: Bool {
-        !isNew || PremiumRules.canAddAsset(to: store.assets.count, isPremium: purchases.isPremium)
+        !isNew || store.canAdd
     }
     
     private var editedAsset: Asset {
@@ -81,24 +65,24 @@ final class AssetFormViewModel {
     }
     
     let actions = AssetActions()
-    let titles = FormTitles()
+    let titles = CommonTitles()
     let isNew: Bool
+    let hints: AIMarkHints
     
     private let initialAsset: Asset
     private let store = AssetStore.shared
-    private let purchases = PurchaseManager.shared
     private let haptics = HapticsManager.shared
-    private let factory = AssetItemFactory()
     
-    init(asset: Asset) {
+    init(asset: Asset, marks: Set<AIField> = []) {
         self.asset = asset
+        hints = AIMarkHints(marks: marks)
         initialAsset = asset
         isNew = store.asset(id: asset.id) == nil
-        amount = AmountInput(isNew ? nil : asset.amount)
+        amount = AmountInput(asset.amount)
     }
     
     func selectionChanged() {
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func requestDelete() {

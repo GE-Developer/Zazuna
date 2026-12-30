@@ -44,8 +44,7 @@ final class SignInViewModel {
     let submitTitle = L10n("Auth.signIn")
     let forgotTitle = L10n("Auth.forgot")
     let errorTitle = L10n("Auth.Error.title")
-    let okTitle = L10n("Payments.Action.ok")
-    let doneTitle = L10n("Payments.Action.done")
+    let titles = CommonTitles()
     
     private let auth = AuthManager.shared
     private let router: AuthRouter

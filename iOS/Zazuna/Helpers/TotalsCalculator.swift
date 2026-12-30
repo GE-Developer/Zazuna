@@ -8,7 +8,7 @@
 import Foundation
 
 struct TotalsCalculator {
-    typealias Conversion = (_ amount: Decimal, _ code: String) -> Decimal?
+    typealias Conversion = @Sendable (_ amount: Decimal, _ code: String) -> Decimal?
     
     var calendar = Calendar.zazuna
     
@@ -97,7 +97,6 @@ struct TotalsCalculator {
         convert: Conversion
     ) {
         summary.amount += cost ?? 0
-        summary.unpricedCount += prices.contains(nil) ? 1 : 0
         summary.excludedCount += convert(0, code) == nil && prices.contains { $0 != nil } ? 1 : 0
     }
     

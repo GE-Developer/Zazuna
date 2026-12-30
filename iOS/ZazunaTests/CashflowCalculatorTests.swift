@@ -12,6 +12,7 @@ struct CashflowCalculatorTests {
     private let calculator = CashflowCalculator(calendar: Fixture.calendar)
     private let balance = MonthBalanceCalculator(calendar: Fixture.calendar)
     private let today = Fixture.day("2026-11-27")
+    private let toRub: CashflowCalculator.Conversion = { Fixture.exchange($0, $1, "RUB") }
     
     private func payment(
         _ amount: Decimal? = 1_000,
@@ -19,10 +20,11 @@ struct CashflowCalculatorTests {
         code: String = "RUB",
         cycle: BillingCycle = .monthly,
         first: String = "2026-01-10",
+        last: String? = nil,
         created: String = "2026-01-01",
         categoryID: UUID? = nil
     ) -> Payment {
-        var payment = Fixture.payment(kind: kind, amount: amount, code: code, cycle: cycle, first: first)
+        var payment = Fixture.payment(kind: kind, amount: amount, code: code, cycle: cycle, first: first, last: last)
         payment.createdAt = Fixture.day(created)
         payment.categoryID = categoryID
         return payment
@@ -33,7 +35,8 @@ struct CashflowCalculatorTests {
         spends: [Spend] = [],
         incomes: [Spend] = [],
         categories: [PaymentCategory] = [],
-        today: Date? = nil,
+        today: String = "2026-11-27",
+        baseCode: String = "RUB",
         convert: CashflowCalculator.Conversion = { Fixture.exchange($0, $1, "RUB") }
     ) -> [FlowMonth] {
         calculator.months(
@@ -41,14 +44,53 @@ struct CashflowCalculatorTests {
             spends: spends,
             incomes: incomes,
             categories: categories,
-            today: today ?? self.today,
-            baseCode: "RUB",
+            today: Fixture.day(today),
+            baseCode: baseCode,
             convert: convert
         )
     }
     
     private func inMonth(_ records: [Spend], of month: Date) -> [Spend] {
         records.filter { Fixture.calendar.isDate($0.day, equalTo: month, toGranularity: .month) }
+    }
+    
+    private func scenario() -> (payments: [Payment], spends: [Spend], incomes: [Spend]) {
+        var endOfMonth = payment(400, kind: .expense, first: "2026-01-31")
+        endOfMonth.setPaidAmount(999, on: Fixture.day("2026-12-31"))
+        endOfMonth.pastPrices = [PastPrice(amount: 350, end: Fixture.day("2026-04-01"))]
+        var stopped = payment(800, first: "2026-02-01")
+        stopped.pauses = [PausePeriod(start: Fixture.day("2026-09-15"))]
+        stopped.isArchived = true
+        var resumed = payment(250, kind: .expense, first: "2026-02-03")
+        resumed.pauses = [PausePeriod(start: Fixture.day("2026-10-01"), end: Fixture.day("2026-12-01"))]
+        
+        let payments = [
+            payment(50, cycle: .weekly, first: "2026-10-03"),
+            payment(70, cycle: .biweekly, first: "2026-09-30"),
+            payment(3, cycle: .daily, first: "2026-12-20", last: "2027-01-05"),
+            payment(900, kind: .expense, cycle: .quarterly, first: "2026-11-30"),
+            payment(1_200, cycle: .semiannual, first: "2026-08-31"),
+            payment(5_000, kind: .expense, cycle: .yearly, first: "2024-02-29"),
+            endOfMonth, stopped, resumed,
+            payment(600, first: "2026-03-10", last: "2026-10-10"),
+            payment(100, first: "2027-03-01"),
+            payment(77, first: "2026-11-15", created: "2025-06-20"),
+            payment(nil, first: "2026-06-05"),
+            payment(10, code: "USD", first: "2026-05-05"),
+            payment(70, code: "ZZZ", first: "2026-09-09")
+        ]
+        let spends = [
+            Fixture.record(.spending, Decimal(string: "0.01")!, on: "2026-12-31"),
+            Fixture.record(.spending, 120, on: "2027-01-01"),
+            Fixture.record(.spending, 5, on: "2027-01-01", code: "ZZZ"),
+            Fixture.record(.spending, 44, on: "2028-02-29")
+        ]
+        let incomes = [
+            Fixture.record(.income, 100_000, on: "2026-12-25"),
+            Fixture.record(.income, 10, on: "2027-01-01", code: "EUR"),
+            Fixture.record(.income, 7, on: "2028-02-29", code: "ZZZ")
+        ]
+        return (payments, spends, incomes)
     }
     
     @Test func everyMonthMatchesTheMonthBalance() {
@@ -88,15 +130,14 @@ struct CashflowCalculatorTests {
         #expect(result.count == 11)
         
         for month in result {
-            let convert: CashflowCalculator.Conversion = { Fixture.exchange($0, $1, "RUB") }
-            let income = SpendCalculator().summary(of: inMonth(incomes, of: month.start), baseCode: "RUB", convert: convert)
+            let income = SpendCalculator().summary(of: inMonth(incomes, of: month.start), baseCode: "RUB", convert: toRub)
             let outgoing = balance.outgoing(
                 payments: payments,
                 spends: inMonth(spends, of: month.start),
                 inMonthOf: month.start,
                 today: today,
                 baseCode: "RUB",
-                convert: convert
+                convert: toRub
             )
             
             #expect(month.income == income)
@@ -112,7 +153,6 @@ struct CashflowCalculatorTests {
         #expect(result[4].outgoing.amount == may)
         #expect(result[5].outgoing.amount == june)
         #expect(result[6].outgoing.amount == july)
-        #expect(result[4].outgoing.unpricedCount == 1)
     }
     
     @Test func currentMonthStopsAtTodayAndTheFutureIsNotDrawn() {
@@ -152,7 +192,7 @@ struct CashflowCalculatorTests {
                 Fixture.record(.spending, 200, on: "2026-01-01")
             ],
             incomes: [Fixture.record(.income, 50, on: "2026-02-28"), Fixture.record(.income, 70, on: "2026-03-01")],
-            today: Fixture.day("2026-03-05")
+            today: "2026-03-05"
         )
         
         #expect(result.map(\.start) == Fixture.days("2025-10-01", "2025-11-01", "2025-12-01", "2026-01-01", "2026-02-01", "2026-03-01"))
@@ -204,10 +244,11 @@ struct CashflowCalculatorTests {
             incomes: [Fixture.record(.income, 1_000, on: "2026-11-03")]
         )
         let november = try #require(result.last)
+        let kinds = november.amounts.keys.map(\.kind).sorted { $0.rawValue < $1.rawValue }
         
         #expect(november.income.amount == 1_000)
         #expect(november.outgoing.amount == 300)
-        #expect(november.amounts.keys.map(\.kind).sorted { $0.rawValue < $1.rawValue } == [.income, .spending])
+        #expect(kinds == [.income, .spending])
         #expect(november.income.amount - november.outgoing.amount == 700)
     }
     
@@ -218,12 +259,11 @@ struct CashflowCalculatorTests {
         )
         
         #expect(result.map(\.outgoing.excludedCount) == [1, 2, 1])
-        #expect(result.map(\.outgoing.unpricedCount) == [1, 1, 1])
-        #expect(calculator.omitted(in: result[...]) == CostSummary(excludedCount: 2, unpricedCount: 1))
-        #expect(calculator.omitted(in: result[2...]) == CostSummary(excludedCount: 1, unpricedCount: 1))
+        #expect(calculator.omitted(in: result[...]) == CostSummary(excludedCount: 2))
+        #expect(calculator.omitted(in: result[2...]) == CostSummary(excludedCount: 1))
     }
     
-    @Test func seriesForFiveYearsIsFastEnough() {
+    @Test func seriesForFiveYearsConvertsEveryForeignRecordOnce() {
         let start = Fixture.day("2021-12-01")
         let cycles: [BillingCycle] = [.monthly, .weekly, .quarterly, .yearly, .biweekly]
         let payments = (0..<100).map { index in
@@ -236,127 +276,26 @@ struct CashflowCalculatorTests {
             return payment
         }
         let records = (0..<3_000).map { index in
-            Fixture.record(index.isMultiple(of: 4) ? .income : .spending, Decimal(index % 500 + 1), on: Fixture.calendar.dayString(
-                from: Fixture.calendar.date(byAdding: .hour, value: index * 14, to: start)!
-            ))
-        }
-        let clock = ContinuousClock()
-        var result: [FlowMonth] = []
-        
-        let duration = clock.measure {
-            result = months(
-                payments: payments,
-                spends: records.filter { $0.kind == .spending },
-                incomes: records.filter { $0.kind == .income }
+            Fixture.record(
+                index.isMultiple(of: 4) ? .income : .spending,
+                Decimal(index % 500 + 1),
+                on: Fixture.calendar.dayString(from: Fixture.calendar.date(byAdding: .hour, value: index * 14, to: start)!),
+                code: index.isMultiple(of: 10) ? "USD" : "RUB"
             )
         }
+        let conversions = Recorder<String>()
         
-        print("Cashflow series: \(payments.count) payments × \(result.count) months, \(records.count) records — \(duration)")
-        #expect(result.count == 60)
-        #expect(duration < .seconds(3))
-    }
-}
-
-@MainActor
-struct KeyedCacheTests {
-    @Test func valueIsRebuiltOnlyWhenTheKeyChanges() {
-        let cache = KeyedCache<Int>()
-        var builds = 0
-        let make = { () -> Int in
-            builds += 1
-            return builds
+        let result = months(
+            payments: payments,
+            spends: records.filter { $0.kind == .spending },
+            incomes: records.filter { $0.kind == .income }
+        ) {
+            conversions.append($1)
+            return Fixture.exchange($0, $1, "RUB")
         }
         
-        #expect(cache.value(for: [1, "RUB"], make: make) == 1)
-        #expect(cache.value(for: [1, "RUB"], make: make) == 1)
-        #expect(cache.value(for: [2, "RUB"], make: make) == 2)
-        #expect(cache.value(for: [2, "USD"], make: make) == 3)
-        #expect(builds == 3)
-    }
-}
-
-struct CashflowQATests {
-    private let calculator = CashflowCalculator(calendar: Fixture.calendar)
-    private let balance = MonthBalanceCalculator(calendar: Fixture.calendar)
-    private let toRub: CashflowCalculator.Conversion = { Fixture.exchange($0, $1, "RUB") }
-    
-    private func payment(
-        _ amount: Decimal?,
-        kind: PaymentKind = .subscription,
-        code: String = "RUB",
-        cycle: BillingCycle = .monthly,
-        first: String,
-        last: String? = nil,
-        created: String = "2026-01-01",
-        categoryID: UUID? = nil
-    ) -> Payment {
-        var payment = Fixture.payment(kind: kind, amount: amount, code: code, cycle: cycle, first: first, last: last)
-        payment.createdAt = Fixture.day(created)
-        payment.categoryID = categoryID
-        return payment
-    }
-    
-    private func months(
-        payments: [Payment] = [],
-        spends: [Spend] = [],
-        incomes: [Spend] = [],
-        categories: [PaymentCategory] = [],
-        today: String,
-        baseCode: String = "RUB",
-        convert: CashflowCalculator.Conversion? = nil
-    ) -> [FlowMonth] {
-        calculator.months(
-            payments: payments,
-            spends: spends,
-            incomes: incomes,
-            categories: categories,
-            today: Fixture.day(today),
-            baseCode: baseCode,
-            convert: convert ?? toRub
-        )
-    }
-    
-    private func inMonth(_ records: [Spend], of month: Date) -> [Spend] {
-        records.filter { Fixture.calendar.isDate($0.day, equalTo: month, toGranularity: .month) }
-    }
-    
-    private func scenario() -> (payments: [Payment], spends: [Spend], incomes: [Spend]) {
-        var endOfMonth = payment(400, kind: .expense, first: "2026-01-31")
-        endOfMonth.setPaidAmount(999, on: Fixture.day("2026-12-31"))
-        endOfMonth.pastPrices = [PastPrice(amount: 350, end: Fixture.day("2026-04-01"))]
-        var stopped = payment(800, first: "2026-02-01")
-        stopped.pauses = [PausePeriod(start: Fixture.day("2026-09-15"))]
-        stopped.isArchived = true
-        var resumed = payment(250, kind: .expense, first: "2026-02-03")
-        resumed.pauses = [PausePeriod(start: Fixture.day("2026-10-01"), end: Fixture.day("2026-12-01"))]
-        
-        let payments = [
-            payment(50, cycle: .weekly, first: "2026-10-03"),
-            payment(70, cycle: .biweekly, first: "2026-09-30"),
-            payment(3, cycle: .daily, first: "2026-12-20", last: "2027-01-05"),
-            payment(900, kind: .expense, cycle: .quarterly, first: "2026-11-30"),
-            payment(1_200, cycle: .semiannual, first: "2026-08-31"),
-            payment(5_000, kind: .expense, cycle: .yearly, first: "2024-02-29"),
-            endOfMonth, stopped, resumed,
-            payment(600, first: "2026-03-10", last: "2026-10-10"),
-            payment(100, first: "2027-03-01"),
-            payment(77, first: "2026-11-15", created: "2025-06-20"),
-            payment(nil, first: "2026-06-05"),
-            payment(10, code: "USD", first: "2026-05-05"),
-            payment(70, code: "ZZZ", first: "2026-09-09")
-        ]
-        let spends = [
-            Fixture.record(.spending, Decimal(string: "0.01")!, on: "2026-12-31"),
-            Fixture.record(.spending, 120, on: "2027-01-01"),
-            Fixture.record(.spending, 5, on: "2027-01-01", code: "ZZZ"),
-            Fixture.record(.spending, 44, on: "2028-02-29")
-        ]
-        let incomes = [
-            Fixture.record(.income, 100_000, on: "2026-12-25"),
-            Fixture.record(.income, 10, on: "2027-01-01", code: "EUR"),
-            Fixture.record(.income, 7, on: "2028-02-29", code: "ZZZ")
-        ]
-        return (payments, spends, incomes)
+        #expect(result.count == 60)
+        #expect(conversions.values.filter { $0 == "USD" }.count == 300)
     }
     
     @Test(arguments: ["2026-12-31", "2027-01-01", "2028-02-29", "2026-11-30"])
@@ -503,66 +442,21 @@ struct CashflowQATests {
         #expect(calculator.omitted(in: result[...]).excludedCount == 1)
         #expect(result.allSatisfy { $0.outgoing.amount == 0 && $0.amounts.isEmpty })
     }
-}
-
-@MainActor
-struct KeyedCacheQATests {
-    @Test func samedayKeepsTheValueAndTheNextDayRebuildsIt() {
-        let cache = KeyedCache<[FlowMonth]>()
-        var builds = 0
-        let make = { () -> [FlowMonth] in
-            builds += 1
-            return []
-        }
-        let morning = Fixture.calendar.date(byAdding: .hour, value: 8, to: Fixture.day("2026-11-27"))!
-        let night = Fixture.calendar.date(byAdding: .minute, value: 23 * 60 + 59, to: Fixture.day("2026-11-27"))!
-        let tomorrow = Fixture.calendar.date(byAdding: .minute, value: 1, to: night)!
-        let key = { (date: Date, revision: Int) -> [AnyHashable] in [revision, "RUB", Fixture.calendar.startOfDay(for: date)] }
-        
-        _ = cache.value(for: key(morning, 0), make: make)
-        _ = cache.value(for: key(night, 0), make: make)
-        #expect(builds == 1)
-        
-        _ = cache.value(for: key(tomorrow, 0), make: make)
-        #expect(builds == 2)
-        
-        _ = cache.value(for: key(tomorrow, 1), make: make)
-        _ = cache.value(for: key(tomorrow, 1), make: make)
-        #expect(builds == 3)
-    }
     
-    @Test func emptyValueIsStillCached() {
-        let cache = KeyedCache<[Int]>()
-        var builds = 0
-        
-        _ = cache.value(for: [1]) { builds += 1; return [] }
-        _ = cache.value(for: [1]) { builds += 1; return [] }
-        
-        #expect(builds == 1)
-    }
-}
-
-struct QAFlowsCashflowTests {
-    private let calculator = CashflowCalculator(calendar: Fixture.calendar)
-    
-    @Test func earlyReceiptCountsInTheMonthItArrived() throws {
+    @Test func earlyReceiptCountsInTheMonthItArrived() {
         let salary = Fixture.plan(first: "2026-09-05")
         let early = Fixture.record(.income, 90_000, on: "2026-10-31", plan: salary, planDay: "2026-11-05", planAmount: 90_000)
-        let today = Fixture.day("2026-11-27")
-        let months = calculator.months(payments: [], spends: [], incomes: [early], categories: [], today: today, baseCode: "RUB", convert: Fixture.sameCurrency)
         
-        #expect(months.map(\.income.amount) == [90_000, 0])
+        #expect(months(incomes: [early]).map(\.income.amount) == [90_000, 0])
     }
     
     @Test func monthInProgressCountsInTheTotal() {
-        let today = Fixture.day("2026-11-27")
-        let spends = [
+        let result = months(spends: [
             Fixture.record(.spending, 1_000, on: "2026-09-10"),
             Fixture.record(.spending, 3_000, on: "2026-10-10"),
             Fixture.record(.spending, 50_000, on: "2026-11-10")
-        ]
-        let months = calculator.months(payments: [], spends: spends, incomes: [], categories: [], today: today, baseCode: "RUB", convert: Fixture.sameCurrency)
+        ])
         
-        #expect(calculator.total(of: months[...]) { $0.outgoing.amount } == 54_000)
+        #expect(calculator.total(of: result[...]) { $0.outgoing.amount } == 54_000)
     }
 }

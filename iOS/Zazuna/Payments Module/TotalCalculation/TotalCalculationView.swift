@@ -25,23 +25,17 @@ struct TotalCalculationView: View {
 extension TotalCalculationView {
     private var content: some View {
         List {
-            period
             modes
         }
         .compactTopMargin()
         .listScreenStyle()
     }
     
-    private var period: some View {
-        Section {
-            SegmentedPicker(title: vm.title, values: CostPeriod.allCases, selection: $vm.period, label: \.title)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.zazuna.clear)
-        }
-    }
-    
     private var modes: some View {
         Section {
+            SegmentedPicker(title: vm.title, values: CostPeriod.allCases, selection: $vm.period, label: { $0.title })
+                .listRowSeparator(.hidden)
+            
             ForEach(vm.modes) { mode in
                 SelectionRow(
                     title: mode.title,

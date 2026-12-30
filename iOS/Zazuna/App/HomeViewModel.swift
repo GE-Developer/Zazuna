@@ -30,10 +30,10 @@ final class HomeViewModel {
         if router.ledgerAsset != nil { return L10n("Ledger.add.expense") }
         
         return switch router.selectedTab {
-        case .trends: L10n("Spends.add")
+        case .trends: JournalKind.spending.addTitle
         case .home: router.segment.addTitle
         case .income: router.incomeSegment.addTitle
-        case .assets: L10n("Assets.add")
+        case .assets: router.assetsSegment.addTitle
         }
     }
     
@@ -43,7 +43,7 @@ final class HomeViewModel {
     
     var secondTitle: String {
         if router.ledgerAsset != nil { return L10n("Ledger.add.income") }
-        return router.selectedTab == .trends ? JournalKind.income.addTitle : L10n("Spends.add")
+        return (router.selectedTab == .trends ? JournalKind.income : JournalKind.spending).addTitle
     }
     
     private let router = AppRouter.shared

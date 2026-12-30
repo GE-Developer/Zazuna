@@ -10,6 +10,7 @@ import Foundation
 @MainActor
 struct SpendsWidgetViewModel {
     let title: String
+    let addTitle: String
     let amount: MoneyStrings
     let totalText: String
     let totalShortText: String
@@ -18,6 +19,11 @@ struct SpendsWidgetViewModel {
     let regularAmount: MoneyStrings
     let rows: [(slice: SpendSlice, amount: MoneyStrings)]
     let isEmpty: Bool
+    let balanceTitle: String
+    let balance: MoneyStrings?
+    let balanceText: String?
+    let balanceSpokenText: String?
+    let balanceShortText: String?
     
     let addURL = DeepLink.spend.url
     let journalURL = DeepLink.spends.url
@@ -32,6 +38,7 @@ struct SpendsWidgetViewModel {
         let total = totalStrings.rounded
         
         title = dates.monthTitle(totals.month, today: schedule.today)
+        addTitle = L10n("Control.newSpend")
         amount = money.roundedStrings(totals.spent, code: code)
         totalText = totals.spent == 0 ? L10n("Spends.Empty.title") : String(format: L10n("Widget.Spends.total"), total)
         totalShortText = totals.spent == 0 ? L10n("Spends.Empty.month") : String(format: L10n("Widget.Spends.total.short"), total)
@@ -40,5 +47,13 @@ struct SpendsWidgetViewModel {
         regularAmount = money.roundedStrings(totals.regular, code: code)
         rows = totals.slices.map { (slice: $0, amount: money.roundedStrings($0.amount, code: code)) }
         isEmpty = totals.spent == 0
+        balanceTitle = L10n("Balance.title")
+        balance = schedule.balanceTotal.map { summary in
+            let strings = money.minusStrings(money.roundedStrings(summary.amount, code: code))
+            return money.approximateStrings(strings, if: summary.excludedCount > 0)
+        }
+        balanceText = balance.map { String(format: L10n("Widget.Spends.balance"), $0.rounded) }
+        balanceSpokenText = balance.map { String(format: L10n("Widget.Spends.balance"), $0.spokenText) }
+        balanceShortText = balance?.rounded
     }
 }

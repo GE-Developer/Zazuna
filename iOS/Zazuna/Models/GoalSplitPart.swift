@@ -9,7 +9,6 @@ import Foundation
 
 @MainActor
 struct GoalSplitPart: Identifiable {
-    let goalID: UUID
     var amount: AmountInput
     var autoText: String?
     
@@ -17,5 +16,13 @@ struct GoalSplitPart: Identifiable {
     
     var isAuto: Bool {
         autoText == amount.text
+    }
+    
+    let goalID: UUID
+    
+    init(goalID: UUID, amount: AmountInput, autoText: String? = nil) {
+        self.goalID = goalID
+        self.amount = amount
+        self.autoText = autoText
     }
 }

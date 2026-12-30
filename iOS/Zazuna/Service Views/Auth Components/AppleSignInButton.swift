@@ -93,11 +93,7 @@ private struct AppleButtonLabel: View {
             .frame(maxWidth: .infinity, minHeight: Metrics.controlHeight, maxHeight: Metrics.controlHeight)
             .background(Color.zazuna.appleFill, in: .rect(cornerRadius: Metrics.controlRadius))
             .contentShape(.rect(cornerRadius: Metrics.controlRadius))
-            .opacity(opacity)
-    }
-    
-    private var opacity: Double {
-        if !isEnabled { return Metrics.disabledOpacity }
-        return configuration.isPressed ? Metrics.pressedFillOpacity : 1
+            .opacity(isEnabled ? 1 : Metrics.disabledOpacity)
+            .pressFeedback(configuration.isPressed, scale: Metrics.pressScaleWide)
     }
 }

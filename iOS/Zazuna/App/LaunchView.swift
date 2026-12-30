@@ -32,7 +32,7 @@ extension LaunchView {
     
     private var failure: some View {
         EmptyStateView(image: Image.system.storeFailure, title: vm.title, message: vm.message) {
-            Button(vm.retryTitle, action: retry)
+            Button(vm.titles.retry) { retry() }
                 .prominentButtonStyle()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

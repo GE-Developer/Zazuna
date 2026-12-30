@@ -27,11 +27,15 @@ extension IncomePlanEntity {
             note: note ?? "",
             isArchived: isArchived,
             pauses: PauseCoder().pauses(from: pauses ?? ""),
-            skippedDays: Set((skippedDays ?? "").split(separator: separator).map(String.init)),
+            skippedDays: Set((skippedDays ?? "").split(separator: separator).map { String($0) }),
             goalSplits: splits,
             sortOrder: Int(sortOrder),
             createdAt: createdAt ?? firstDate
         )
+    }
+    
+    var incomeEntities: [SpendEntity] {
+        (incomes as? Set<SpendEntity>).map { Array($0) } ?? []
     }
     
     private var separator: Character {
@@ -39,7 +43,7 @@ extension IncomePlanEntity {
     }
     
     private var splits: [UUID: Decimal] {
-        let pairs = PaidAmountCoder().amounts(from: goalSplits ?? "").compactMap { key, amount in
+        let pairs = GoalSplitCoder().amounts(from: goalSplits ?? "").compactMap { key, amount in
             UUID(uuidString: key).map { ($0, amount) }
         }
         
@@ -65,6 +69,6 @@ extension IncomePlanEntity {
     
     private func text(from splits: [UUID: Decimal]) -> String? {
         guard !splits.isEmpty else { return nil }
-        return PaidAmountCoder().text(from: Dictionary(uniqueKeysWithValues: splits.map { ($0.key.uuidString, $0.value) }))
+        return GoalSplitCoder().text(from: Dictionary(uniqueKeysWithValues: splits.map { ($0.key.uuidString, $0.value) }))
     }
 }

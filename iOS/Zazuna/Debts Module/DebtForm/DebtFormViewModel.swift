@@ -15,6 +15,16 @@ final class DebtFormViewModel {
     var initial: AmountInput
     var paywall: PaywallReason?
     
+    var kind: DebtKind {
+        get { debt.kind }
+        set { change(kind: newValue) }
+    }
+    
+    var category: DebtCategory {
+        get { debt.category }
+        set { change(category: newValue) }
+    }
+    
     var hasDueDate: Bool {
         get { debt.dueDate != nil }
         set { debt.dueDate = newValue ? debt.dueDate ?? defaultDueDate : nil }
@@ -23,6 +33,10 @@ final class DebtFormViewModel {
     var dueDate: Date {
         get { debt.dueDate ?? defaultDueDate }
         set { debt.dueDate = Calendar.zazuna.startOfDay(for: newValue) }
+    }
+    
+    var categories: [DebtCategory] {
+        DebtCategory.choices(for: debt.kind)
     }
     
     var title: String {
@@ -42,37 +56,35 @@ final class DebtFormViewModel {
     }
     
     var previewItem: DebtItem {
-        factory.item(for: editedDebt, payments: previewPayments, today: .now)
+        factory.item(for: editedDebt, payments: previewPayments, today: AppDependencies.now)
     }
     
     var canSave: Bool {
         !editedDebt.name.isEmpty && editedDebt.amount > 0 && !isInitialOver && !isBelowRepaid
     }
     
-    var nameHint: String? {
-        editedDebt.name.isEmpty ? L10n("Debts.name.hint") : nil
-    }
-    
     var amountHint: String? {
-        if editedDebt.amount <= 0 { return L10n("Debts.amount.hint") }
-        if isBelowRepaid { return String(format: L10n("Debts.amount.below"), money.trimmedStrings(repaid, code: debt.currencyCode).full) }
-        return isCurrencyEditable ? nil : L10n("Debts.currency.locked")
+        guard isBelowRepaid else { return hints.amount }
+        return String(format: L10n("Debts.amount.below"), money.trimmedStrings(repaid, code: debt.currencyCode).full)
     }
     
-    var initialHint: String {
-        isInitialOver ? L10n("Debts.initial.over") : L10n("Debts.initial.hint")
+    var mainHint: String? {
+        hints.name ?? hints.category
+    }
+    
+    var initialHint: String? {
+        isInitialOver ? L10n("Debts.initial.over") : nil
     }
     
     var dueSummary: String? {
         guard let dueDate = editedDebt.dueDate else { return nil }
         
-        let months = L10n("\(calculator.monthCount(until: dueDate, today: .now)) Goals.months")
-        guard let monthly = previewItem.monthlyNeed else { return months }
-        return months + "\n" + factory.monthlyText(monthly, code: debt.currencyCode)
+        let months = Calendar.zazuna.monthCount(until: dueDate, today: AppDependencies.now)
+        return pace.summary(months: months, monthly: previewItem.monthlyNeed, code: debt.currencyCode)
     }
     
-    var unnamedTitle: String {
-        L10n("Debts.unnamed")
+    var kindTitle: String {
+        L10n("Ledger.kind")
     }
     
     var amountTitle: String {
@@ -95,9 +107,10 @@ final class DebtFormViewModel {
         L10n("Debts.delete")
     }
     
+    private var chosenCategory: DebtCategory?
+    
     private var canAdd: Bool {
-        let isOpening = isNew || store.reopens(editedDebt, repaid: repaid)
-        return !isOpening || store.canAdd(isPremium: purchases.isPremium)
+        isNew ? store.canAdd : store.allowsReopening(editedDebt, repaid: repaid)
     }
     
     private var repaid: Decimal {
@@ -136,30 +149,30 @@ final class DebtFormViewModel {
     
     private var defaultDueDate: Date {
         let calendar = Calendar.zazuna
-        return calendar.date(byAdding: .year, value: 1, to: calendar.startOfDay(for: .now)) ?? .now
+        let now = AppDependencies.now
+        return calendar.date(byAdding: .year, value: 1, to: calendar.startOfDay(for: now)) ?? now
     }
     
     let actions = DebtActions()
-    let titles = FormTitles()
+    let titles = CommonTitles()
     let isNew: Bool
+    let hints: AIMarkHints
     
     private let initialDebt: Debt
     private let store = DebtStore.shared
-    private let purchases = PurchaseManager.shared
     private let haptics = HapticsManager.shared
     private let factory = DebtItemFactory()
-    private let calculator = DebtCalculator()
+    private let pace = PaceFormatter()
     
-    init(debt: Debt) {
-        self.debt = debt
-        initialDebt = debt
+    init(debt: Debt, saved: Decimal? = nil, marks: Set<AIField> = []) {
+        let start = DebtStore.shared.keepingRepaidCurrency(debt)
+        self.debt = start
+        hints = AIMarkHints(marks: marks)
+        initialDebt = start
         isNew = DebtStore.shared.debt(id: debt.id) == nil && !DebtStore.shared.lockedDebts.contains { $0.id == debt.id }
+        chosenCategory = isNew && start.category == .preferred(for: start.kind) ? nil : start.category
         amount = AmountInput(debt.amount > 0 ? debt.amount : nil)
-        initial = AmountInput(nil)
-    }
-    
-    func selectionChanged() {
-        haptics.selectionChanged()
+        initial = AmountInput(isNew ? saved : nil)
     }
     
     func requestDelete() {
@@ -175,5 +188,21 @@ final class DebtFormViewModel {
         }
         
         return actions.save(editedDebt, initial: initialPayment)
+    }
+    
+    private func change(kind: DebtKind) {
+        guard kind != debt.kind else { return }
+        
+        debt.kind = kind
+        debt.category = chosenCategory.map { .fitting($0, for: kind) } ?? .preferred(for: kind)
+        haptics.play(.selection)
+    }
+    
+    private func change(category: DebtCategory) {
+        guard category != debt.category else { return }
+        
+        debt.category = category
+        chosenCategory = category
+        haptics.play(.selection)
     }
 }

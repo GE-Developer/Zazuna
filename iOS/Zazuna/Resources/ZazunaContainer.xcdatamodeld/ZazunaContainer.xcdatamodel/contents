@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="23605" systemVersion="23J631" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="1">
+<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="23605" systemVersion="23J631" minimumToolsVersion="Automatic" sourceLanguage="Swift">
     <entity name="AssetEntity" representedClassName="AssetEntity" syncable="YES" codeGenerationType="class">
         <attribute name="amount" optional="YES" attributeType="Decimal" defaultValueString="0.0"/>
         <attribute name="category" optional="YES" attributeType="String"/>
@@ -34,6 +34,54 @@
             <fetchIndexElement property="id" type="Binary" order="ascending"/>
         </fetchIndex>
     </entity>
+    <entity name="AssistantChatEntity" representedClassName="AssistantChatEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="title" optional="YES" attributeType="String"/>
+        <relationship name="messages" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="AssistantMessageEntity" inverseName="chat" inverseEntity="AssistantMessageEntity"/>
+        <fetchIndex name="byID">
+            <fetchIndexElement property="id" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
+    <entity name="AssistantMessageEntity" representedClassName="AssistantMessageEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="order" optional="YES" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="payload" optional="YES" attributeType="String"/>
+        <relationship name="chat" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="AssistantChatEntity" inverseName="messages" inverseEntity="AssistantChatEntity"/>
+        <fetchIndex name="byID">
+            <fetchIndexElement property="id" type="Binary" order="ascending"/>
+        </fetchIndex>
+        <fetchIndex name="byChatOrder">
+            <fetchIndexElement property="chat" type="Binary" order="ascending"/>
+            <fetchIndexElement property="order" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
+    <entity name="AssistantTurnEntity" representedClassName="AssistantTurnEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="chatID" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="isUnseen" optional="YES" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
+        <attribute name="phase" optional="YES" attributeType="String"/>
+        <attribute name="state" optional="YES" attributeType="String"/>
+        <fetchIndex name="byID">
+            <fetchIndexElement property="id" type="Binary" order="ascending"/>
+        </fetchIndex>
+        <fetchIndex name="byChat">
+            <fetchIndexElement property="chatID" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
+    <entity name="BalanceEntity" representedClassName="BalanceEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="amount" optional="YES" attributeType="Decimal" defaultValueString="0.0"/>
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="currencyCode" optional="YES" attributeType="String"/>
+        <attribute name="day" optional="YES" attributeType="String"/>
+        <attribute name="deletedItem" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <fetchIndex name="byID">
+            <fetchIndexElement property="id" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
     <entity name="CategoryEntity" representedClassName="CategoryEntity" syncable="YES" codeGenerationType="class">
         <attribute name="colorSlot" optional="YES" attributeType="Integer 16" usesScalarValueType="NO"/>
         <attribute name="customName" optional="YES" attributeType="String"/>
@@ -55,6 +103,7 @@
         <attribute name="currencyCode" optional="YES" attributeType="String"/>
         <attribute name="dueDate" optional="YES" attributeType="String"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="kind" optional="YES" attributeType="String" defaultValueString="borrowed"/>
         <attribute name="name" optional="YES" attributeType="String"/>
         <attribute name="note" optional="YES" attributeType="String"/>
         <relationship name="payments" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="DebtPaymentEntity" inverseName="debt" inverseEntity="DebtPaymentEntity"/>
@@ -149,6 +198,7 @@
         <attribute name="firstBillDay" optional="YES" attributeType="String"/>
         <attribute name="iconURL" optional="YES" attributeType="String"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="importDay" optional="YES" attributeType="String"/>
         <attribute name="isArchived" optional="YES" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="kind" optional="YES" attributeType="String"/>
         <attribute name="lastBillDay" optional="YES" attributeType="String"/>
@@ -173,6 +223,8 @@
         <attribute name="currencyCode" optional="YES" attributeType="String"/>
         <attribute name="day" optional="YES" attributeType="String"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="importDay" optional="YES" attributeType="String"/>
+        <attribute name="keptPlanDay" optional="YES" attributeType="String"/>
         <attribute name="kind" optional="YES" attributeType="String" defaultValueString="spending"/>
         <attribute name="note" optional="YES" attributeType="String"/>
         <attribute name="planAmount" optional="YES" attributeType="Decimal"/>
@@ -210,13 +262,24 @@
         <attribute name="recordID" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="row" optional="YES" attributeType="Binary"/>
         <attribute name="seq" optional="YES" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <fetchIndex name="byRecord">
+            <fetchIndexElement property="recordType" type="Binary" order="ascending"/>
+            <fetchIndexElement property="recordID" type="Binary" order="ascending"/>
+        </fetchIndex>
     </entity>
     <entity name="SyncStateEntity" representedClassName="SyncStateEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="chatCursor" optional="YES" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="clock" optional="YES" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="cursor" optional="YES" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
-        <attribute name="deletedCategories" optional="YES" attributeType="String"/>
         <attribute name="epoch" optional="YES" attributeType="Integer 64" defaultValueString="-1" usesScalarValueType="YES"/>
-        <attribute name="modelChecksum" optional="YES" attributeType="String"/>
         <attribute name="settingsAt" optional="YES" attributeType="String"/>
+    </entity>
+    <entity name="SyncTombstoneEntity" representedClassName="SyncTombstoneEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="recordID" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="recordType" optional="YES" attributeType="String"/>
+        <fetchIndex name="byRecord">
+            <fetchIndexElement property="recordType" type="Binary" order="ascending"/>
+            <fetchIndexElement property="recordID" type="Binary" order="ascending"/>
+        </fetchIndex>
     </entity>
 </model>

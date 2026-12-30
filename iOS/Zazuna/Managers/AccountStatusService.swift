@@ -28,6 +28,7 @@ struct AccountStatusService: Sendable {
             }
             return status.deleted
         } catch {
+            Log.account.failure("Account status not received", error)
             return nil
         }
     }

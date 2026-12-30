@@ -15,7 +15,7 @@ struct ExchangeRateService {
     func fetch() async throws -> ExchangeRates {
         var lastError: Error = URLError(.badURL)
         
-        for endpoint in endpoints.compactMap(URL.init) {
+        for endpoint in endpoints.compactMap({ URL(string: $0) }) {
             do {
                 return try await fetch(endpoint)
             } catch {

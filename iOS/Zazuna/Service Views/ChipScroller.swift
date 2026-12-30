@@ -19,14 +19,14 @@ struct ChipScroller<Chips: View>: View {
     @State private var revealedDirection: LayoutDirection?
     
     let edge: ChipEdge
-    var spacing: CGFloat = 8
+    var spacing = Metrics.spaceS
     var items: [AnyHashable] = []
     var selected: AnyHashable?
     
     @ViewBuilder let chips: Chips
     
     var body: some View {
-        ScrollViewReader(content: content)
+        ScrollViewReader { content($0) }
             .id(layoutDirection)
     }
 }
@@ -47,6 +47,7 @@ extension ChipScroller {
         .padding(.horizontal, -bleed)
         .onAppear { revealOnAppear(with: proxy) }
         .onChange(of: items) { reveal(selected ?? items.first, with: proxy, animation: .zazuna(reduceMotion: reduceMotion)) }
+        .onChange(of: selected) { reveal(selected, with: proxy, anchor: nil, animation: .zazuna(reduceMotion: reduceMotion)) }
     }
 }
 
@@ -66,11 +67,9 @@ extension ChipScroller {
         reveal(selected, with: proxy, animation: nil)
     }
     
-    private func reveal(_ id: AnyHashable?, with proxy: ScrollViewProxy, animation: Animation?) {
+    private func reveal(_ id: AnyHashable?, with proxy: ScrollViewProxy, anchor: UnitPoint? = .center, animation: Animation?) {
         guard let id else { return }
         
-        Task { @MainActor in
-            withAnimation(animation) { proxy.scrollTo(id, anchor: .center) }
-        }
+        proxy.reveal(id, anchor: anchor, animation: animation)
     }
 }

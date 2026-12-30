@@ -27,7 +27,7 @@ extension UpcomingSmallView {
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             top
-            Spacer(minLength: 4)
+            Spacer(minLength: Metrics.spaceXS)
             bottom
         }
     }

@@ -15,7 +15,7 @@ struct TintedIcon: View {
     
     var body: some View {
         image
-            .font(.system(size: size * 0.66, weight: .medium))
+            .font(.system(size: size * Metrics.iconSymbolScale, weight: .medium))
             .foregroundStyle(Color.zazuna.share(color))
             .frame(width: size, height: size)
             .accessibilityHidden(true)

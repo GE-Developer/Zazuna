@@ -10,7 +10,7 @@ import Foundation
 struct RecurrenceCalculator {
     var calendar = Calendar.zazuna
     
-    func nextDueDate(for item: some Recurring, from date: Date = .now) -> Date? {
+    func nextDueDate(for item: some Recurring, from date: Date = AppDependencies.now) -> Date? {
         upcomingDueDates(for: item, from: date, count: 1).first
     }
     
@@ -60,6 +60,16 @@ struct RecurrenceCalculator {
         let anchor = calendar.startOfDay(for: payment.firstBillDate)
         let yearLater = calendar.date(byAdding: .year, value: 1, to: anchor) ?? anchor
         return dueDates(for: open, from: anchor, until: yearLater).last ?? anchor
+    }
+    
+    func pauseStart(for payment: Payment, today: Date) -> Date? {
+        var open = payment
+        open.pauses = []
+        
+        let day = calendar.startOfDay(for: today)
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
+        
+        return dueDates(for: open, from: day, until: tomorrow).isEmpty ? nil : tomorrow
     }
     
     func upcomingDueDates(for item: some Recurring, from date: Date, count: Int) -> [Date] {

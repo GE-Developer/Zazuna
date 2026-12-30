@@ -15,12 +15,10 @@ final class NetworkMonitor {
     
     private var handlers: [@MainActor () -> Void] = []
     
-    static let shared = NetworkMonitor()
-    
     private let monitor = NWPathMonitor()
     private let queue = DispatchQueue(label: "Zazuna.NetworkMonitor")
     
-    private init() {
+    func start() {
         monitor.pathUpdateHandler = { [weak self] path in
             let isConnected = path.status == .satisfied
             Task { @MainActor in
@@ -34,10 +32,23 @@ final class NetworkMonitor {
         handlers.append(handler)
     }
     
-    private func update(_ isConnected: Bool) {
+    func update(_ isConnected: Bool) {
         let isRestored = isConnected && !self.isConnected
         self.isConnected = isConnected
         guard isRestored else { return }
         handlers.forEach { $0() }
     }
+}
+
+// MARK: - Shared
+extension NetworkMonitor {
+    static var shared: NetworkMonitor {
+        AppDependencies.scoped?.network ?? live
+    }
+    
+    private static let live: NetworkMonitor = {
+        let monitor = NetworkMonitor()
+        monitor.start()
+        return monitor
+    }()
 }

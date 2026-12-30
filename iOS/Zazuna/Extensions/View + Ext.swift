@@ -46,7 +46,7 @@ extension View {
     }
     
     @ViewBuilder
-    func readableTabBar() -> some View {
+    private func readableTabBar() -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26, *) {
             self
@@ -76,10 +76,10 @@ extension View {
             .readableTabBar()
     }
     
-    func listScreenStyle(glow: [Color] = []) -> some View {
+    func listScreenStyle(glow: [Color] = [], width: CGFloat = Metrics.readableWidth) -> some View {
         scrollContentBackground(.hidden)
             .scrollIndicators(.never)
-            .modifier(ReadableWidthModifier())
+            .modifier(ReadableWidthModifier(width: width))
             .background { ScreenBackground(glow: glow) }
             .tint(Color.zazuna.accent)
             .environment(\.defaultMinListRowHeight, Metrics.minRowHeight)
@@ -92,21 +92,53 @@ extension View {
             .frame(minHeight: Metrics.hitTarget)
     }
     
+    func cardChipShape() -> some View {
+        font(.subheadline)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, Metrics.cardInset)
+            .padding(.vertical, Metrics.spaceS)
+            .frame(minHeight: Metrics.hitTarget)
+    }
+    
     func rowHeight(_ height: RowHeight) -> some View {
         frame(minHeight: height.rawValue)
     }
-
+    
     func rowPadding() -> some View {
         padding(.horizontal, Metrics.cardInset)
             .padding(.vertical, Metrics.rowInset)
     }
-
+    
+    func clearRow(top: CGFloat = 0, side: CGFloat = 0) -> some View {
+        listRowInsets(EdgeInsets(top: top, leading: side, bottom: 0, trailing: side))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.zazuna.clear)
+    }
+    
+    func cardSurface() -> some View {
+        background(Color.zazuna.groupBackground, in: .rect(cornerRadius: surfaceRadius, style: .continuous))
+    }
+    
+    private var surfaceRadius: CGFloat {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            return Metrics.sectionRadius
+        }
+        #endif
+        
+        return Metrics.legacySectionRadius
+    }
+    
+    func chatSurface(_ color: Color = Color.zazuna.groupBackground) -> some View {
+        background(color, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
+    }
+    
     func capsuleBackground(_ color: Color = Color.zazuna.groupBackground) -> some View {
         padding(.horizontal, Metrics.capsuleWidthInset)
             .padding(.vertical, Metrics.capsuleHeightInset)
             .background(color, in: .capsule)
     }
-
+    
     func tapArea(width: CGFloat = 0, height: CGFloat = 0) -> some View {
         padding(.horizontal, width)
             .padding(.vertical, height)
@@ -114,9 +146,9 @@ extension View {
             .padding(.horizontal, -width)
             .padding(.vertical, -height)
     }
-
+    
     func compactTopMargin() -> some View {
-        contentMargins(.top, 8, for: .scrollContent)
+        contentMargins(.top, Metrics.screenTop, for: .scrollContent)
     }
     
     func emptyState<EmptyState: View>(
@@ -126,8 +158,13 @@ extension View {
         modifier(EmptyStateModifier(isEmpty: isEmpty, emptyState: content()))
     }
     
+    func pinnedSearch(_ search: SearchState, prompt: String) -> some View {
+        let state = Bindable(search)
+        return pinnedSearch(text: state.text, isPresented: state.isPresented, prompt: prompt)
+    }
+    
     @ViewBuilder
-    func pinnedSearch(text: Binding<String>, isPresented: Binding<Bool>, prompt: String) -> some View {
+    private func pinnedSearch(text: Binding<String>, isPresented: Binding<Bool>, prompt: String) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26, *) {
             searchable(text: text, isPresented: isPresented, prompt: prompt)
@@ -148,16 +185,12 @@ extension View {
         )
     }
     
-    func searchOnDemand(
-        isShown: Binding<Bool>,
-        text: Binding<String>,
-        isPresented: Binding<Bool>,
-        prompt: String
-    ) -> some View {
-        modifier(SearchOnDemandModifier(isShown: isShown, text: text, isPresented: isPresented, prompt: prompt))
+    func searchOnDemand(_ search: SearchState, prompt: String) -> some View {
+        let state = Bindable(search)
+        return modifier(SearchOnDemandModifier(isShown: state.isShown, text: state.text, isPresented: state.isPresented, prompt: prompt))
     }
     
-    func paywall(_ reason: Binding<PaywallReason?>, onDismiss: @escaping () -> Void = {}) -> some View {
+    func paywall(_ reason: Binding<PaywallReason?>, onDismiss: @escaping @MainActor () -> Void = {}) -> some View {
         modifier(PaywallModifier(reason: reason, onDismiss: onDismiss))
     }
     
@@ -181,24 +214,21 @@ extension View {
         modifier(ThemeModifier(theme: theme))
     }
     
-    func deleteAlert<Item>(
-        _ request: DeleteRequest<Item>,
-        message: @escaping (Item) -> String,
-        action: @escaping (Item) -> Void
-    ) -> some View {
-        modifier(DeleteAlertModifier(request: request, message: message, action: action))
-    }
-    
     func changeErrorAlert(_ changes: ChangeRunner) -> some View {
         modifier(ChangeErrorModifier(changes: changes))
     }
     
-    func paymentAlerts(_ actions: PaymentActions) -> some View {
-        modifier(PaymentAlertsModifier(actions: actions))
+    func actionAlerts(_ actions: some DeletionActions) -> some View {
+        deleteAlert(actions.deletion, message: { actions.deleteMessage(for: $0) }, action: { actions.delete($0) })
+            .changeErrorAlert(actions.changes)
     }
     
-    func assetAlerts(_ actions: AssetActions) -> some View {
-        modifier(AssetAlertsModifier(actions: actions))
+    private func deleteAlert<Item>(
+        _ request: DeleteRequest<Item>,
+        message: @escaping @MainActor (Item) -> String,
+        action: @escaping @MainActor (Item) -> Void
+    ) -> some View {
+        modifier(DeleteAlertModifier(request: request, message: message, action: action))
     }
     
     func categoriesSheet(isPresented: Binding<Bool>, kind: CategoryKind, onCreate: @escaping (UUID) -> Void) -> some View {
@@ -209,8 +239,12 @@ extension View {
         modifier(ClosableSheetModifier(isPresented: isPresented, closeTitle: closeTitle, sheet: content))
     }
     
-    func onDayChange(perform action: @escaping () -> Void) -> some View {
+    func onDayChange(perform action: @escaping @MainActor () -> Void) -> some View {
         modifier(DayChangeModifier(action: action))
+    }
+    
+    func appSheets(isActive: Bool) -> some View {
+        modifier(AppSheetsModifier(isActive: isActive))
     }
     
     func trackedSheet() -> some View {
@@ -225,25 +259,21 @@ extension View {
         modifier(AdaptiveDetentsModifier())
     }
     
-    func spendAlerts(_ actions: SpendActions) -> some View {
-        modifier(SpendAlertsModifier(actions: actions))
-    }
-    
     func inputForm(
         focus: FocusState<InputField?>.Binding,
-        titles: FormTitles,
+        titles: CommonTitles,
         canSave: Bool,
         hasChanges: Bool,
-        isCloseShown: Bool = true,
-        save: @escaping () -> Bool,
-        finish: @escaping () -> Void
+        currency: Binding<String>? = nil,
+        save: @escaping @MainActor () -> Bool,
+        finish: @escaping @MainActor () -> Void
     ) -> some View {
         modifier(InputFormModifier(
             focus: focus,
             titles: titles,
             canSave: canSave,
             hasChanges: hasChanges,
-            isCloseShown: isCloseShown,
+            currency: currency,
             save: save,
             finish: finish
         ))
@@ -268,8 +298,22 @@ extension View {
         }
     }
     
-    func discardAlert(isPresented: Binding<Bool>, titles: FormTitles, discard: @escaping () -> Void) -> some View {
-        modifier(DiscardAlertModifier(isPresented: isPresented, titles: titles, discard: discard))
+    func confirmAlert(
+        _ title: String,
+        isPresented: Binding<Bool>,
+        actionTitle: String,
+        cancelTitle: String,
+        message: String? = nil,
+        action: @escaping @MainActor () -> Void
+    ) -> some View {
+        alert(title, isPresented: isPresented) {
+            Button(actionTitle, role: .destructive, action: action)
+            Button(cancelTitle, role: .cancel) {}
+        } message: {
+            if let message {
+                Text(message)
+            }
+        }
     }
     
     func paymentDetails(_ actions: PaymentActions) -> some View {
@@ -284,48 +328,40 @@ extension View {
         modifier(DetailModifier(item: Bindable(actions).spendToShow) { SpendDetailView(spend: $0) })
     }
     
-    func assetDetails(_ actions: AssetActions) -> some View {
-        modifier(DetailModifier(item: Bindable(actions).assetToShow) { AssetDetailView(asset: $0) })
+    func spendJournal(_ journal: SpendJournalViewModel, query: String) -> some View {
+        modifier(SpendJournalModifier(journal: journal, query: query))
     }
     
-    func entryAlerts(_ actions: AssetEntryActions) -> some View {
-        modifier(AssetEntryAlertsModifier(actions: actions))
+    func assetDetails(_ actions: AssetActions) -> some View {
+        modifier(DetailModifier(item: Bindable(actions).assetToShow) { AssetDetailView(asset: $0) })
     }
     
     func entryDetails(_ actions: AssetEntryActions) -> some View {
         modifier(DetailModifier(item: Bindable(actions).entryToShow) { AssetEntryDetailView(entry: $0) })
     }
     
-    func goalAlerts(_ actions: GoalActions) -> some View {
-        modifier(GoalAlertsModifier(actions: actions))
-    }
-    
-    func goalMoveAlerts(_ actions: GoalMoveActions) -> some View {
-        modifier(GoalMoveAlertsModifier(actions: actions))
-    }
-    
     func goalDetails(_ actions: GoalActions) -> some View {
         modifier(DetailModifier(item: Bindable(actions).goalToShow) { GoalDetailView(goal: $0) })
     }
     
-    func debtAlerts(_ actions: DebtActions) -> some View {
-        modifier(DebtAlertsModifier(actions: actions))
-    }
-    
-    func debtPaymentAlerts(_ actions: DebtPaymentActions) -> some View {
-        modifier(DebtPaymentAlertsModifier(actions: actions))
+    func balanceForm(_ draft: Binding<BalanceDraft?>) -> some View {
+        modifier(BalanceFormModifier(draft: draft))
     }
     
     func debtDetails(_ actions: DebtActions) -> some View {
         modifier(DetailModifier(item: Bindable(actions).debtToShow) { DebtDetailView(debt: $0) })
     }
     
-    func incomePlanAlerts(_ actions: IncomePlanActions) -> some View {
-        modifier(IncomePlanAlertsModifier(actions: actions))
-    }
-    
     func incomePlanDetails(_ actions: IncomePlanActions) -> some View {
         modifier(DetailModifier(item: Bindable(actions).planToShow) { IncomePlanDetailView(plan: $0) })
+    }
+    
+    func chatDetails(_ route: Binding<ChatRoute?>) -> some View {
+        modifier(DetailModifier(item: route) { AssistantView(route: $0) })
+    }
+    
+    func recordDetails(_ route: Binding<RecordsRoute?>) -> some View {
+        modifier(DetailModifier(item: route) { RecordsView(route: $0) })
     }
     
     func paymentEditor(_ actions: PaymentActions) -> some View {

@@ -11,9 +11,6 @@ import Foundation
 @Observable
 final class PaymentsViewModel {
     var isShowingCalculation = false
-    var isSearchShown = false
-    var isSearchPresented = false
-    var searchText = ""
     var highlightedID: UUID?
     
     var segment: PaymentsSegment {
@@ -41,7 +38,7 @@ final class PaymentsViewModel {
     }
     
     var lockedItems: [PaymentItem] {
-        guard !isSearching, !isFocused else { return [] }
+        guard !search.hasQuery, !isFocused else { return [] }
         return store.lockedPayments.filter { $0.kind == kind }.map { factory.item(for: $0, today: today) }
     }
     
@@ -53,26 +50,14 @@ final class PaymentsViewModel {
         store.lastAdded
     }
     
-    var query: String {
-        searchText.trimmingCharacters(in: .whitespaces)
-    }
-    
-    var isSearching: Bool {
-        !query.isEmpty
-    }
-    
-    var isSearchActive: Bool {
-        isSearchShown || isSearchPresented || isSearching
-    }
-    
     var hasNoResults: Bool {
-        isSearching && sections.isEmpty
+        search.hasQuery && sections.isEmpty
     }
     
     var otherResultsText: String? {
         guard hasNoResults, let otherKind else { return nil }
         
-        let count = store.payments.filter { $0.kind == otherKind && matchesQuery($0) }.count
+        let count = store.payments.filter { $0.kind == otherKind && search.matches($0.name, $0.purpose) }.count
         guard count > 0 else { return nil }
         
         return switch otherKind {
@@ -98,56 +83,40 @@ final class PaymentsViewModel {
         kind == nil ? journal.hasSpends : hasPayments
     }
     
-    var isHeaderShown: Bool {
-        !isSearchActive && (kind == nil ? journal.hasSpends : hasPayments || hasLockedPayments)
+    var journalQuery: String {
+        segment == .spends ? search.query : ""
     }
     
-    var headerTitle: String {
-        kind == nil ? journal.headerTitle : costTitle
-    }
-    
-    var headerAmount: MoneyStrings {
-        kind == nil ? journal.headerAmount : money.strings(shownCost.amount, code: currency.baseCode)
-    }
-    
-    var headerShares: [CostShare] {
-        kind == nil ? journal.shares : shares
-    }
-    
-    var headerFocus: ShareFocus {
-        kind == nil ? journal.focus : focus
-    }
-    
-    var headerNotes: [String] {
-        kind == nil ? journal.notes : shownCost.footerNotes
+    var header: HeaderContent? {
+        guard !search.isActive else { return nil }
+        
+        switch segment {
+        case .subscriptions, .bills:
+            guard hasPayments || hasLockedPayments else { return nil }
+            
+            let cost = shownCost
+            return HeaderContent(
+                title: costTitle,
+                amount: money.strings(cost.amount, code: currency.baseCode),
+                shares: shares,
+                focus: focus,
+                notes: cost.footerNotes
+            )
+        case .spends:
+            return journal.hasSpends ? journal.header : nil
+        }
     }
     
     var canReorder: Bool {
-        !isGroupedByCategory && !isSearching && !isFocused
-    }
-    
-    var costTitle: String {
-        costSettings.activeMode.title(for: costSettings.period)
+        !isGroupedByCategory && !search.hasQuery && !isFocused
     }
     
     var title: String {
-        L10n("Payments.title")
+        RootTab.home.title
     }
     
     var addTitle: String {
         segment.addTitle
-    }
-    
-    var segmentTitle: String {
-        L10n("Segment.title")
-    }
-    
-    var searchPrompt: String {
-        L10n("Payments.Search.prompt")
-    }
-    
-    var noResultsTitle: String {
-        L10n("Catalog.Empty.title")
     }
     
     var noResultsMessage: String {
@@ -160,10 +129,6 @@ final class PaymentsViewModel {
     
     var endedTitle: String {
         L10n("Payments.Section.ended")
-    }
-    
-    var noCategoryTitle: String {
-        L10n("Payments.Section.noCategory")
     }
     
     var emptyTitle: String {
@@ -182,14 +147,6 @@ final class PaymentsViewModel {
         L10n("Payments.Menu.group")
     }
     
-    var settingsTitle: String {
-        L10n("Settings.title")
-    }
-    
-    var closeTitle: String {
-        L10n("Settings.close")
-    }
-    
     var costHint: String {
         L10n("Payments.Cost.hint")
     }
@@ -198,7 +155,11 @@ final class PaymentsViewModel {
         L10n("Payments.paused.hint")
     }
     
-    private var today = Date.now
+    private var today = AppDependencies.now
+    
+    private var costTitle: String {
+        costSettings.activeMode.title(for: costSettings.period)
+    }
     
     private var kindPayments: [Payment] {
         store.payments.filter { $0.kind == kind }
@@ -251,7 +212,7 @@ final class PaymentsViewModel {
         return groups.map { category in
             PaymentSection(
                 id: sectionID(category?.id.uuidString ?? noCategorySectionID),
-                title: category?.title ?? noCategoryTitle,
+                title: category?.title ?? PaymentCategory.noCategoryTitle,
                 color: group.color(of: category?.id.uuidString, or: .category(index: category?.colorIndex)),
                 items: items.filter { categoryStore.category(of: $0.payment) == category }
             )
@@ -273,8 +234,7 @@ final class PaymentsViewModel {
     }
     
     private var focusedShare: CostShare? {
-        guard focus.id != nil, !isSearchActive else { return nil }
-        return focus.share(in: shares)
+        search.isActive ? nil : group.share(id: focus.id)
     }
     
     private var isFocused: Bool {
@@ -288,10 +248,9 @@ final class PaymentsViewModel {
             of: shown(activePayments),
             mode: costSettings.activeMode,
             period: costSettings.period,
-            today: today
-        ) {
-            currency.convertToBase($0, from: $1)
-        }
+            today: today,
+            convert: currency.conversion
+        )
     }
     
     private var money: MoneyFormatter {
@@ -300,7 +259,10 @@ final class PaymentsViewModel {
     
     let actions = PaymentActions()
     let journal = SpendJournalViewModel()
+    let search = SearchState()
     let focus = ShareFocus()
+    let moveSettler = MoveSettler()
+    let titles = CommonTitles()
     
     let router = AppRouter.shared
     
@@ -319,6 +281,8 @@ final class PaymentsViewModel {
     private let endedSectionID = "ended"
     private let noCategorySectionID = "none"
     
+    // MARK: - Actions
+    
     func add() {
         router.add(segment)
     }
@@ -327,9 +291,17 @@ final class PaymentsViewModel {
         isShowingCalculation = true
     }
     
-    func showSearch() {
-        isSearchShown = true
+    func showOtherResults() {
+        guard let otherKind else { return }
+        segment = PaymentsSegment(otherKind)
     }
+    
+    func refreshToday() {
+        today = AppDependencies.now
+        journal.refreshToday()
+    }
+    
+    // MARK: - Focus
     
     func clearFocus() {
         focus.clear()
@@ -351,15 +323,6 @@ final class PaymentsViewModel {
         return firstPausedID
     }
     
-    func refreshToday() {
-        today = .now
-        journal.refreshToday()
-    }
-    
-    func showOtherResults() {
-        otherKind.map { segment = PaymentsSegment($0) }
-    }
-    
     func fadeHighlight() async {
         guard highlightedID != nil else { return }
         
@@ -367,6 +330,8 @@ final class PaymentsViewModel {
         guard !Task.isCancelled else { return }
         highlightedID = nil
     }
+    
+    // MARK: - Routing
     
     func openRequestedPayment() {
         guard let id = router.paymentToOpen else { return }
@@ -377,7 +342,9 @@ final class PaymentsViewModel {
         journal.isShowingMonths = false
         journal.actions.spendToShow = nil
         clearFocus()
-        store.payment(id: id).map(actions.show)
+        if let payment = store.payment(id: id) {
+            actions.show(payment)
+        }
     }
     
     func openRequestedSpends() {
@@ -393,6 +360,8 @@ final class PaymentsViewModel {
         clearFocus()
     }
     
+    // MARK: - Reordering
+    
     func move(from offsets: IndexSet, to destination: Int, in section: PaymentSection) {
         let moved = sections.flatMap {
             $0 == section ? $0.items.map(\.id).moved(from: offsets, to: destination) : $0.items.map(\.id)
@@ -402,25 +371,24 @@ final class PaymentsViewModel {
         if actions.reorder(ids) {
             sort = .custom
         }
+        
+        moveSettler.moved()
     }
+    
+    // MARK: - Sections
     
     private func sectionID(_ name: String) -> String {
         "\(kind?.rawValue ?? "spends")-\(name)"
     }
     
     private func items(of payments: [Payment]) -> [PaymentItem] {
-        let items = shown(payments).filter { matchesQuery($0) }.map { factory.item(for: $0, today: today) }
+        let items = shown(payments).filter { search.matches($0.name, $0.purpose) }.map { factory.item(for: $0, today: today) }
         
-        return sorter.sorted(items, by: sort, today: today) {
-            currency.convertToBase($0, from: $1)
-        }
+        return sorter.sorted(items, by: sort, today: today, convert: currency.conversion)
     }
     
     private func shown(_ payments: [Payment]) -> [Payment] {
-        guard let share = focusedShare else { return payments }
-        
-        let group = self.group
-        return payments.filter { group.contains(shareFactory.categoryID(of: $0), in: share) }
+        group.filtered(payments, by: focusedShare) { shareFactory.categoryID(of: $0) }
     }
     
     private func shownIDs(of kind: PaymentKind) -> [UUID] {
@@ -429,12 +397,6 @@ final class PaymentsViewModel {
     }
     
     private func isEnded(_ payment: Payment) -> Bool {
-        factory.item(for: payment, today: today).dueDate == nil
-    }
-    
-    private func matchesQuery(_ payment: Payment) -> Bool {
-        !isSearching
-        || payment.name.localizedStandardContains(query)
-        || payment.purpose.localizedStandardContains(query)
+        factory.nextDueDate(of: payment, today: today) == nil
     }
 }

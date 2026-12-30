@@ -5,7 +5,7 @@
 //  Created by GE-Developer
 //
 
-enum CategoryKind: String, CaseIterable, Identifiable {
+enum CategoryKind: String, Codable, CaseIterable, Identifiable {
     case subscription
     case expense
     case spending

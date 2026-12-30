@@ -19,7 +19,7 @@ struct CalendarMonthView: View {
 // MARK: - Builder
 extension CalendarMonthView {
     private var content: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Metrics.spaceS) {
             CalendarHeader(
                 title: vm.monthTitle,
                 shortTitle: vm.monthShortTitle,

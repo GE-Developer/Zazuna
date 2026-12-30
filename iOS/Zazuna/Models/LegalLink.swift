@@ -8,10 +8,10 @@
 import Foundation
 
 struct LegalLink: Identifiable, Hashable {
-    let title: String
-    let url: URL
-    
     var id: URL {
         url
     }
+    
+    let title: String
+    let url: URL
 }

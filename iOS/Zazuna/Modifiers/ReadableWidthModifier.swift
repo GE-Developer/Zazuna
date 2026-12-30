@@ -8,16 +8,21 @@
 import SwiftUI
 
 struct ReadableWidthModifier: ViewModifier {
-    @State private var width: CGFloat = 0
+    @State private var screenWidth: CGFloat = 0
+    
+    let width: CGFloat
     
     func body(content: Content) -> some View {
         content
             .contentMargins(.horizontal, margin, for: .scrollContent)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
     }
-    
+}
+
+// MARK: - Logic
+extension ReadableWidthModifier {
     private var margin: CGFloat? {
-        let margin = (width - Metrics.readableWidth) / 2
+        let margin = (screenWidth - width) / 2
         return margin > Metrics.listMargin ? margin : nil
     }
 }

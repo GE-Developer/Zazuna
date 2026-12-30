@@ -8,9 +8,6 @@
 import Foundation
 
 struct ExpectedIncome: Identifiable, Hashable {
-    let plan: IncomePlan
-    let date: Date
-    
     var id: String {
         "\(plan.id.uuidString)-\(day)"
     }
@@ -18,4 +15,7 @@ struct ExpectedIncome: Identifiable, Hashable {
     var day: String {
         Calendar.zazuna.dayString(from: date)
     }
+    
+    let plan: IncomePlan
+    let date: Date
 }

@@ -19,27 +19,33 @@ struct DebtList: View {
 extension DebtList {
     @ViewBuilder
     private var content: some View {
-        if !vm.hasDebts {
-            emptyState
-        } else {
-            active
+        if vm.hasDebts {
+            sides
             locked
             repaid
+        } else {
+            emptyState
         }
     }
     
     private var emptyState: some View {
-        EmptyStateView(title: vm.emptyTitle, message: vm.emptyMessage, actionTitle: vm.addTitle, action: vm.router.addDebt)
-            .listRowBackground(Color.zazuna.clear)
+        EmptyStateView(title: vm.emptyTitle, message: vm.emptyMessage, actionTitle: vm.addTitle, action: { vm.router.addDebt() })
     }
     
-    @ViewBuilder
-    private var active: some View {
-        let items = vm.items
+    private var sides: some View {
+        let open = vm.openSides
         
-        if !items.isEmpty {
+        return ForEach(open, id: \.kind) { side in
+            if side.kind != open.first?.kind {
+                Section {
+                    DebtSideHeader(side: side, isFirst: false)
+                        .clearRow(top: Metrics.spaceXL)
+                        .cascadeRow()
+                }
+            }
+            
             Section {
-                CardRows(items: items) { row($0) }
+                CardRows(items: side.items) { activeRow($0) }
             }
         }
     }
@@ -49,7 +55,7 @@ extension DebtList {
             kind: .debts,
             items: vm.lockedItems,
             deleteTitle: vm.actions.deletion.title,
-            unlock: vm.router.unlock,
+            unlock: { vm.router.unlock() },
             delete: { vm.actions.requestDelete($0.debt) }
         ) {
             DebtRow(item: $0)
@@ -69,49 +75,35 @@ extension DebtList {
         }
     }
     
-    private func row(_ item: DebtItem) -> some View {
-        Button(action: { vm.actions.show(item.debt) }) {
-            DebtRow(item: item)
-                .rowPadding()
-        }
-        .swipeActions(edge: .leading) { payButton(for: item.debt).tint(Color.zazuna.income) }
-        .swipeActions { deleteButton(for: item.debt).tint(Color.zazuna.destructive) }
-        .contextMenu {
+    private func activeRow(_ item: DebtItem) -> some View {
+        row(item) {
             payButton(for: item.debt)
             editButton(for: item.debt)
-            deleteButton(for: item.debt, role: .destructive)
         }
-        .listRowInsets(EdgeInsets())
+        .swipeActions(edge: .leading) { payButton(for: item.debt).tint(Color.zazuna.income) }
     }
     
     private func repaidRow(_ item: DebtItem) -> some View {
-        Button(action: { vm.actions.show(item.debt) }) {
-            DebtRow(item: item)
-                .rowPadding()
-        }
-        .swipeActions { deleteButton(for: item.debt).tint(Color.zazuna.destructive) }
-        .contextMenu {
+        row(item) {
             editButton(for: item.debt)
-            deleteButton(for: item.debt, role: .destructive)
         }
-        .listRowInsets(EdgeInsets())
+    }
+    
+    private func row(_ item: DebtItem, @ViewBuilder menu: () -> some View) -> some View {
+        ActionRow(
+            deleteTitle: vm.actions.deletion.title,
+            open: { vm.actions.show(item.debt) },
+            delete: { vm.actions.requestDelete(item.debt) },
+            content: { DebtRow(item: item) },
+            menu: menu
+        )
     }
     
     private func payButton(for debt: Debt) -> some View {
-        Button(action: { vm.actions.addRepayment(to: debt) }) {
-            IconLabel(title: vm.payTitle, image: Image.system.repayment)
-        }
+        IconButton(title: vm.payTitle, image: Image.system.repayment, action: { vm.actions.addRepayment(to: debt) })
     }
     
     private func editButton(for debt: Debt) -> some View {
-        Button(action: { vm.actions.edit(debt) }) {
-            IconLabel(title: vm.editTitle, image: Image.system.edit)
-        }
-    }
-    
-    private func deleteButton(for debt: Debt, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { vm.actions.requestDelete(debt) }) {
-            IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
-        }
+        IconButton(title: vm.titles.edit, image: Image.system.edit, action: { vm.actions.edit(debt) })
     }
 }

@@ -10,26 +10,16 @@ import CoreData
 @MainActor
 @Observable
 final class AssetEntryStore {
-    var hasEntries: Bool {
-        _ = revision
-        if let cachedHasEntries { return cachedHasEntries }
-        
-        let hasEntries = ((try? stack.count(of: AssetEntryEntity.self)) ?? 0) > 0
-        cachedHasEntries = hasEntries
-        return hasEntries
-    }
+    @ObservationIgnored private var cachedStored: [UUID: [AssetEntry]]?
     
     private(set) var revision = 0
     private(set) var lastSaved: AssetEntry?
-    
-    @ObservationIgnored private var cachedStored: [UUID: [AssetEntry]]?
-    @ObservationIgnored private var cachedHasEntries: Bool?
     
     private var stored: [UUID: [AssetEntry]] {
         _ = revision
         if let cachedStored { return cachedStored }
         
-        let entities = try? stack.fetch(AssetEntryEntity.self, sortedBy: newestFirst)
+        let entities = Log.store.attempt("Asset entries not loaded") { try stack.fetch(AssetEntryEntity.self, sortedBy: newestFirst) }
         let entries = Dictionary(grouping: entities?.compactMap(\.entry) ?? [], by: \.assetID)
         
         cachedStored = entries
@@ -42,8 +32,6 @@ final class AssetEntryStore {
             NSSortDescriptor(key: #keyPath(AssetEntryEntity.createdAt), ascending: false)
         ]
     }
-    
-    static let shared = AssetEntryStore()
     
     private let stack: CoreDataStack
     private let assetStore: AssetStore
@@ -87,16 +75,21 @@ final class AssetEntryStore {
     }
     
     func delete(_ entry: AssetEntry) throws {
-        guard let entity = try stack.first(AssetEntryEntity.self, id: entry.id) else { return }
-        
-        stack.context.delete(entity)
-        try stack.save()
+        guard try stack.delete(AssetEntryEntity.self, id: entry.id) else { return }
         refresh()
     }
     
     func refresh() {
         cachedStored = nil
-        cachedHasEntries = nil
         revision += 1
     }
+}
+
+// MARK: - Shared
+extension AssetEntryStore {
+    static var shared: AssetEntryStore {
+        AppDependencies.scoped?.entries ?? live
+    }
+    
+    private static let live = AssetEntryStore()
 }

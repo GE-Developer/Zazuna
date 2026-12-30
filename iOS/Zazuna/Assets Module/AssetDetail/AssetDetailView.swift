@@ -18,13 +18,13 @@ struct AssetDetailView: View {
         content
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .assetAlerts(vm.actions)
-            .entryAlerts(vm.entryActions)
+            .actionAlerts(vm.actions)
+            .actionAlerts(vm.entryActions)
             .entryDetails(vm.entryActions)
             .closeWhenDeleted(vm.isDeleted)
-            .onAppear(perform: vm.appeared)
-            .onDisappear(perform: vm.disappeared)
-            .onDayChange(perform: vm.refreshToday)
+            .onAppear { vm.appeared() }
+            .onDisappear { vm.disappeared() }
+            .onDayChange { vm.refreshToday() }
             .onChange(of: vm.showsTiles) { vm.keepKindFilter() }
             .onChange(of: vm.shares) { vm.keepFocus() }
             .onChange(of: vm.focus.id) { vm.focusChanged() }
@@ -52,29 +52,11 @@ extension AssetDetailView {
     }
     
     private var assetLine: some View {
-        HStack(spacing: Metrics.iconSpacing) {
-            AssetIconView(icon: vm.asset.icon, color: .asset(vm.asset.category), size: 44)
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(vm.asset.name)
-                    .font(.title2.bold())
-                    .foregroundStyle(Color.zazuna.mainText)
-                    .accessibilityAddTraits(.isHeader)
-                Group {
-                    Text(vm.categoryTitle)
-                    MoneyLabel(money: vm.amount)
-                        .fontDesign(.monospaced)
-                }
-                .font(.subheadline)
-                .foregroundStyle(Color.zazuna.secondaryText)
-            }
-            .multilineTextAlignment(.leading)
-            
-            Spacer(minLength: 0)
+        DetailTitleLine(title: vm.asset.name, image: Image.system.asset(vm.asset.icon), color: .asset(vm.asset.category)) {
+            Text(vm.categoryTitle)
+            MoneyLabel(money: vm.amount)
+                .monospacedDigit()
         }
-        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.zazuna.clear)
     }
     
     @ViewBuilder
@@ -89,16 +71,15 @@ extension AssetDetailView {
     private var emptyState: some View {
         EmptyStateView(title: vm.emptyTitle, message: vm.emptyMessage) {
             AddCircleMenu(title: vm.addTitle) {
-                LedgerAddMenu(vm: vm)
+                addItems
             }
         }
         .listRowSeparator(.hidden)
-        .listRowBackground(Color.zazuna.clear)
     }
     
     private var about: some View {
         Section {
-            Button(action: vm.edit) {
+            Button(action: { vm.edit() }) {
                 SettingsRow(title: vm.amountTitle, image: Image.system.asset(vm.asset.icon), money: vm.amount)
             }
             .accessibilityHint(vm.titles.edit)
@@ -108,7 +89,7 @@ extension AssetDetailView {
             }
             
             if !vm.noteText.isEmpty {
-                SettingsRow(title: vm.noteTitle, image: Image.system.purpose, value: vm.noteText)
+                SettingsRow(title: vm.titles.note, image: Image.system.purpose, value: vm.noteText)
             }
             
             SettingsRow(title: vm.titles.currency, image: Image.system.currency, value: vm.currencyText)
@@ -119,27 +100,23 @@ extension AssetDetailView {
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
+    private var addItems: some View {
+        ForEach(vm.addKinds) { kind in
+            IconButton(title: vm.title(of: kind), image: Image.system.entryKind(kind), action: { vm.add(kind) })
+        }
+    }
+    
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Button(action: vm.edit) {
-                    IconLabel(title: vm.titles.edit, image: Image.system.edit)
-                }
-                
-                Button(role: .destructive, action: vm.requestDelete) {
-                    IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
-                }
-            } label: {
-                IconLabel(title: vm.titles.menu, image: Image.system.more)
+            MoreMenu(titles: vm.titles, delete: { vm.requestDelete() }) {
+                IconButton(title: vm.titles.edit, image: Image.system.edit, action: { vm.edit() })
             }
         }
         
         ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                LedgerAddMenu(vm: vm)
-            } label: {
-                IconLabel(title: vm.addTitle, image: Image.system.plus)
+            AddMenu(title: vm.addTitle) {
+                addItems
             }
             .tint(Color.zazuna.accent)
         }

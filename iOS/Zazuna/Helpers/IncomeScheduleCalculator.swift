@@ -25,16 +25,14 @@ struct IncomeScheduleCalculator {
     func expected(of plans: [IncomePlan], received: [Spend], today: Date) -> [ExpectedIncome] {
         guard let month = calendar.dateInterval(of: .month, for: today) else { return [] }
         
-        let receivedKeys = keys(of: received)
-        
-        return plans
-            .flatMap { plan in
-                ([carried(plan, before: month.start, today: today)].compactMap(\.self)
-                    + recurrence.dueDates(for: plan, from: month.start, until: month.end))
-                    .filter { isOpen(plan, on: $0, received: receivedKeys) }
-                    .map { ExpectedIncome(plan: plan, date: $0) }
-            }
-            .sorted(by: isOrdered)
+        return open(plans, received: received) { plan in
+            [carried(plan, before: month.start, today: today)].compactMap(\.self)
+                + recurrence.dueDates(for: plan, from: month.start, until: month.end)
+        }
+    }
+    
+    func expected(of plans: [IncomePlan], received: [Spend], from start: Date, until end: Date) -> [ExpectedIncome] {
+        open(plans, received: received) { recurrence.dueDates(for: $0, from: start, until: end) }
     }
     
     func nextDate(of plan: IncomePlan, received: [Spend], today: Date) -> Date? {
@@ -44,6 +42,24 @@ struct IncomeScheduleCalculator {
         return recurrence
             .upcomingDueDates(for: plan, from: today, count: lookahead)
             .first { !plan.isPaused(on: $0) && isOpen(plan, on: $0, received: receivedKeys) }
+    }
+    
+    func day(nearestTo date: Date, of plan: IncomePlan, received: [Spend]) -> Date? {
+        let settled = plan.skippedDays + received.filter { $0.planID == plan.id }.map { day(of: $0) }
+        return day(nearestTo: date, of: plan, settled: settled.compactMap { calendar.date(fromDay: $0) })
+    }
+    
+    func day(nearestTo date: Date, of item: some Recurring, settled: [Date] = [], until end: Date = .distantFuture) -> Date? {
+        let cycle = item.cycle
+        guard
+            let start = calendar.date(byAdding: cycle.component, value: -cycle.step, to: date),
+            let stop = calendar.date(byAdding: cycle.component, value: cycle.step, to: date)
+        else { return nil }
+        
+        let distance: (Date) -> Int = { abs(calendar.dateComponents([.day], from: date, to: $0).day ?? 0) }
+        return (recurrence.dueDates(for: item, from: start, until: min(stop, end)) + settled)
+            .filter { $0 > start && $0 < stop }
+            .min { (distance($0), $0) < (distance($1), $1) }
     }
     
     func history(of plan: IncomePlan, received: [Spend], today: Date) -> [IncomeHistoryEntry] {
@@ -101,15 +117,16 @@ struct IncomeScheduleCalculator {
         return expectation.plan.amount == nil ? .needsAmount(receipt) : .ready(receipt)
     }
     
-    func rescheduled(_ plan: IncomePlan, received: [Spend]) -> (plan: IncomePlan, moved: [Spend]) {
+    func rescheduled(_ plan: IncomePlan, received: [Spend], notAfter today: Date? = nil) -> (plan: IncomePlan, moved: [Spend]) {
         var plan = plan
-        plan.skippedDays = Set(plan.skippedDays.map { mover.day(nearestTo: $0, in: plan) ?? $0 })
+        plan.skippedDays = Set(plan.skippedDays.map { mover.day(nearestTo: $0, in: plan, notAfter: today) ?? $0 })
         
-        let moved = received
-            .filter { $0.planID == plan.id }
-            .compactMap { spend -> Spend? in
-                guard let planDay = spend.planDay, let day = mover.day(nearestTo: planDay, in: plan), day != planDay else { return nil }
-                
+        let receipts = received.filter { $0.planID == plan.id }
+        let planned = Dictionary(receipts.compactMap { spend in spend.planDay.map { ($0, spend) } }, uniquingKeysWith: { first, _ in first })
+        let moved = mover.moved(planned, in: plan, notAfter: today)
+            .filter { $0.key != $0.value.planDay }
+            .sorted { $0.key < $1.key }
+            .map { day, spend in
                 var copy = spend
                 copy.planDay = day
                 return copy
@@ -122,17 +139,24 @@ struct IncomeScheduleCalculator {
         expected.reduce(into: CostSummary()) { summary, expectation in
             let plan = expectation.plan
             
-            guard let amount = plan.amount else {
-                summary.unpricedCount += 1
-                return
-            }
+            guard let amount = plan.amount else { return }
             
-            if let converted = plan.currencyCode == baseCode ? amount : convert(amount, plan.currencyCode) {
-                summary.amount += converted
-            } else {
-                summary.excludedCount += 1
-            }
+            summary.add(converted: plan.currencyCode == baseCode ? amount : convert(amount, plan.currencyCode))
         }
+    }
+    
+    // MARK: - Helpers
+    
+    private func open(_ plans: [IncomePlan], received: [Spend], dates: (IncomePlan) -> [Date]) -> [ExpectedIncome] {
+        let receivedKeys = keys(of: received)
+        
+        return plans
+            .flatMap { plan in
+                dates(plan)
+                    .filter { isOpen(plan, on: $0, received: receivedKeys) }
+                    .map { ExpectedIncome(plan: plan, date: $0) }
+            }
+            .sorted { isOrdered($0, $1) }
     }
     
     private func carried(_ plan: IncomePlan, before start: Date, today: Date) -> Date? {
@@ -145,7 +169,8 @@ struct IncomeScheduleCalculator {
             .upcomingDueDates(for: plan, from: dayAfter, count: lookahead)
             .first { !plan.isPaused(on: $0) }
         
-        return next.map { calendar.startOfDay(for: today) < $0 } ?? true ? last : nil
+        let isNextStillAhead = next.map { calendar.startOfDay(for: today) < $0 } ?? true
+        return isNextStillAhead ? last : nil
     }
     
     private func lastOpenDate(of plan: IncomePlan, before start: Date) -> Date? {

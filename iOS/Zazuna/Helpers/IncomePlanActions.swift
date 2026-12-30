@@ -9,17 +9,17 @@ import Foundation
 
 @MainActor
 @Observable
-final class IncomePlanActions {
+final class IncomePlanActions: DeletionActions {
     var planToShow: IncomePlan?
     
-    let changes = ChangeRunner()
+    let changes: ChangeRunner
     let deletion = DeleteRequest<IncomePlan>()
     
     private let router = AppRouter.shared
     private let service = IncomePlanService(snapshot: MonthTotals().snapshot)
     
-    func activityTitle(for plan: IncomePlan) -> String {
-        plan.isArchived ? L10n("PaymentDetail.markActive") : L10n("PaymentDetail.markInactive")
+    init(changes: ChangeRunner = ChangeRunner()) {
+        self.changes = changes
     }
     
     func deleteMessage(for plan: IncomePlan) -> String {
@@ -31,48 +31,56 @@ final class IncomePlanActions {
     }
     
     func edit(_ plan: IncomePlan) {
-        router.incomePlanForm = plan
+        router.editIncomePlan(plan)
     }
     
     func save(_ plan: IncomePlan) -> Bool {
         changes.run(.success) { try service.save(plan) }
     }
     
-    func toggleActivity(of plan: IncomePlan) {
-        changes.run { try service.togglePause(of: plan, today: .now) }
+    @discardableResult
+    func toggleActivity(of plan: IncomePlan) -> Bool {
+        changes.run { try togglePause(of: plan.id, today: AppDependencies.now) }
     }
     
-    func receive(_ expectation: ExpectedIncome) {
-        switch service.outcome(for: expectation, today: .now) {
-        case .ready(let receipt): changes.run(.success) { try service.record(receipt) }
-        case .needsAmount(let draft): open(draft)
+    func togglePause(of id: UUID, today: Date) throws {
+        try service.togglePause(of: id, today: today)
+    }
+    
+    func outcome(for expectation: ExpectedIncome, on day: Date? = nil) -> ReceiveOutcome {
+        let now = AppDependencies.now
+        return service.outcome(for: expectation, today: min(day ?? now, now))
+    }
+    
+    @discardableResult
+    func receive(_ expectation: ExpectedIncome, on day: Date? = nil) -> Bool {
+        switch outcome(for: expectation, on: day) {
+        case .ready(let receipt):
+            return changes.run(.success) { try service.record(receipt) }
+        case .needsAmount(let draft):
+            router.editSpend(draft)
+            return false
         }
     }
     
     func openReceipt(_ expectation: ExpectedIncome) {
-        switch service.outcome(for: expectation, today: .now) {
-        case .ready(let receipt), .needsAmount(let receipt): open(receipt)
+        switch outcome(for: expectation) {
+        case .ready(let receipt), .needsAmount(let receipt): router.editSpend(receipt)
         }
     }
     
-    func skip(_ expectation: ExpectedIncome) {
+    @discardableResult
+    func skip(_ expectation: ExpectedIncome) -> Bool {
         changes.run { try service.skip(expectation) }
     }
     
-    func restore(_ expectation: ExpectedIncome) {
+    @discardableResult
+    func restore(_ expectation: ExpectedIncome) -> Bool {
         changes.run { try service.restore(expectation) }
     }
     
-    func requestDelete(_ plan: IncomePlan) {
-        deletion.request(plan)
-    }
-    
-    func delete(_ plan: IncomePlan) {
+    @discardableResult
+    func delete(_ plan: IncomePlan) -> Bool {
         changes.run { try service.delete(plan) }
-    }
-    
-    private func open(_ draft: Spend) {
-        guard !router.isShowingSheet else { return }
-        router.spendForm = draft
     }
 }

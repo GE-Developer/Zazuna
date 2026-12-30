@@ -15,6 +15,7 @@ enum PremiumBenefit: String, CaseIterable, Identifiable {
     case widgets
     case export
     case appIcon
+    case scans
     
     var id: String { rawValue }
     
@@ -28,6 +29,7 @@ enum PremiumBenefit: String, CaseIterable, Identifiable {
         case .widgets: L10n("Paywall.benefit.widgets")
         case .export: L10n("Paywall.benefit.export")
         case .appIcon: L10n("Paywall.benefit.appIcon")
+        case .scans: L10n("Assistant.benefit")
         }
     }
     
@@ -41,6 +43,7 @@ enum PremiumBenefit: String, CaseIterable, Identifiable {
         case .widgets: L10n("Paywall.benefit.widgets.message")
         case .export: L10n("Paywall.benefit.export.message")
         case .appIcon: L10n("Paywall.benefit.appIcon.message")
+        case .scans: L10n("Assistant.benefit.message")
         }
     }
 }

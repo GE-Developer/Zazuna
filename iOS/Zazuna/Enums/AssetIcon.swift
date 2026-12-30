@@ -29,7 +29,6 @@ enum AssetIcon: String, CaseIterable, Identifiable {
     case camera
     case furniture
     case box
-    case lent
     
     var id: String { rawValue }
     
@@ -59,7 +58,6 @@ enum AssetIcon: String, CaseIterable, Identifiable {
         case .camera: L10n("AssetIcon.camera")
         case .furniture: L10n("AssetIcon.furniture")
         case .box: L10n("AssetIcon.box")
-        case .lent: L10n("AssetIcon.lent")
         }
     }
 }

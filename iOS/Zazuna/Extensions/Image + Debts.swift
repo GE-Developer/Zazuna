@@ -9,19 +9,21 @@ import SwiftUI
 
 extension SystemImage {
     var repayment: Image {
-        Image(systemName: "banknote")
+        banknote
     }
     
     func debt(_ category: DebtCategory) -> Image {
         switch category {
-        case .mortgage: Image(systemName: "house")
-        case .loan: Image(systemName: "building.columns")
-        case .carLoan: Image(systemName: "car")
-        case .card: Image(systemName: "creditcard")
-        case .installment: Image(systemName: "cart")
-        case .study: Image(systemName: "graduationcap")
-        case .personal: Image(systemName: "person.2")
-        case .other: Image(systemName: "doc.text")
+        case .mortgage: house
+        case .loan: bank
+        case .carLoan: car
+        case .card: card
+        case .installment: cart
+        case .study: graduationCap
+        case .personal: people
+        case .work: briefcase
+        case .deposit: key
+        case .other: document
         }
     }
 }

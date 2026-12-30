@@ -35,13 +35,13 @@ extension AdaptiveStack {
                 HStack(alignment: alignment, spacing: 0) {
                     leading
                         .fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Metrics.spaceS)
                     trailing
                         .fixedSize(horizontal: true, vertical: false)
                         .multilineTextAlignment(.trailing)
                 }
                 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Metrics.spaceXXS) {
                     leading
                     trailing
                         .multilineTextAlignment(.leading)

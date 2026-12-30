@@ -10,8 +10,15 @@ import Foundation
 struct DebtCalculator {
     var calendar = Calendar.zazuna
     
+    private let paceMonths = 3
+    
     func repaid(by payments: [DebtPayment]) -> Decimal {
         payments.reduce(0) { $0 + $1.amount }
+    }
+    
+    func monthlyRepayments(_ payments: [DebtPayment], today: Date) -> Decimal {
+        let start = calendar.date(byAdding: .month, value: -paceMonths, to: today) ?? today
+        return repaid(by: payments.filter { $0.day >= start }) / Decimal(paceMonths)
     }
     
     func left(of debt: Debt, repaid: Decimal) -> Decimal {
@@ -20,7 +27,7 @@ struct DebtCalculator {
     
     func leftShare(of debt: Debt, repaid: Decimal) -> Double? {
         guard debt.amount > 0 else { return nil }
-        return min(max(NSDecimalNumber(decimal: left(of: debt, repaid: repaid) / debt.amount).doubleValue, 0), 1)
+        return min(max((left(of: debt, repaid: repaid) / debt.amount).double, 0), 1)
     }
     
     func isRepaid(_ debt: Debt, repaid: Decimal) -> Bool {
@@ -38,19 +45,12 @@ struct DebtCalculator {
         return .repaying
     }
     
-    func monthCount(until date: Date, today: Date) -> Int {
-        let start = calendar.dateComponents([.year, .month], from: today)
-        let end = calendar.dateComponents([.year, .month], from: date)
-        let months = ((end.year ?? 0) - (start.year ?? 0)) * 12 + (end.month ?? 0) - (start.month ?? 0)
-        return max(months, 1)
-    }
-    
     func monthlyNeed(of debt: Debt, repaid: Decimal, today: Date) -> Decimal? {
-        guard let dueDate = debt.dueDate, !isOverdue(debt, repaid: repaid, today: today) else { return nil }
+        guard debt.kind == .borrowed, let dueDate = debt.dueDate, !isOverdue(debt, repaid: repaid, today: today) else { return nil }
         
         let rest = left(of: debt, repaid: repaid)
         guard rest > 0 else { return nil }
-        return rest / Decimal(monthCount(until: dueDate, today: today))
+        return rest / Decimal(calendar.monthCount(until: dueDate, today: today))
     }
     
     func repaidDay(of debt: Debt, payments: [DebtPayment]) -> Date? {
@@ -75,12 +75,14 @@ struct DebtCalculator {
             let secondOverdue = isOverdue(second, repaid: repaid[second.id] ?? 0, today: today)
             guard firstOverdue == secondOverdue else { return firstOverdue }
             
-            switch (first.dueDate, second.dueDate) {
-            case let (first?, second?) where first != second: return first < second
-            case (.some, .none): return true
-            case (.none, .some): return false
-            default: return first.createdAt < second.createdAt
-            }
+            return (first.dueDate ?? .distantFuture, first.createdAt) < (second.dueDate ?? .distantFuture, second.createdAt)
         }
+    }
+    
+    func sortedByRepayment(_ debts: [Debt], payments: (UUID) -> [DebtPayment]) -> [Debt] {
+        debts
+            .map { (debt: $0, day: repaidDay(of: $0, payments: payments($0.id)) ?? $0.createdAt) }
+            .sorted { $0.day > $1.day }
+            .map(\.debt)
     }
 }

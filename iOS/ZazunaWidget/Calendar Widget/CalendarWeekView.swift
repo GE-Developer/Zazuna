@@ -18,11 +18,11 @@ struct CalendarWeekView: View {
 // MARK: - Builder
 extension CalendarWeekView {
     private var content: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Metrics.spaceS) {
             CalendarHeader(title: vm.weekTitle, shortTitle: vm.weekShortTitle, amount: vm.weekAmount, note: vm.weekNote, shortNote: vm.weekShortNote)
             
-            HStack(spacing: 4) {
-                ForEach(vm.week, content: column)
+            HStack(spacing: Metrics.spaceXS) {
+                ForEach(vm.week) { column($0) }
             }
             .widgetCard(padding: Metrics.widgetCardPadding)
         }

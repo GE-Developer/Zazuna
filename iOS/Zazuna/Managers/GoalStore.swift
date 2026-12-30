@@ -30,19 +30,22 @@ final class GoalStore {
         !stored.isEmpty
     }
     
+    var canAdd: Bool {
+        PremiumRules.canAddGoal(to: activeGoals.count, isPremium: purchases.isPremium)
+    }
+    
     private(set) var lastAdded: Goal?
     private(set) var revision = 0
     
     private var stored: [Goal] = []
     
-    static let shared = GoalStore()
-    
     private let stack: CoreDataStack
-    private let purchases = PurchaseManager.shared
+    private let purchases: PurchaseManager
     
-    init(stack: CoreDataStack = .shared) {
+    init(stack: CoreDataStack = .shared, purchases: PurchaseManager = .shared) {
         self.stack = stack
-        try? reload()
+        self.purchases = purchases
+        refresh()
         stack.observeChanges { [weak self] in self?.refresh() }
     }
     
@@ -53,10 +56,6 @@ final class GoalStore {
     
     func color(of id: UUID) -> ShareColor {
         .goal(stored.firstIndex { $0.id == id } ?? stored.count)
-    }
-    
-    func canAdd(isPremium: Bool) -> Bool {
-        PremiumRules.canAddGoal(to: activeGoals.count, isPremium: isPremium)
     }
     
     func save(_ goal: Goal, initial move: GoalMove? = nil) throws {
@@ -77,16 +76,19 @@ final class GoalStore {
         }
     }
     
+    func setCompleted(_ goal: Goal, at date: Date?) throws {
+        var goal = self.goal(id: goal.id) ?? goal
+        goal.completedAt = date
+        try save(goal)
+    }
+    
     func delete(_ goal: Goal) throws {
-        guard let entity = try stack.first(GoalEntity.self, id: goal.id) else { return }
-        
-        stack.context.delete(entity)
-        try stack.save()
+        guard try stack.delete(GoalEntity.self, id: goal.id) else { return }
         try reload()
     }
     
     func refresh() {
-        try? reload()
+        Log.store.attempt("Goals not loaded") { try reload() }
     }
     
     private func reload() throws {
@@ -95,4 +97,13 @@ final class GoalStore {
             .compactMap(\.goal)
         revision += 1
     }
+}
+
+// MARK: - Shared
+extension GoalStore {
+    static var shared: GoalStore {
+        AppDependencies.scoped?.goals ?? live
+    }
+    
+    private static let live = GoalStore()
 }

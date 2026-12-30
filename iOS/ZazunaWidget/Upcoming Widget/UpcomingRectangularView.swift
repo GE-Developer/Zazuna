@@ -23,7 +23,7 @@ struct UpcomingRectangularView: View {
 extension UpcomingRectangularView {
     private var content: some View {
         VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 4) {
+            HStack(spacing: Metrics.spaceXS) {
                 PaymentIconView(
                     name: item.due.name,
                     colorHex: nil,

@@ -12,7 +12,7 @@ struct SearchToolbarButton: ToolbarContent {
     
     let title: String
     let isAvailable: Bool
-    let action: () -> Void
+    let action: @MainActor () -> Void
     
     var body: some ToolbarContent {
         content
@@ -25,9 +25,7 @@ extension SearchToolbarButton {
     private var content: some ToolbarContent {
         if horizontalSizeClass != .regular && isAvailable {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(action: action) {
-                    IconLabel(title: title, image: Image.system.search)
-                }
+                IconButton(title: title, image: Image.system.search, action: action)
             }
         }
     }

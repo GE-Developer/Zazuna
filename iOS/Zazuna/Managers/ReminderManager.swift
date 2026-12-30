@@ -36,10 +36,10 @@ final class ReminderManager: NSObject {
         center.removeAllDeliveredNotifications()
     }
     
-    func reschedule(for payments: [Payment], until end: Date?, now: Date = .now) {
+    func reschedule(for payments: [Payment], until end: Date?) {
         center.removeAllPendingNotificationRequests()
         
-        for reminder in planner.reminders(for: payments, now: now, until: end) {
+        for reminder in planner.reminders(for: payments, now: AppDependencies.now, until: end) {
             center.add(request(for: reminder), withCompletionHandler: nil)
         }
     }
@@ -84,7 +84,7 @@ extension ReminderManager: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse
     ) async {
         let value = response.notification.request.content.userInfo[Self.paymentKey] as? String
-        guard let id = value.flatMap(UUID.init) else { return }
+        guard let id = value.flatMap({ UUID(uuidString: $0) }) else { return }
         
         await AppRouter.shared.open(.payment(id))
     }

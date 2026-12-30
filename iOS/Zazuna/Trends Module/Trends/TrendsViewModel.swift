@@ -11,6 +11,7 @@ import Foundation
 @Observable
 final class TrendsViewModel {
     var isShowingRange = false
+    var isShowingBalance = false
     
     var side = CashflowSide.outflow {
         didSet { resetFocus() }
@@ -18,7 +19,10 @@ final class TrendsViewModel {
     
     var presetRange: CashflowRange? {
         get { isCustom ? nil : selectedRange }
-        set { newValue.map(choose) }
+        set {
+            guard let newValue else { return }
+            choose(newValue)
+        }
     }
     
     var customSpan: MonthSpan {
@@ -29,15 +33,45 @@ final class TrendsViewModel {
     }
     
     var isEmpty: Bool {
-        !history.contains { $0.income.amount != 0 || $0.outgoing.amount != 0 }
+        guard isHistoryLoaded else { return !history.hasRecords }
+        return !months.contains { $0.income.amount != 0 || $0.outgoing.amount != 0 }
+    }
+    
+    var isHistoryLoaded: Bool {
+        history.months != nil
+    }
+    
+    var historyKey: [AnyHashable] {
+        history.key + [Calendar.zazuna.dayString(from: today)]
+    }
+    
+    var isBalanceShown: Bool {
+        balanceSettings.isOn
+    }
+    
+    var balanceHeader: BalanceHeaderItem? {
+        balanceService.current.map { balanceFactory.header(of: $0.summary, baseCode: $0.baseCode) }
+    }
+    
+    var balanceTitle: String {
+        L10n("Balance.title")
     }
     
     var isPremium: Bool {
         purchases.isPremium
     }
     
+    var isAssistantShown: Bool {
+        ai.isAssistantShown
+    }
+    
+    var assistantTitle: String {
+        L10n("Assistant.title")
+    }
+    
     var hasSetAside: Bool {
-        history.contains { $0.setAside > 0 }
+        guard isHistoryLoaded else { return history.hasIncomeParts }
+        return months.contains { $0.setAside > 0 }
     }
     
     var isKeyStale: Bool {
@@ -54,7 +88,7 @@ final class TrendsViewModel {
     }
     
     var selectedTitle: String? {
-        selection.map(formatter.monthYear)
+        selection.map { formatter.monthYear($0) }
     }
     
     var isCustom: Bool {
@@ -114,7 +148,7 @@ final class TrendsViewModel {
     }
     
     var emptySideAddTitle: String {
-        side == .income ? L10n("Income.add") : L10n("Spends.add")
+        (side == .income ? JournalKind.income : JournalKind.spending).addTitle
     }
     
     var lockedTitle: String {
@@ -122,29 +156,15 @@ final class TrendsViewModel {
     }
     
     var footnote: String? {
-        let assets = entryStore.hasEntries ? L10n("Balance.assets") : nil
-        let lines = [totals.lockedNote, assets, content.omitted.footerText].compactMap(\.self)
-        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+        content.omitted.excludedText
     }
     
     var emptyMessage: String {
-        history.isEmpty ? L10n("Trends.Empty.message") : L10n("Trends.Empty.waiting")
+        months.isEmpty ? L10n("Trends.Empty.message") : L10n("Trends.Empty.waiting")
     }
     
     var title: String {
         RootTab.trends.title
-    }
-    
-    var settingsTitle: String {
-        L10n("Settings.title")
-    }
-    
-    var closeTitle: String {
-        L10n("Settings.close")
-    }
-    
-    var addTitle: String {
-        L10n("Trends.add")
     }
     
     var incomeTitle: String {
@@ -161,10 +181,6 @@ final class TrendsViewModel {
     
     var customTitle: String {
         CashflowRange.custom.title
-    }
-    
-    var sideTitle: String {
-        L10n("Segment.title")
     }
     
     var earlierTitle: String {
@@ -191,14 +207,6 @@ final class TrendsViewModel {
         L10n("Trends.range.hint")
     }
     
-    var monthAxisTitle: String {
-        L10n("Spends.month")
-    }
-    
-    var amountAxisTitle: String {
-        L10n("Spends.amount")
-    }
-    
     var emptyTitle: String {
         L10n("Trends.Empty.title")
     }
@@ -208,11 +216,11 @@ final class TrendsViewModel {
     }
     
     var code: String {
-        currency.baseCode
+        history.baseCode ?? currency.baseCode
     }
     
     var locale: Locale {
-        LanguageManager.shared.locale
+        languages.locale
     }
     
     var current: Int {
@@ -220,14 +228,14 @@ final class TrendsViewModel {
     }
     
     var historyFirst: Int? {
-        history.first.map { calculator.number(of: $0.start) }
+        months.first.map { calculator.number(of: $0.start) }
     }
     
     private var selectedRange = CashflowRange.halfYear
     private var page = 0
     private var selection: Date?
     private var selectedKey: FlowKey?
-    private var today = Date.now
+    private var today = AppDependencies.now
     private var rangeBeforeSheet: (range: CashflowRange, page: Int)?
     
     private var span: MonthSpan {
@@ -238,46 +246,16 @@ final class TrendsViewModel {
         calculator.lockedSpan(of: span, current: current, isPremium: isPremium)?.count ?? 0
     }
     
-    private var historyKey: [AnyHashable] {
-        [
-            paymentStore.payments, spendStore.revision, incomeStore.revision, categoryStore.categories,
-            goalMoves.revision, goalStore.goals, currency.baseCode, currency.rates, Calendar.zazuna.startOfDay(for: today)
-        ]
-    }
-    
-    private var history: [FlowMonth] {
-        historyCache.value(for: historyKey) {
-            let incomes = incomeStore.allSpends()
-            let months = calculator.months(
-                payments: paymentStore.payments,
-                spends: spendStore.allSpends(),
-                incomes: incomes,
-                categories: categoryStore.categories,
-                today: today,
-                baseCode: currency.baseCode,
-                convert: currency.convertToBase
-            )
-            let setAside = goalCalculator.setAside(
-                goalMoves.allMoves,
-                incomes: Dictionary(incomes.map { ($0.id, $0) }) { first, _ in first },
-                baseCode: currency.baseCode,
-                convert: currency.convertToBase
-            )
-            
-            return months.map { month in
-                var month = month
-                month.setAside = setAside[month.start] ?? 0
-                return month
-            }
-        }
+    private var months: [FlowMonth] {
+        history.months ?? []
     }
     
     private var shown: [FlowMonth] {
-        calculator.months(in: span, of: history)
+        calculator.months(in: span, of: months)
     }
     
     private var content: TrendsContent {
-        let key: [AnyHashable] = historyKey + [span, lockedCount, selection, side, focus.id, selectedKey, locale]
+        let key: [AnyHashable] = [history.version, span, lockedCount, selection, side, focus.id, selectedKey, locale]
         
         return contentCache.value(for: key) {
             factory.content(
@@ -304,30 +282,63 @@ final class TrendsViewModel {
         CashflowCalculator(calendar: .zazuna)
     }
     
+    private var focusedCategoryID: UUID? {
+        selectedKey?.categoryID ?? focus.id.flatMap { UUID(uuidString: $0) }
+    }
+    
     let focus = ShareFocus()
+    let titles = CommonTitles()
+    let history = TrendsHistory()
     
     private let router = AppRouter.shared
-    private let paymentStore = PaymentStore.shared
-    private let spendStore = SpendStore.shared
-    private let incomeStore = SpendStore.incomes
-    private let entryStore = AssetEntryStore.shared
-    private let goalStore = GoalStore.shared
-    private let goalMoves = GoalMoveStore.shared
-    private let goalCalculator = GoalCalculator()
     private let categoryStore = CategoryStore.shared
+    private let balanceStore = BalanceStore.shared
+    private let balanceService = BalanceService.shared
+    private let balanceSettings = BalanceSettings.shared
+    private let balanceFactory = BalanceItemFactory()
     private let currency = CurrencyManager.shared
     private let purchases = PurchaseManager.shared
     private let haptics = HapticsManager.shared
-    private let totals = MonthTotals()
-    private let historyCache = KeyedCache<[FlowMonth]>()
     private let contentCache = KeyedCache<TrendsContent>()
-    private let defaults = UserDefaults.standard
+    private let defaults = AppDependencies.defaults
+    private let ai = AIManager.shared
+    private let languages = LanguageManager.shared
     
     private static let firstKey = AppStorageKey.trendsFirstMonth.key
     private static let lastKey = AppStorageKey.trendsLastMonth.key
     
     init() {
-        customSpan = Self.savedSpan(current: CashflowCalculator(calendar: .zazuna).number(of: .now))
+        customSpan = Self.savedSpan(current: CashflowCalculator(calendar: .zazuna).number(of: AppDependencies.now))
+    }
+    
+    // MARK: - Actions
+    
+    func add(_ kind: CategoryKind) {
+        router.start(kind)
+    }
+    
+    func addToSide() {
+        router.start(side == .income ? .income : .spending)
+    }
+    
+    func openBalance() {
+        if balanceStore.hasRecords {
+            isShowingBalance = true
+        } else {
+            router.openBalanceForm(balanceService.newDraft())
+        }
+    }
+    
+    func openAssistant() {
+        router.openAssistant(AssistantEntry(month: selection, categoryID: focusedCategoryID, side: side))
+    }
+    
+    func refreshAI() {
+        ai.refreshQuota()
+    }
+    
+    func showPremium() {
+        router.paywall = .trends
     }
     
     func addTitle(of kind: CategoryKind) -> String {
@@ -348,28 +359,24 @@ final class TrendsViewModel {
         }
     }
     
-    func add(_ kind: CategoryKind) {
-        router.start(kind)
-    }
+    // MARK: - Chart window
     
     func tap(_ date: Date) {
         let month = calculator.start(ofMonth: calculator.number(of: date))
         
         guard !isLocked(month) else {
-            router.paywall = .trends
+            showPremium()
             return
         }
         
+        guard span.count > 1 else { return }
+        
         selection = month == selection ? nil : month
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func clearSelection() {
         selection = nil
-    }
-    
-    func showPremium() {
-        router.paywall = .trends
     }
     
     func showRange() {
@@ -386,15 +393,11 @@ final class TrendsViewModel {
         selection = nil
     }
     
-    func addToSide() {
-        router.start(side == .income ? .income : .spending)
-    }
-    
     func goBack() {
         guard canGoBack else { return }
         
         guard !isBackLocked else {
-            router.paywall = .trends
+            showPremium()
             return
         }
         
@@ -417,9 +420,30 @@ final class TrendsViewModel {
         selection = nil
     }
     
+    func loadHistory() async {
+        await history.load(today: today)
+    }
+    
+    func refreshToday() {
+        today = AppDependencies.now
+        
+        if let selection, !span.numbers.contains(where: { calculator.start(ofMonth: $0) == selection }) {
+            self.selection = nil
+        }
+    }
+    
+    func premiumChanged() {
+        guard !isPremium else { return }
+        
+        page = 0
+        selection = nil
+    }
+    
+    // MARK: - Focus
+    
     func select(_ row: FlowRowItem) {
         selectedKey = selectedKey == row.key ? nil : row.key
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func clearFocus() {
@@ -429,7 +453,7 @@ final class TrendsViewModel {
             focus.clear()
         }
         
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func focusChanged() {
@@ -450,20 +474,7 @@ final class TrendsViewModel {
         resetFocus()
     }
     
-    func refreshToday() {
-        today = .now
-        
-        if let selection, !span.numbers.contains(where: { calculator.start(ofMonth: $0) == selection }) {
-            self.selection = nil
-        }
-    }
-    
-    func premiumChanged() {
-        guard !isPremium else { return }
-        
-        page = 0
-        selection = nil
-    }
+    // MARK: - Helpers
     
     private func isLocked(_ month: Date) -> Bool {
         calculator.lockedSpan(of: span, current: current, isPremium: isPremium)?.contains(calculator.number(of: month)) ?? false
@@ -481,7 +492,7 @@ final class TrendsViewModel {
     }
     
     private static func savedSpan(current: Int) -> MonthSpan {
-        let defaults = UserDefaults.standard
+        let defaults = AppDependencies.defaults
         let first = defaults.integer(forKey: firstKey)
         let last = defaults.integer(forKey: lastKey)
         guard first > 0, first <= last, last <= current else { return MonthSpan(first: current - 5, last: current) }

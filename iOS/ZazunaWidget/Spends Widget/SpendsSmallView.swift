@@ -27,15 +27,20 @@ extension SpendsSmallView {
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                Image.system.spends
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(Color.zazuna.accent)
-                    .widgetAccentable()
+                if let balance = vm.balance {
+                    BalanceBlock(title: vm.balanceTitle, amount: balance)
+                } else {
+                    Image.system.spends
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Color.zazuna.accent)
+                        .widgetAccentable()
+                }
+                
                 Spacer()
-                AddBadge()
+                AddBadge(title: vm.addTitle)
             }
             
-            Spacer(minLength: 4)
+            Spacer(minLength: Metrics.spaceXS)
             SpendsSummary(vm: vm, amountFont: .title.bold())
         }
     }

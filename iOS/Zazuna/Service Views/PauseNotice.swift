@@ -10,7 +10,7 @@ import SwiftUI
 struct PauseNotice: View {
     let title: String
     let hint: String
-    let action: () -> Void
+    let action: @MainActor () -> Void
     
     var body: some View {
         content
@@ -29,6 +29,6 @@ extension PauseNotice {
             .font(.footnote)
             .foregroundStyle(Color.zazuna.secondaryText)
             .multilineTextAlignment(.leading)
-            .padding(.vertical, 4)
+            .padding(.vertical, Metrics.spaceXS)
     }
 }

@@ -36,9 +36,12 @@ struct ChangeTracker {
         let outbox = SyncOutbox(context: context)
         let state = try outbox.state()
         let existing = try outbox.rows(for: Set(changes.map(\.key)))
+        let ordered = changes
+            .map { change in (order: (change.key.type, change.key.id.uuidString), change: change) }
+            .sorted { $0.order < $1.order }
         var last = state.clock
         
-        for change in changes.sorted(by: { ($0.key.type, $0.key.id.uuidString) < ($1.key.type, $1.key.id.uuidString) }) {
+        for (_, change) in ordered {
             last = clock.next(after: last)
             outbox.record(change.kind, key: change.key, fields: change.fields, stamp: last, into: existing[change.key])
         }

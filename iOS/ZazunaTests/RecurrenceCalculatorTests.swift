@@ -11,6 +11,10 @@ import Testing
 struct RecurrenceCalculatorTests {
     private let calculator = RecurrenceCalculator()
     
+    private func dates(_ payment: Payment, _ from: String, _ until: String) -> [Date] {
+        calculator.dueDates(for: payment, from: Fixture.day(from), until: Fixture.day(until))
+    }
+    
     @Test func monthlyKeepsTheDayOfMonthWithoutDrift() {
         let payment = Fixture.payment(first: "2026-01-31")
         let dates = calculator.dueDates(for: payment, from: Fixture.day("2026-01-01"), until: Fixture.day("2026-06-01"))
@@ -98,14 +102,6 @@ struct RecurrenceCalculatorTests {
         
         #expect(calculator.remainingDueDates(for: open, from: Fixture.day("2026-02-01")) == nil)
         #expect(calculator.remainingDueDates(for: ending, from: Fixture.day("2026-02-01")) == Fixture.days("2026-02-15", "2026-03-15", "2026-04-15"))
-    }
-}
-
-struct QARecurrenceTests {
-    private let calculator = RecurrenceCalculator()
-    
-    private func dates(_ payment: Payment, _ from: String, _ until: String) -> [Date] {
-        calculator.dueDates(for: payment, from: Fixture.day(from), until: Fixture.day(until))
     }
     
     @Test func monthlyFromThe30thClampsInFebruaryAndComesBack() {
@@ -199,6 +195,72 @@ struct QARecurrenceTests {
         payment.togglePause(today: dueDay)
         
         #expect(dates(payment, "2026-03-01", "2026-06-01") == Fixture.days("2026-03-15", "2026-04-15", "2026-05-15"))
+    }
+    
+    @Test func pauseFromTheNextDayKeepsTheDueDayAndResumingBeforeItStartsRemovesIt() {
+        var payment = Fixture.payment(first: "2026-01-15")
+        payment.pauses = [PausePeriod(start: Fixture.day("2026-02-01"), end: Fixture.day("2026-02-10"))]
+        let earlier = payment.pauses
+        let dueDay = Fixture.day("2026-03-15").addingTimeInterval(10 * 3600)
+        payment.togglePause(today: dueDay, from: Fixture.day("2026-03-16"))
+        
+        #expect(payment.isArchived)
+        #expect(payment.pauses == earlier + [PausePeriod(start: Fixture.day("2026-03-16"))])
+        #expect(dates(payment, "2026-03-01", "2026-06-01") == Fixture.days("2026-03-15"))
+        #expect(calculator.latestDueDate(for: payment, today: dueDay) == Fixture.day("2026-03-15"))
+        
+        payment.togglePause(today: dueDay.addingTimeInterval(3600))
+        
+        #expect(!payment.isArchived)
+        #expect(payment.pauses == earlier)
+        #expect(dates(payment, "2026-03-01", "2026-06-01") == Fixture.days("2026-03-15", "2026-04-15", "2026-05-15"))
+    }
+    
+    @Test func resumingOnTheDayAPauseStartsClosesItThere() {
+        var payment = Fixture.payment(first: "2026-01-15")
+        payment.togglePause(today: Fixture.day("2026-03-15").addingTimeInterval(22 * 3600), from: Fixture.day("2026-03-16"))
+        payment.togglePause(today: Fixture.day("2026-03-16").addingTimeInterval(3600))
+        
+        #expect(!payment.isArchived)
+        #expect(payment.pauses == [PausePeriod(start: Fixture.day("2026-03-16"), end: Fixture.day("2026-03-16"))])
+        #expect(dates(payment, "2026-03-01", "2026-06-01") == Fixture.days("2026-03-15", "2026-04-15", "2026-05-15"))
+    }
+    
+    @Test func pauseStartsTheNextDayOnlyWhenTodayIsADueDay() {
+        let today = Fixture.day("2026-03-15").addingTimeInterval(15 * 3600)
+        let tomorrow = Fixture.day("2026-03-16")
+        var pausedBefore = Fixture.payment(first: "2026-01-15")
+        pausedBefore.pauses = [PausePeriod(start: Fixture.day("2026-02-01"), end: Fixture.day("2026-02-10"))]
+        
+        #expect(calculator.pauseStart(for: Fixture.payment(first: "2026-01-15"), today: today) == tomorrow)
+        #expect(calculator.pauseStart(for: Fixture.payment(first: "2026-01-14"), today: today) == nil)
+        #expect(calculator.pauseStart(for: Fixture.payment(first: "2026-03-15"), today: today) == tomorrow)
+        #expect(calculator.pauseStart(for: Fixture.payment(first: "2026-03-16"), today: today) == nil)
+        #expect(calculator.pauseStart(for: Fixture.payment(first: "2025-12-15", last: "2026-02-15"), today: today) == nil)
+        #expect(calculator.pauseStart(for: Fixture.payment(first: "2026-01-15", last: "2026-03-15"), today: today) == tomorrow)
+        #expect(calculator.pauseStart(for: Fixture.payment(cycle: .daily, first: "2026-03-01"), today: today) == tomorrow)
+        #expect(calculator.pauseStart(for: Fixture.payment(cycle: .weekly, first: "2026-03-01"), today: today) == tomorrow)
+        #expect(calculator.pauseStart(for: Fixture.payment(cycle: .weekly, first: "2026-03-02"), today: today) == nil)
+        #expect(calculator.pauseStart(for: pausedBefore, today: today) == tomorrow)
+    }
+    
+    @Test func pauseWithThePauseStartKeepsTheDueDayAndStartsTodayOnOtherDays() {
+        var payment = Fixture.payment(first: "2026-01-15")
+        payment.pauses = [PausePeriod(start: Fixture.day("2026-02-01"), end: Fixture.day("2026-02-10"))]
+        let earlier = payment.pauses
+        let dueDay = Fixture.day("2026-03-15").addingTimeInterval(15 * 3600)
+        payment.togglePause(today: dueDay, from: calculator.pauseStart(for: payment, today: dueDay))
+        
+        #expect(payment.pauses == earlier + [PausePeriod(start: Fixture.day("2026-03-16"))])
+        #expect(dates(payment, "2026-03-01", "2026-06-01") == Fixture.days("2026-03-15"))
+        #expect(calculator.latestDueDate(for: payment, today: dueDay) == Fixture.day("2026-03-15"))
+        
+        var other = Fixture.payment(first: "2026-01-15")
+        let dayBefore = Fixture.day("2026-03-14").addingTimeInterval(15 * 3600)
+        other.togglePause(today: dayBefore, from: calculator.pauseStart(for: other, today: dayBefore))
+        
+        #expect(other.pauses == [PausePeriod(start: Fixture.day("2026-03-14"))])
+        #expect(dates(other, "2026-03-01", "2026-06-01").isEmpty)
     }
     
     @Test func pauseBeforeTheFirstPaymentSkipsItUntilResumed() {

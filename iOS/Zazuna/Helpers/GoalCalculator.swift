@@ -8,11 +8,15 @@
 import Foundation
 
 struct GoalCalculator {
+    typealias Conversion = TotalsCalculator.Conversion
     typealias Exchange = ConversionCalculator.Exchange
     
     var calendar = Calendar.zazuna
     
     private let conversion = ConversionCalculator()
+    private let paceMonths = 3
+    
+    // MARK: - Amounts
     
     func amount(of move: GoalMove, in code: String, exchange: Exchange) -> Decimal? {
         conversion.amount(of: move, in: code, exchange: exchange)
@@ -23,6 +27,20 @@ struct GoalCalculator {
         move.goalCode = goalCode
         move.goalAmount = conversion.snapshot(of: move.amount, from: move.currencyCode, to: goalCode, exchange: exchange)
         return move
+    }
+    
+    func edited(_ draft: GoalMove, amount: Decimal?, from initial: GoalMove, goalCode: String, exchange: Exchange) -> GoalMove {
+        var edited = draft
+        edited.note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        edited.amount = amount ?? 0
+        edited.day = calendar.startOfDay(for: draft.day)
+        
+        let isRepriced = edited.amount != initial.amount
+            || edited.currencyCode != initial.currencyCode
+            || edited.goalCode != goalCode
+            || edited.goalAmount == nil
+        
+        return isRepriced ? snapshot(of: edited, goalCode: goalCode, exchange: exchange) : edited
     }
     
     func balance(of moves: [GoalMove], code: String, exchange: Exchange) -> GoalBalance {
@@ -39,13 +57,20 @@ struct GoalCalculator {
         }
     }
     
+    func monthlyDeposits(_ moves: [GoalMove], code: String, today: Date, exchange: Exchange) -> Decimal {
+        let start = calendar.date(byAdding: .month, value: -paceMonths, to: today) ?? today
+        return balance(of: moves.filter { $0.day >= start }, code: code, exchange: exchange).deposited / Decimal(paceMonths)
+    }
+    
+    // MARK: - Progress
+    
     func remaining(of goal: Goal, saved: Decimal) -> Decimal? {
         goal.target.map { max($0 - saved, 0) }
     }
     
     func progress(of goal: Goal, saved: Decimal) -> Double? {
         guard let target = goal.target, target > 0 else { return nil }
-        return min(max(NSDecimalNumber(decimal: saved / target).doubleValue, 0), 1)
+        return min(max((saved / target).double, 0), 1)
     }
     
     func isReached(_ goal: Goal, saved: Decimal) -> Bool {
@@ -56,6 +81,13 @@ struct GoalCalculator {
     func isOverdue(_ goal: Goal, saved: Decimal, today: Date) -> Bool {
         guard let deadline = goal.deadline, goal.target != nil, !goal.isCompleted, !isReached(goal, saved: saved) else { return false }
         return calendar.startOfDay(for: deadline) < calendar.startOfDay(for: today)
+    }
+    
+    func status(of goal: Goal, saved: Decimal, today: Date) -> GoalStatus {
+        if goal.isCompleted { return .completed }
+        if isReached(goal, saved: saved) { return .reached }
+        if isOverdue(goal, saved: saved, today: today) { return .overdue }
+        return .saving
     }
     
     func reachedDay(of goal: Goal, moves: [GoalMove], exchange: Exchange) -> Date? {
@@ -75,13 +107,6 @@ struct GoalCalculator {
         return reached
     }
     
-    func monthCount(until deadline: Date, today: Date) -> Int {
-        let start = calendar.dateComponents([.year, .month], from: today)
-        let end = calendar.dateComponents([.year, .month], from: deadline)
-        let months = ((end.year ?? 0) - (start.year ?? 0)) * 12 + (end.month ?? 0) - (start.month ?? 0)
-        return max(months, 1)
-    }
-    
     func monthlyNeed(of goal: Goal, saved: Decimal, today: Date) -> Decimal? {
         guard
             let deadline = goal.deadline,
@@ -90,27 +115,24 @@ struct GoalCalculator {
             !isOverdue(goal, saved: saved, today: today)
         else { return nil }
         
-        return remaining / Decimal(monthCount(until: deadline, today: today))
+        return remaining / Decimal(calendar.monthCount(until: deadline, today: today))
     }
     
-    func sorted(_ goals: [Goal], saved: [UUID: Decimal], today: Date) -> [Goal] {
+    func sorted(_ goals: [Goal], saved: [UUID: Decimal]) -> [Goal] {
         goals.sorted { first, second in
             let firstReached = isReached(first, saved: saved[first.id] ?? 0)
             let secondReached = isReached(second, saved: saved[second.id] ?? 0)
             guard firstReached == secondReached else { return firstReached }
             
-            switch (first.deadline, second.deadline) {
-            case let (first?, second?) where first != second: return first < second
-            case (.some, .none): return true
-            case (.none, .some): return false
-            default: return first.createdAt < second.createdAt
-            }
+            return (first.deadline ?? .distantFuture, first.createdAt) < (second.deadline ?? .distantFuture, second.createdAt)
         }
     }
     
-    func allocated(_ shares: [GoalShare]) -> Decimal {
-        shares.reduce(0) { $0 + max($1.amount, 0) }
+    func sortedByCompletion(_ goals: [Goal]) -> [Goal] {
+        goals.sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
     }
+    
+    // MARK: - Splits
     
     func suggestion(free: Decimal, remaining: Decimal?) -> Decimal {
         let free = max(free, 0)
@@ -141,18 +163,17 @@ struct GoalCalculator {
         _ moves: [GoalMove],
         incomes: [UUID: Spend],
         baseCode: String,
-        convert: (Decimal, String) -> Decimal?
+        convert: Conversion
     ) -> [Date: Decimal] {
         moves.reduce(into: [:]) { months, move in
             guard
                 move.kind == .deposit,
                 let id = move.incomeID,
                 let income = incomes[id],
-                let month = calendar.dateInterval(of: .month, for: income.day)?.start,
                 let amount = baseAmount(of: move, income: income, baseCode: baseCode, convert: convert)
             else { return }
             
-            months[month, default: 0] += amount
+            months[calendar.monthStart(of: income.day), default: 0] += amount
         }
     }
     
@@ -160,7 +181,7 @@ struct GoalCalculator {
         of move: GoalMove,
         income: Spend,
         baseCode: String,
-        convert: (Decimal, String) -> Decimal?
+        convert: Conversion
     ) -> Decimal? {
         guard income.amount > 0 else { return nil }
         

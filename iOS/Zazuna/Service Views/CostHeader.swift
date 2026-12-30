@@ -8,28 +8,23 @@
 import SwiftUI
 
 struct CostHeader<Caption: View, Footer: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    
     let title: String
     let amount: MoneyStrings
     var shares: [CostShare] = []
     var focus: ShareFocus?
-    var topInset = Metrics.cardInset
     var amountColor = Color.zazuna.mainText
     var amountValue: String?
+    var hasFooter = true
+    var isHeading = false
     
     @ViewBuilder let caption: Caption
     @ViewBuilder let footer: Footer
     
     private let footerHeight: CGFloat = 26
-    private let footerGap: CGFloat = 8
     
     var body: some View {
         content
             .frame(maxWidth: .infinity)
-            .listRowInsets(EdgeInsets(top: topInset, leading: 0, bottom: Metrics.blockSpacing, trailing: 0))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.zazuna.clear)
     }
 }
 
@@ -40,37 +35,48 @@ extension CostHeader {
             total
             
             caption
-                .padding(.top, 8)
+                .padding(.top, Metrics.spaceS)
             
             chart
             
-            footer
-                .font(.footnote)
-                .foregroundStyle(Color.zazuna.mainText)
-                .multilineTextAlignment(.center)
-                .frame(minHeight: footerHeight)
-                .padding(.horizontal, Metrics.cardInset)
-                .padding(.top, footerGap)
+            footerLine
         }
     }
     
     private var total: some View {
-        MoneyLabel(money: amount)
-            .font(.largeTitle.bold())
-            .fontDesign(.monospaced)
-            .foregroundStyle(amountColor)
-            .contentTransition(reduceMotion ? .opacity : .numericText())
-            .padding(.horizontal, 12)
+        HeaderAmount(money: amount, color: amountColor)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(focus?.amountLabel(title, in: shares) ?? title)
             .accessibilityValue(amountValue ?? amount.full)
+            .accessibilityAddTraits(isHeading ? .isHeader : [])
     }
     
     @ViewBuilder
     private var chart: some View {
         if let focus {
             ShareChart(shares: shares, focus: focus)
-                .padding(.top, Metrics.blockSpacing)
+                .padding(.top, Metrics.spaceM)
         }
+    }
+    
+    @ViewBuilder
+    private var footerLine: some View {
+        if hasFooter {
+            footer
+                .font(.footnote)
+                .foregroundStyle(Color.zazuna.mainText)
+                .multilineTextAlignment(.center)
+                .frame(minHeight: footerHeight)
+                .padding(.horizontal, Metrics.cardInset)
+                .padding(.top, Metrics.spaceS)
+                .padding(.bottom, footerSlack)
+        }
+    }
+}
+
+// MARK: - Logic
+extension CostHeader {
+    private var footerSlack: CGFloat {
+        (Metrics.hitTarget - footerHeight) / 2
     }
 }

@@ -52,9 +52,7 @@ final class AccountDeletionViewModel {
     let confirmTitle = L10n("Delete.Confirm.title")
     let confirmMessage = L10n("Delete.Confirm.message")
     let errorTitle = L10n("Auth.Error.title")
-    let okTitle = L10n("Payments.Action.ok")
-    let cancelTitle = L10n("Payments.Action.cancel")
-    let doneTitle = L10n("Payments.Action.done")
+    let titles = CommonTitles()
     
     private let auth = AuthManager.shared
     private let apple = AppleAuthorization()

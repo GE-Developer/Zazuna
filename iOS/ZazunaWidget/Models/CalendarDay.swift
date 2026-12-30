@@ -8,11 +8,11 @@
 import Foundation
 
 struct CalendarDay: Identifiable {
+    var id: Date { date }
+    
     let date: Date
     let number: Int
     let isToday: Bool
     let isPast: Bool
     let dues: [PaymentDue]
-    
-    var id: Date { date }
 }

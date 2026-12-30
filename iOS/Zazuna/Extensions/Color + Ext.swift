@@ -9,12 +9,22 @@ import SwiftUI
 
 extension Color {
     static let zazuna = ZazunaColor()
+    
+    var uiColor: UIColor {
+        UIColor(self)
+    }
 }
 
 struct ZazunaColor {
     @MainActor
     var accent: Color {
         accent(AccentColorManager.shared.currentColor)
+    }
+    
+    @MainActor
+    var accentStrong: Color {
+        let accent = AccentColorManager.shared.currentColor
+        return accentGradient(accent)[accent == .green ? 1 : 0]
     }
     
     @MainActor
@@ -26,12 +36,9 @@ struct ZazunaColor {
         AccentColor.hamster.glow.map { glow($0) }
     }
     
-    var premium: [Color] {
-        (1...3).map { Color("Premium \($0)") }
-    }
-    
-    var premiumFill: [Color] {
-        (1...3).map { Color("Premium Fill \($0)") }
+    @MainActor
+    var accentGradient: [Color] {
+        accentGradient(AccentColorManager.shared.currentColor)
     }
     
     var halo: [Color] {
@@ -48,7 +55,7 @@ struct ZazunaColor {
     let info = Color("Info")
     let income = Color("Income")
     let outflow = Color("Outflow")
-    let ai = Color("Accent Purple")
+    let facetInk = Color("Facet Ink")
     let tertiaryText = Color("Secondary Text").opacity(0.6)
     let hairline = Color("Secondary Text").opacity(0.25)
     let appleFill = Color("Apple Fill")
@@ -58,11 +65,6 @@ struct ZazunaColor {
     let clear = Color.clear
     let white = Color.white
     let black = Color.black
-    
-    @MainActor
-    func custom(_ hex: String?) -> Color {
-        HexColor(hex).map(color) ?? accent
-    }
     
     @MainActor
     func customGlyph(_ hex: String?) -> Color {
@@ -114,6 +116,10 @@ struct ZazunaColor {
         Color("Accent \(accentColor.rawValue.capitalized)")
     }
     
+    func accentGradient(_ accentColor: AccentColor) -> [Color] {
+        ["Start", "End"].map { Color("Accent \(accentColor.rawValue.capitalized) \($0)") }
+    }
+    
     func glow(_ tone: GlowTone) -> Color {
         Color("Glow \(tone.rawValue.capitalized)")
     }
@@ -121,6 +127,11 @@ struct ZazunaColor {
     func facet(_ color: Color, shade: Double, opacity: Double) -> Color {
         let shaded = color.mix(with: shade > 0 ? white : black, by: abs(shade) * 0.14, in: .device)
         return background.mix(with: shaded, by: opacity, in: .device)
+    }
+    
+    @MainActor
+    private func custom(_ hex: String?) -> Color {
+        HexColor(hex).map { color($0) } ?? accent
     }
     
     private func color(_ hex: HexColor) -> Color {

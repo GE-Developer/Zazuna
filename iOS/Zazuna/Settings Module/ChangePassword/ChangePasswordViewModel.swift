@@ -44,11 +44,9 @@ final class ChangePasswordViewModel {
     let currentTitle = L10n("Password.current")
     let newTitle = L10n("Auth.newPassword")
     let revealTitle = L10n("Auth.Password.show")
-    let saveTitle = L10n("PaymentForm.save")
     let changedTitle = L10n("Password.Changed.title")
     let changedMessage = L10n("Password.Changed.message")
-    let okTitle = L10n("Payments.Action.ok")
-    let doneTitle = L10n("Payments.Action.done")
+    let titles = CommonTitles()
     
     private let auth = AuthManager.shared
     

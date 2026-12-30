@@ -9,4 +9,5 @@ struct CurrencyFollow {
     let title: String
     let subtitle: String
     let screenTitle: String
+    let footer: String?
 }

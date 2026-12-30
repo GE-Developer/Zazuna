@@ -67,10 +67,10 @@ final class AssetDetailViewModel {
             value: asset.amount,
             code: asset.currencyCode,
             today: today,
-            exchange: currency.convert
+            exchange: currency.exchange
         )
         
-        let note = trend.flatMap { $0.excludedCount > 0 ? String(format: L10n("Ledger.trend.excluded"), $0.excludedCount) : nil }
+        let note = trend.flatMap { CostSummary.excludedText(count: $0.excludedCount) }
         
         switch trend {
         case .yield(let net, let ratio, _):
@@ -97,10 +97,10 @@ final class AssetDetailViewModel {
     }
     
     var excludedText: String? {
-        CostSummary(excludedCount: summary.excludedCount).excludedText
+        CostSummary.excludedText(count: summary.excludedCount)
     }
     
-    var groups: [LedgerGroup] {
+    var groups: [TotalGroup<LedgerItem>] {
         factory.groups(of: shownEntries, asset: asset, byMonth: !isMonth, today: today)
     }
     
@@ -157,19 +157,11 @@ final class AssetDetailViewModel {
     }
     
     var allTimeTitle: String {
-        L10n("Ledger.menu.all")
+        L10n("Ledger.period.all")
     }
     
     var addTitle: String {
         L10n("Ledger.add")
-    }
-    
-    var editTitle: String {
-        L10n("Payments.Menu.edit")
-    }
-    
-    var repeatTitle: String {
-        L10n("Spends.repeat")
     }
     
     var aboutTitle: String {
@@ -180,15 +172,11 @@ final class AssetDetailViewModel {
         L10n("AssetForm.value")
     }
     
-    var noteTitle: String {
-        L10n("Spends.note")
-    }
-    
     var addedTitle: String {
         L10n("AssetDetail.added")
     }
     
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var entries: [AssetEntry] {
         entryStore.entries(of: initialAsset.id)
@@ -199,7 +187,7 @@ final class AssetDetailViewModel {
     }
     
     private var summary: LedgerSummary {
-        calculator.summary(of: periodEntries, code: asset.currencyCode, exchange: currency.convert)
+        calculator.summary(of: periodEntries, code: asset.currencyCode, exchange: currency.exchange)
     }
     
     private var group: ShareGroup {
@@ -213,8 +201,7 @@ final class AssetDetailViewModel {
     }
     
     private var focusedShare: CostShare? {
-        guard focus.id != nil else { return nil }
-        return focus.share(in: shares)
+        group.share(id: focus.id)
     }
     
     private var activeKindFilter: AssetEntryKind? {
@@ -246,12 +233,12 @@ final class AssetDetailViewModel {
         switch period {
         case .month(let month): dates.monthTitle(month, today: today)
         case .year(let year): title(ofYear: year)
-        case .all: L10n("Ledger.period.all")
+        case .all: allTimeTitle
         }
     }
     
     private var currentMonth: Date {
-        Calendar.zazuna.dateInterval(of: .month, for: today)?.start ?? today
+        Calendar.zazuna.monthStart(of: today)
     }
     
     private var examples: String {
@@ -290,7 +277,7 @@ final class AssetDetailViewModel {
     let actions = AssetActions()
     let entryActions = AssetEntryActions()
     let focus = ShareFocus()
-    let titles = DetailTitles()
+    let titles = CommonTitles()
     
     private let initialAsset: Asset
     private let store = AssetStore.shared
@@ -306,9 +293,11 @@ final class AssetDetailViewModel {
     
     init(asset: Asset) {
         initialAsset = asset
-        period = .month(Calendar.zazuna.dateInterval(of: .month, for: .now)?.start ?? .now)
+        period = .month(Calendar.zazuna.monthStart(of: AppDependencies.now))
         focus.currencyCode = asset.currencyCode
     }
+    
+    // MARK: - Lifecycle
     
     func appeared() {
         router.ledgerAppeared(initialAsset.id)
@@ -320,12 +309,14 @@ final class AssetDetailViewModel {
     
     func refreshToday() {
         let wasCurrent = period == .month(currentMonth)
-        today = .now
+        today = AppDependencies.now
         
         if wasCurrent {
             period = .month(currentMonth)
         }
     }
+    
+    // MARK: - Filters
     
     func keepKindFilter() {
         guard !showsTiles else { return }
@@ -345,7 +336,7 @@ final class AssetDetailViewModel {
     func select(_ kind: AssetEntryKind) {
         focus.clear()
         kindFilter = activeKindFilter == kind ? nil : kind
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func revealLastSaved() {
@@ -366,16 +357,18 @@ final class AssetDetailViewModel {
         }
     }
     
+    // MARK: - Actions
+    
     func add(_ kind: AssetEntryKind) {
         router.addEntry(kind, to: asset)
     }
     
     func edit() {
-        router.assetForm = asset
+        actions.edit(asset)
     }
     
     func edit(_ item: LedgerItem) {
-        router.entryForm = item.entry
+        entryActions.edit(item.entry)
     }
     
     func repeatToday(_ item: LedgerItem) {
@@ -386,9 +379,7 @@ final class AssetDetailViewModel {
         actions.requestDelete(asset)
     }
     
-    func title(of kind: AssetEntryKind) -> String {
-        kind == .income ? L10n("Ledger.tile.income") : L10n("Ledger.tile.expense")
-    }
+    // MARK: - Period
     
     func title(ofMonth month: Date) -> String {
         dates.monthTitle(month, today: today)
@@ -396,6 +387,12 @@ final class AssetDetailViewModel {
     
     func title(ofYear year: Date) -> String {
         String(format: L10n("Ledger.period.year"), "\(Calendar.zazuna.component(.year, from: year))")
+    }
+    
+    // MARK: - Tiles
+    
+    func title(of kind: AssetEntryKind) -> String {
+        kind == .income ? L10n("Ledger.tile.income") : L10n("Ledger.tile.expense")
     }
     
     func tileAmount(_ kind: AssetEntryKind) -> MoneyStrings {

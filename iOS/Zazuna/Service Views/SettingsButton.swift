@@ -13,8 +13,6 @@ struct SettingsButton: View {
     private let router = AppRouter.shared
     
     var body: some View {
-        Button(action: { router.isShowingSettings = true }) {
-            IconLabel(title: title, image: Image.system.settings)
-        }
+        IconButton(title: title, image: Image.system.settings, action: { router.isShowingSettings = true })
     }
 }

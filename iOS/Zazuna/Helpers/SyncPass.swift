@@ -6,6 +6,7 @@
 //
 
 import CoreData
+import os
 
 @MainActor
 struct SyncPass {
@@ -30,19 +31,48 @@ struct SyncPass {
     let stack: CoreDataStack
     let transport: any SyncTransport
     let settings: (any SyncSettings)?
-    var pushOnly = false
-    var canApply: () -> Bool = { true }
-    var didApply: () -> Void = {}
+    let pushOnly: Bool
+    let canApply: () -> Bool
+    let didApply: () -> Void
+    let didApplyChats: () -> Void
+    let didPullRecords: () -> Void
+    let didReceive: (Int) -> Void
     let isCurrent: () -> Bool
     
     private let codec = SyncCodec()
     private let pageSize = 500
+    private let chatPageSize = 25
+    private let sliceSize = 100
     private let batchSize = 200
+    private let pushByteCap = 1_500_000
     private let pushRounds = 4
     private let untouchedStamp: Int64 = 1
     private let identityKeys: Set<String> = ["kind", "preset"]
     private let deletedMark: SyncValue = .object(["deleted": .bool(true)])
-    private let idSeparator: Character = ","
+    
+    init(
+        stack: CoreDataStack,
+        transport: any SyncTransport,
+        settings: (any SyncSettings)?,
+        pushOnly: Bool = false,
+        canApply: @escaping () -> Bool = { true },
+        didApply: @escaping () -> Void = {},
+        didApplyChats: @escaping () -> Void = {},
+        didPullRecords: @escaping () -> Void = {},
+        didReceive: @escaping (Int) -> Void = { _ in },
+        isCurrent: @escaping () -> Bool
+    ) {
+        self.stack = stack
+        self.transport = transport
+        self.settings = settings
+        self.pushOnly = pushOnly
+        self.canApply = canApply
+        self.didApply = didApply
+        self.didApplyChats = didApplyChats
+        self.didPullRecords = didPullRecords
+        self.didReceive = didReceive
+        self.isCurrent = isCurrent
+    }
     
     func run() async throws -> Bool {
         do {
@@ -53,11 +83,13 @@ struct SyncPass {
         }
     }
     
-    func pull() async throws -> Bool {
+    func pull(_ stream: SyncStream = .records) async throws -> Bool {
+        let isRecords = stream == .records
+        let notify = isRecords ? didApply : didApplyChats
         var changed = false
         defer {
             if changed {
-                didApply()
+                notify()
             }
         }
         
@@ -67,7 +99,13 @@ struct SyncPass {
             
             let state = try state()
             let epoch = state.epoch >= 0 ? state.epoch : nil
-            let page = try await transport.pull(after: state.cursor, epoch: epoch, settingsAt: state.settingsAt, limit: pageSize)
+            let page = try await transport.pull(
+                after: state[keyPath: cursor(of: stream)],
+                epoch: epoch,
+                settingsAt: isRecords ? state.settingsAt : nil,
+                limit: isRecords ? pageSize : chatPageSize,
+                stream: stream
+            )
             try check()
             
             if page.reset {
@@ -79,15 +117,30 @@ struct SyncPass {
                 return changed
             }
             
-            if try apply(page) {
-                changed = true
+            let rows = order(latest(of: page.rows))
+            let slices = rows.isEmpty ? [[]] : rows.chunked(into: sliceSize)
+            
+            for (index, slice) in slices.enumerated() {
+                if index > 0 {
+                    await Task.yield()
+                    try check()
+                    guard canApply() else { return changed }
+                }
+                
+                if try apply(slice, of: page, stream: stream, isFirst: index == 0, isLast: index == slices.count - 1) {
+                    changed = true
+                }
             }
             
+            if isRecords {
+                didReceive(page.rows.filter { !$0.deleted }.count)
+            }
             await Task.yield()
             try check()
             guard !page.more else { continue }
+            guard canApply() else { return changed }
             
-            if try retryParked() {
+            if try await retryParked() {
                 changed = true
             }
             return changed
@@ -96,9 +149,14 @@ struct SyncPass {
     
     func push() async throws -> Bool {
         var changed = false
+        var changedChats = false
         defer {
             if changed {
                 didApply()
+            }
+            
+            if changedChats {
+                didApplyChats()
             }
         }
         
@@ -118,49 +176,61 @@ struct SyncPass {
             let chunks = outgoing.rows.isEmpty ? [[]] : outgoing.rows.chunked(into: batchSize)
             
             for (index, chunk) in chunks.enumerated() {
-                let sentSettings = index == 0 ? outgoing.settings : nil
-                let batch = try build(chunk)
+                let items = try build(chunk)
                 try stack.save(mode: .untracked)
-                guard !batch.isEmpty || sentSettings != nil else { continue }
+                let batches = items.isEmpty ? [[]] : SyncPushSizer.batches(of: items, cap: pushByteCap, change: { $0.change })
                 
-                let settingsAt = try state().settingsAt
-                let response = try await transport.push(batch.map(\.change), settings: sentSettings, epoch: epoch, settingsAt: settingsAt)
-                try check()
-                
-                if response.reset {
-                    throw SyncReset(epoch: response.epoch)
-                }
-                
-                let applier = try makeApplier()
-                let isApplying = canApply()
-                
-                for result in response.results {
-                    if try handle(result, in: batch, applier: applier, isApplying: isApplying) {
-                        needsRound = true
+                for (part, batch) in batches.enumerated() {
+                    let sentSettings = index == 0 && part == 0 ? outgoing.settings : nil
+                    guard !batch.isEmpty || sentSettings != nil else { continue }
+                    
+                    let settingsAt = try state().settingsAt
+                    let response = try await transport.push(batch.map(\.change), settings: sentSettings, epoch: epoch, settingsAt: settingsAt)
+                    try check()
+                    
+                    if response.reset {
+                        throw SyncReset(epoch: response.epoch)
                     }
-                    try raiseClock(to: result.stamps?.values.max())
-                }
-                
-                if sentSettings != nil {
-                    settle(outgoing.settingsItems, rejected: Set(response.rejected))
-                }
-                
-                if isApplying, let settingsRow = response.settings {
-                    try applySettings(settingsRow, with: applier)
-                }
-                
-                try stack.save(mode: .remote(deleted: applier.deleted))
-                
-                if applier.didChange || (isApplying && response.settings != nil) {
-                    changed = true
+                    
+                    let applier = SyncApplier(context: stack.context)
+                    let isApplying = canApply()
+                    var settingsChanged = false
+                    
+                    for result in response.results {
+                        if try handle(result, in: batch, applier: applier, isApplying: isApplying) {
+                            needsRound = true
+                        }
+                    }
+                    
+                    try raiseClock(to: response.results.compactMap { $0.stamps?.values.max() }.max())
+                    
+                    if sentSettings != nil {
+                        settle(outgoing.settingsItems, rejected: Set(response.rejected))
+                    }
+                    
+                    if isApplying, let settingsRow = response.settings {
+                        settingsChanged = try applySettings(settingsRow, with: applier)
+                    }
+                    
+                    try stack.save(mode: .remote(deleted: applier.deleted))
+                    
+                    if applier.didChange || settingsChanged {
+                        changed = true
+                    }
+                    
+                    if applier.didChange, batch.contains(where: { SyncEntity(rawValue: $0.change.entity)?.stream == .chats }) {
+                        changedChats = true
+                    }
                 }
             }
             
             guard needsRound else { break }
         }
         
-        return changed
+        return changed || changedChats
     }
+    
+    // MARK: - Steps
     
     private func runSteps() async throws -> Bool {
         var changed = false
@@ -179,6 +249,12 @@ struct SyncPass {
             changed = true
         }
         
+        didPullRecords()
+        
+        if try await pullChats() {
+            changed = true
+        }
+        
         if try SyncOutbox(context: stack.context).count() > 0, try await push() {
             changed = true
         }
@@ -186,8 +262,28 @@ struct SyncPass {
         return changed
     }
     
+    private func pullChats() async throws -> Bool {
+        do {
+            return try await pull(.chats)
+        } catch let error where error is SyncReset || error is CancellationError || error is SyncUpdateRequired {
+            throw error
+        } catch {
+            Log.sync.failure("Chats not pulled", error)
+            stack.context.rollback()
+            return false
+        }
+    }
+    
+    private func check() throws {
+        guard isCurrent(), !Task.isCancelled else { throw CancellationError() }
+    }
+    
     private func state() throws -> SyncStateEntity {
         try SyncOutbox(context: stack.context).state()
+    }
+    
+    private func cursor(of stream: SyncStream) -> ReferenceWritableKeyPath<SyncStateEntity, Int64> {
+        stream == .records ? \.cursor : \.chatCursor
     }
     
     private func adopt(_ epoch: Int64) throws {
@@ -197,39 +293,46 @@ struct SyncPass {
         try stack.save(mode: .untracked)
     }
     
-    private func makeApplier() throws -> SyncApplier {
-        let applier = SyncApplier(context: stack.context)
-        applier.knownDeleted = Set(try deletedCategories().map { SyncKey(type: SyncEntity.category.rawValue, id: $0) })
-        return applier
+    private func raiseClock(to stamp: Int64?) throws {
+        guard let stamp else { return }
+        let state = try state()
+        if stamp > state.clock {
+            state.clock = stamp
+        }
     }
     
-    private func apply(_ page: SyncPage) throws -> Bool {
+    // MARK: - Pulling
+    
+    private func apply(_ rows: [SyncRow], of page: SyncPage, stream: SyncStream, isFirst: Bool, isLast: Bool) throws -> Bool {
         let state = try state()
+        let applier = SyncApplier(context: stack.context)
+        var settingsChanged = false
         
-        if state.epoch < 0 {
-            state.epoch = page.epoch
+        if isFirst {
+            if state.epoch < 0 {
+                state.epoch = page.epoch
+            }
+            
+            if stream == .records, let settingsRow = page.settings {
+                settingsChanged = try applySettings(settingsRow, with: applier)
+            }
         }
         
-        let applier = try makeApplier()
+        try applier.apply(rows)
+        try raiseClock(to: rows.map(\.newestStamp).max())
         
-        if let settingsRow = page.settings {
-            try applySettings(settingsRow, with: applier)
-        }
-        
-        if let last = page.rows.last?.seq {
-            let latest = Dictionary(page.rows.map { ($0.key, $0) }) { first, second in first.seq > second.seq ? first : second }
-            try applier.apply(order(Array(latest.values)))
-            state.cursor = last
-            try raiseClock(to: page.rows.map(\.newestStamp).max())
+        if isLast, let last = page.rows.last?.seq {
+            state[keyPath: cursor(of: stream)] = last
         }
         
         try stack.save(mode: .remote(deleted: applier.deleted))
-        return applier.didChange || page.settings != nil
+        return applier.didChange || settingsChanged
     }
     
-    private func applySettings(_ row: SyncSettingsRow, with applier: SyncApplier) throws {
+    private func applySettings(_ row: SyncSettingsRow, with applier: SyncApplier) throws -> Bool {
         let outbox = SyncOutbox(context: stack.context)
         let pending = try outbox.rows(for: [.settings])[.settings].map { SyncOutbox.stamps(of: $0) } ?? [:]
+        let before = settings?.syncFields
         var protected = Set(pending.keys)
         
         if protected.contains(SyncSettingsField.nameDefault) {
@@ -238,31 +341,26 @@ struct SyncPass {
         
         settings?.applySync(row.fields.filter { !protected.contains($0.key) })
         
-        var deleted = Set(try deletedCategories())
         var rows: [SyncRow] = []
         
         for (key, value) in row.categories {
             guard let id = UUID(uuidString: key) else { continue }
             
             if value == deletedMark {
-                deleted.insert(id)
                 rows.append(SyncRow(entity: SyncEntity.category.rawValue, id: id, payload: [:], stamps: [:], deleted: true, deletedStamp: .max, seq: 0))
             } else if let object = value.object, let fields = completedCategory(object) {
                 rows.append(SyncRow(entity: SyncEntity.category.rawValue, id: id, payload: fields, stamps: [:], deleted: false, deletedStamp: nil, seq: 0))
             }
         }
         
-        applier.knownDeleted.formUnion(deleted.map { SyncKey(type: SyncEntity.category.rawValue, id: $0) })
         try applier.apply(rows)
-        
-        let state = try state()
-        state.deletedCategories = deleted.map { $0.uuidString.lowercased() }.sorted().joined(separator: String(idSeparator))
-        state.settingsAt = row.updatedAt
+        try state().settingsAt = row.updatedAt
+        return settings?.syncFields != before
     }
     
     private func completedCategory(_ object: [String: SyncValue]) -> [String: SyncValue]? {
-        guard let kind = object["kind"]?.string.flatMap(CategoryKind.init(rawValue:)) else { return nil }
-        let preset = object["preset"]?.string.flatMap(DefaultCategory.init(rawValue:))
+        guard let kind = object["kind"]?.string.flatMap({ CategoryKind(rawValue: $0) }) else { return nil }
+        let preset = object["preset"]?.string.flatMap { DefaultCategory(rawValue: $0) }
         let seedOrder = preset.flatMap { DefaultCategory.presets(for: kind).firstIndex(of: $0) }
         var fields = object.filter { $0.key != "deleted" }
         
@@ -274,27 +372,30 @@ struct SyncPass {
         return fields
     }
     
-    private func deletedCategories() throws -> [UUID] {
-        (try state().deletedCategories ?? "").split(separator: idSeparator).compactMap { UUID(uuidString: String($0)) }
-    }
-    
-    private func retryParked() throws -> Bool {
-        let applier = try makeApplier()
-        try applier.retryParked()
-        try stack.save(mode: .remote(deleted: applier.deleted))
-        return applier.didChange
-    }
-    
-    private func check() throws {
-        guard isCurrent(), !Task.isCancelled else { throw CancellationError() }
-    }
-    
-    private func raiseClock(to stamp: Int64?) throws {
-        guard let stamp else { return }
-        let state = try state()
-        if stamp > state.clock {
-            state.clock = stamp
+    private func retryParked() async throws -> Bool {
+        var changed = false
+        
+        for (index, keys) in try SyncOutbox(context: stack.context).parkedKeys().chunked(into: sliceSize).enumerated() {
+            if index > 0 {
+                await Task.yield()
+                try check()
+                guard canApply() else { return changed }
+            }
+            
+            let applier = SyncApplier(context: stack.context)
+            try applier.retryParked(among: Set(keys))
+            try stack.save(mode: .remote(deleted: applier.deleted))
+            
+            if applier.didChange {
+                changed = true
+            }
         }
+        
+        return changed
+    }
+    
+    private func latest(of rows: [SyncRow]) -> [SyncRow] {
+        Array(Dictionary(rows.map { ($0.key, $0) }) { first, second in first.seq > second.seq ? first : second }.values)
     }
     
     private func order(_ rows: [SyncRow]) -> [SyncRow] {
@@ -303,6 +404,8 @@ struct SyncPass {
         let gone = rows.filter(\.deleted).sorted { (rank($1), $0.seq) < (rank($0), $1.seq) }
         return live + gone
     }
+    
+    // MARK: - Pushing
     
     private func outgoing(_ rows: [SyncChangeEntity]) throws -> Outgoing {
         let outbox = SyncOutbox(context: stack.context)
@@ -377,7 +480,7 @@ struct SyncPass {
     private func settle(_ items: [SettingsItem], rejected: Set<String>) {
         for item in items where !item.row.isDeleted {
             if isRejected(item.row, by: rejected) {
-                item.row.isFailed = true
+                fail(item.row)
                 continue
             }
             
@@ -405,10 +508,11 @@ struct SyncPass {
     }
     
     private func ordered(_ rows: [SyncChangeEntity]) -> [SyncChangeEntity] {
-        let rank: (SyncChangeEntity) -> Int = { SyncEntity(rawValue: $0.recordType ?? "")?.rank ?? -1 }
-        let isDelete: (SyncChangeEntity) -> Bool = { $0.kind == SyncChangeKind.delete.rawValue }
-        return rows.filter { !isDelete($0) }.sorted { rank($0) < rank($1) }
-            + rows.filter { isDelete($0) }.sorted { rank($0) > rank($1) }
+        let ranked = rows.map { row in
+            (row: row, rank: SyncEntity(rawValue: row.recordType ?? "")?.rank ?? -1, isDelete: row.kind == SyncChangeKind.delete.rawValue)
+        }
+        return ranked.filter { !$0.isDelete }.sorted { $0.rank < $1.rank }.map(\.row)
+            + ranked.filter(\.isDelete).sorted { $0.rank > $1.rank }.map(\.row)
     }
     
     private func build(_ rows: [SyncChangeEntity]) throws -> [Item] {
@@ -442,7 +546,7 @@ struct SyncPass {
             
             let keys = kind == .insert ? codec.allKeys(of: object, as: entity).union(stamps.keys) : Set(stamps.keys)
             let fields = Dictionary(uniqueKeysWithValues: keys.map { ($0, codec.value(of: $0, in: object, as: entity)) })
-            let born = row.insertStamp > 0 ? row.insertStamp : row.stamp
+            let born = row.insertStamp
             let fieldStamps = Dictionary(uniqueKeysWithValues: fields.keys.map { ($0, stamps[$0] ?? born) })
             let change = SyncChange(
                 entity: key.type,
@@ -512,10 +616,15 @@ struct SyncPass {
             SyncOutbox.setStamps(stamps, of: row)
             return true
         case .invalid:
-            if !row.isDeleted { row.isFailed = true }
+            if !row.isDeleted { fail(row) }
         }
         
         return false
+    }
+    
+    private func fail(_ row: SyncChangeEntity) {
+        row.isFailed = true
+        Log.sync.error("Change rejected by the server: \(row.recordType ?? "", privacy: .public)")
     }
     
     private func keepNewer(than change: SyncChange, in row: SyncChangeEntity) {
@@ -552,6 +661,8 @@ struct SyncPass {
         )
         try applier.upsert(row, pending: pending)
     }
+    
+    // MARK: - Fetching
     
     private func objects(for keys: [SyncKey]) throws -> [SyncKey: NSManagedObject] {
         var objects: [SyncKey: NSManagedObject] = [:]

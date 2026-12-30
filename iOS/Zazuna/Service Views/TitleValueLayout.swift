@@ -10,7 +10,7 @@ import SwiftUI
 struct TitleValueLayout: Layout {
     let valueShare: CGFloat
     
-    private let spacing: CGFloat = 8
+    private let spacing = Metrics.spaceS
     
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
         let width = proposal.width ?? idealWidth(of: subviews)
@@ -32,7 +32,10 @@ struct TitleValueLayout: Layout {
             )
         }
     }
-    
+}
+
+// MARK: - Logic
+extension TitleValueLayout {
     private func proposals(for subviews: Subviews, width: CGFloat) -> [ProposedViewSize] {
         guard let title = subviews.first else { return [] }
         guard subviews.count > 1 else { return [ProposedViewSize(width: width, height: nil)] }

@@ -47,8 +47,4 @@ enum AccentColor: String, Codable, CaseIterable, Identifiable {
     init(storedValue: String?) {
         self = Self(rawValue: storedValue ?? "") ?? .hamster
     }
-    
-    init(from decoder: any Decoder) throws {
-        self.init(storedValue: try decoder.singleValueContainer().decode(String.self))
-    }
 }

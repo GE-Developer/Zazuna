@@ -9,14 +9,10 @@ import Foundation
 
 @MainActor
 @Observable
-final class PaymentActions {
+final class PaymentActions: DeletionActions {
     var paymentToShow: Payment?
     var paymentToEdit: Payment?
     var paidPeriod: PaidPeriod?
-    
-    var editTitle: String {
-        L10n("Payments.Menu.edit")
-    }
     
     var markPaidTitle: String {
         L10n("PaidAmount.mark")
@@ -25,41 +21,55 @@ final class PaymentActions {
     private(set) var toggledID: UUID?
     private(set) var toggleCount = 0
     
-    let changes = ChangeRunner()
+    let changes: ChangeRunner
     let deletion = DeleteRequest<Payment>()
+    let titles = CommonTitles()
     
     private let store = PaymentStore.shared
     private let recurrence = RecurrenceCalculator()
+    private let keeper = BalanceKeeper()
     
-    func activityTitle(for payment: Payment) -> String {
-        payment.isArchived ? L10n("PaymentDetail.markActive") : L10n("PaymentDetail.markInactive")
+    init(changes: ChangeRunner = ChangeRunner()) {
+        self.changes = changes
     }
     
     func deleteMessage(for payment: Payment) -> String {
         String(format: L10n("Payments.Delete.message"), payment.name)
     }
     
-    func toggleActivity(of payment: Payment) {
-        var payment = store.payment(id: payment.id) ?? payment
-        payment.togglePause(today: .now)
+    @discardableResult
+    func toggleActivity(of payment: Payment) -> Bool {
+        guard changes.run(.light, { try togglePause(of: payment.id, today: AppDependencies.now) }) else { return false }
         
-        if changes.run(.light, { try store.save(payment) }) {
-            toggledID = payment.id
-            toggleCount += 1
-        }
+        toggledID = payment.id
+        toggleCount += 1
+        return true
+    }
+    
+    func togglePause(of id: UUID, today: Date) throws {
+        guard var payment = store.payment(id: id) else { return }
+        
+        payment.togglePause(today: today, from: recurrence.pauseStart(for: payment, today: today))
+        try store.save(payment)
     }
     
     func canMarkPaid(_ payment: Payment) -> Bool {
-        recurrence.latestDueDate(for: payment, today: .now) != nil
+        recurrence.latestDueDate(for: payment, today: AppDependencies.now) != nil
     }
     
     func markPaid(_ payment: Payment, on date: Date? = nil) {
-        guard let date = date ?? recurrence.latestDueDate(for: payment, today: .now) else { return }
+        guard let date = date ?? recurrence.latestDueDate(for: payment, today: AppDependencies.now) else { return }
         paidPeriod = PaidPeriod(payment: payment, date: date)
     }
     
     func save(_ payment: Payment) -> Bool {
-        changes.run(.success) { try store.save(payment) }
+        var payment = payment
+        
+        if payment.importDay != nil, store.payment(id: payment.id) == nil {
+            payment.importDay = Calendar.zazuna.dayString(from: AppDependencies.now)
+        }
+        
+        return changes.run(.success) { try store.save(payment) }
     }
     
     func show(_ payment: Payment) {
@@ -70,12 +80,9 @@ final class PaymentActions {
         paymentToEdit = payment
     }
     
-    func requestDelete(_ payment: Payment) {
-        deletion.request(payment)
-    }
-    
-    func delete(_ payment: Payment) {
-        changes.run { try store.delete(payment) }
+    @discardableResult
+    func delete(_ payment: Payment) -> Bool {
+        changes.run { try keeper.delete(payment, now: AppDependencies.now) }
     }
     
     func reorder(_ ids: [UUID]) -> Bool {

@@ -26,16 +26,24 @@ final class CostSettings {
         period.modes.contains(mode) ? mode : .stillToPay
     }
     
-    static let shared = CostSettings()
-    
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     private let modeKey = AppStorageKey.costMode.key
     private let periodKey = AppStorageKey.costPeriod.key
     private let incomePeriodKey = AppStorageKey.incomePeriod.key
     
-    private init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         mode = CostMode(rawValue: defaults.string(forKey: modeKey) ?? "") ?? .timeAdjusted
         period = CostPeriod(rawValue: defaults.string(forKey: periodKey) ?? "") ?? .month
         incomePeriod = CostPeriod(rawValue: defaults.string(forKey: incomePeriodKey) ?? "") ?? .month
     }
+}
+
+// MARK: - Shared
+extension CostSettings {
+    static var shared: CostSettings {
+        AppDependencies.scoped?.costs ?? live
+    }
+    
+    private static let live = CostSettings()
 }

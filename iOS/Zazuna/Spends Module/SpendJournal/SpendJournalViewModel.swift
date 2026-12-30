@@ -16,23 +16,27 @@ final class SpendJournalViewModel {
     
     var month: Date {
         get { calendar.date(fromDay: "\(monthKey)-01") ?? today }
-        set { monthKey = key(of: newValue) }
+        set { monthKey = calendar.monthString(from: newValue) }
     }
     
     var hasSpends: Bool {
         !store.journalMonths.isEmpty
     }
     
-    var isCurrentMonth: Bool {
-        monthKey == key(of: today)
-    }
-    
     var months: [Date] {
         store.months(including: [currentMonth, month])
     }
     
-    var days: [SpendDay] {
+    var days: [TotalGroup<SpendItem>] {
         factory.days(of: shownSpends, today: today, shares: group)
+    }
+    
+    var foundDays: [TotalGroup<SpendItem>] {
+        factory.days(of: foundSpends, today: today)
+    }
+    
+    var showsNoResults: Bool {
+        foundQuery != nil
     }
     
     var shares: [CostShare] {
@@ -51,24 +55,12 @@ final class SpendJournalViewModel {
         purchases.isPremium
     }
     
-    var headerTitle: String {
-        dates.monthTitle(month, today: today)
-    }
-    
-    var headerAmount: MoneyStrings {
-        money.strings(shownSummary.amount, code: currency.baseCode)
-    }
-    
-    var notes: [String] {
-        shownSummary.footerNotes
+    var header: HeaderContent {
+        HeaderContent(title: headerTitle, amount: headerAmount, shares: shares, focus: focus, notes: notes)
     }
     
     var emptyMonthText: String {
         kind.emptyMonthText
-    }
-    
-    var monthTitle: String {
-        L10n("Spends.month")
     }
     
     var monthHint: String {
@@ -91,18 +83,6 @@ final class SpendJournalViewModel {
         kind.addTitle
     }
     
-    var editTitle: String {
-        L10n("Payments.Menu.edit")
-    }
-    
-    var repeatTitle: String {
-        L10n("Spends.repeat")
-    }
-    
-    var noResultsTitle: String {
-        L10n("Catalog.Empty.title")
-    }
-    
     var noResultsMessage: String {
         L10n("Spends.Search.empty")
     }
@@ -111,8 +91,27 @@ final class SpendJournalViewModel {
         store.saveCount
     }
     
+    private(set) var foundQuery: String?
+    
     private var monthKey: String
-    private var today = Date.now
+    private var today = AppDependencies.now
+    private var foundSpends: [Spend] = []
+    
+    private var headerTitle: String {
+        dates.monthTitle(month, today: today)
+    }
+    
+    private var headerAmount: MoneyStrings {
+        money.strings(shownSummary.amount, code: currency.baseCode)
+    }
+    
+    private var notes: [String] {
+        shownSummary.footerNotes
+    }
+    
+    private var isCurrentMonth: Bool {
+        monthKey == calendar.monthString(from: today)
+    }
     
     private var monthSpends: [Spend] {
         store.spends(inMonthOf: month).filter { $0.planID == nil }
@@ -130,8 +129,7 @@ final class SpendJournalViewModel {
     }
     
     private var focusedShare: CostShare? {
-        guard focus.id != nil else { return nil }
-        return focus.share(in: shares)
+        group.share(id: focus.id)
     }
     
     private var isFocused: Bool {
@@ -139,10 +137,7 @@ final class SpendJournalViewModel {
     }
     
     private var shownSpends: [Spend] {
-        guard let share = focusedShare else { return monthSpends }
-        
-        let group = self.group
-        return monthSpends.filter { group.contains(shareFactory.categoryID(of: $0), in: share) }
+        group.filtered(monthSpends, by: focusedShare) { shareFactory.categoryID(of: $0) }
     }
     
     private var shownSummary: CostSummary {
@@ -150,7 +145,7 @@ final class SpendJournalViewModel {
     }
     
     private var currentMonth: Date {
-        calendar.dateInterval(of: .month, for: today)?.start ?? today
+        calendar.monthStart(of: today)
     }
     
     private var calendar: Calendar {
@@ -172,6 +167,7 @@ final class SpendJournalViewModel {
     let kind: JournalKind
     let actions = SpendActions()
     let focus = ShareFocus()
+    let titles = CommonTitles()
     let router = AppRouter.shared
     
     private let store: SpendStore
@@ -188,12 +184,13 @@ final class SpendJournalViewModel {
     init(kind: JournalKind = .spending) {
         self.kind = kind
         store = .store(for: kind)
-        monthKey = String(Calendar.zazuna.dayString(from: .now).prefix(7))
+        monthKey = Calendar.zazuna.monthString(from: AppDependencies.now)
+        actions.onDeleted = { [weak self] spend in self?.foundSpends.removeAll { $0.id == spend.id } }
     }
     
     func refreshToday() {
         let wasCurrent = isCurrentMonth
-        today = .now
+        today = AppDependencies.now
         
         if wasCurrent {
             showCurrentMonth()
@@ -223,12 +220,12 @@ final class SpendJournalViewModel {
     }
     
     func isSelected(_ month: Date) -> Bool {
-        key(of: month) == monthKey
+        calendar.monthString(from: month) == monthKey
     }
     
     func select(_ month: Date) {
         self.month = month
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func compare() {
@@ -244,24 +241,41 @@ final class SpendJournalViewModel {
         dates.monthTitle(month, today: today)
     }
     
-    func found(_ query: String) -> [SpendDay] {
-        let categoryIDs = categoryStore
-            .categories(of: kind.categoryKind)
-            .filter { $0.title.localizedStandardContains(query) }
-            .map(\.id)
+    func searchKey(for query: String) -> [AnyHashable] {
+        [query, store.revision, categoryStore.revision]
+    }
+    
+    func search(_ query: String) async {
+        guard !query.isEmpty else {
+            foundSpends = []
+            foundQuery = nil
+            return
+        }
         
-        return factory.days(of: store.search(query, categoryIDs: categoryIDs), today: today)
+        if foundQuery != nil, query != foundQuery {
+            try? await Task.sleep(for: Metrics.searchDelay)
+        }
+        
+        guard let found = await KeyedLoad.value(key: { searchKey(for: query) }, load: { try await matches(for: query) }) else { return }
+        
+        foundSpends = found.value
+        foundQuery = query
     }
     
     func edit(_ item: SpendItem) {
-        router.spendForm = item.spend
+        actions.edit(item.spend)
     }
     
     func repeatToday(_ item: SpendItem) {
         actions.repeatToday(item.spend)
     }
     
-    private func key(of date: Date) -> String {
-        String(calendar.dayString(from: date).prefix(7))
+    private func matches(for query: String) async throws -> [Spend] {
+        let categoryIDs = categoryStore
+            .categories(of: kind.categoryKind)
+            .filter { $0.title.localizedStandardContains(query) }
+            .map(\.id)
+        
+        return try await store.loadSearch(query, categoryIDs: categoryIDs)
     }
 }

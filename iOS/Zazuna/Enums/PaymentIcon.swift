@@ -38,7 +38,7 @@ enum PaymentIcon: Hashable {
             self = .logo(String(storedValue.dropFirst(Self.logoPrefix.count)))
         } else if storedValue.hasPrefix(Self.expensePrefix) {
             let preset = ExpensePreset(rawValue: String(storedValue.dropFirst(Self.expensePrefix.count)))
-            self = preset.map(Self.expense) ?? .letter
+            self = preset.map { Self.expense($0) } ?? .letter
         } else {
             self = .image(url: storedValue)
         }

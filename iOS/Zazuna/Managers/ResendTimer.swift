@@ -19,12 +19,8 @@ final class ResendTimer {
     private var deadline: ContinuousClock.Instant?
     private var task: Task<Void, Never>?
     
-    private let cooldown: Int
+    private let cooldown = 60
     private let clock = ContinuousClock()
-    
-    init(cooldown: Int = 60) {
-        self.cooldown = cooldown
-    }
     
     func start() {
         task?.cancel()

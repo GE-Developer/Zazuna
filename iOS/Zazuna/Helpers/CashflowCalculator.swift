@@ -31,6 +31,7 @@ struct CashflowCalculator {
         payments: [Payment],
         spends: [Spend],
         incomes: [Spend],
+        moves: [GoalMove] = [],
         categories: [PaymentCategory],
         today: Date,
         baseCode: String,
@@ -51,13 +52,26 @@ struct CashflowCalculator {
         
         add(spends, kind: .spending, first: first, categories: categories, baseCode: baseCode, convert: convert, to: &months)
         add(incomes, kind: .income, first: first, categories: categories, baseCode: baseCode, convert: convert, to: &months)
-        return months
+        
+        let setAside = GoalCalculator(calendar: calendar).setAside(
+            moves,
+            incomes: Dictionary(incomes.map { ($0.id, $0) }) { first, _ in first },
+            baseCode: baseCode,
+            convert: convert
+        )
+        return months.map { month in
+            var month = month
+            month.setAside = setAside[month.start] ?? 0
+            return month
+        }
     }
     
     func start(payments: [Payment], records: [Spend]) -> Date? {
         let first = (payments.map(\.firstBillDate) + records.map(\.day)).min()
-        return first.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }
+        return first.map { calendar.monthStart(of: $0) }
     }
+    
+    // MARK: - Spans
     
     func span(of range: CashflowRange, custom: MonthSpan, page: Int, current: Int) -> MonthSpan {
         let base = range.months.map { MonthSpan(first: current - $0 + 1, last: current) } ?? custom
@@ -94,20 +108,20 @@ struct CashflowCalculator {
     }
     
     func omitted(in months: ArraySlice<FlowMonth>) -> CostSummary {
-        CostSummary(
-            excludedCount: months.reduce(into: Set<UUID>()) { $0.formUnion($1.excluded) }.count,
-            unpricedCount: months.reduce(into: Set<UUID>()) { $0.formUnion($1.unpriced) }.count
-        )
+        CostSummary(excludedCount: months.reduce(into: Set<UUID>()) { $0.formUnion($1.excluded) }.count)
     }
     
+    // MARK: - Month numbers
+    
     func number(of date: Date) -> Int {
-        let parts = calendar.dateComponents([.year, .month], from: date)
-        return (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
+        calendar.monthNumber(of: date)
     }
     
     func start(ofMonth number: Int) -> Date {
         calendar.date(from: DateComponents(year: number / 12, month: number % 12 + 1, day: 1)) ?? .distantPast
     }
+    
+    // MARK: - Filling months
     
     private func key(of payment: Payment, in categories: [PaymentCategory]) -> FlowKey {
         let kind = CategoryKind(payment.kind)
@@ -159,10 +173,6 @@ struct CashflowCalculator {
         
         if summary.excludedCount > 0 {
             month.excluded.insert(id)
-        }
-        
-        if summary.unpricedCount > 0 {
-            month.unpriced.insert(id)
         }
     }
     

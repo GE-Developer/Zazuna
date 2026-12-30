@@ -1,0 +1,79 @@
+//
+//  CardFigureKey.swift
+//  Zazuna
+//
+//  Created by GE-Developer
+//
+
+enum CardFigureKey: String, Codable, Sendable {
+    case total
+    case count
+    case cost
+    case status
+    case nextCharge
+    case nextIncome
+    case endDate
+    case chargesLeft
+    case sumLeft
+    case totalPaid
+    case expected
+    case saved
+    case target
+    case left
+    case needPerMonth
+    case deadline
+    case reachedOn
+    case amount
+    case repaid
+    case dueDate
+    case repaidOn
+    case value
+    case share
+    case income
+    case expense
+    case net
+    case yield
+    case ownCost
+    case balance
+    case lastCorrection
+    case noRate
+    case noValue
+    case netWorth
+    case assets
+    case cash
+    case debts
+    case lent
+    case putAside
+    case takenOut
+    case paidBack
+    case askedPerMonth
+    case monthsNeeded
+    case reachedIn
+    case askedDay
+    case needByAsked
+    case until
+    case days
+    case balanceState
+    case payments
+    case incomes
+    case lowest
+    case lowestDay
+    case usualLowest
+    case usualLowestDay
+    case onDay
+    case perDay
+    case asked
+    case afterAsked
+    case fit
+    case lasts
+    case shortBy
+    case converted
+    case rate
+    case ratesDay
+    case risen
+    case twins
+    case repeats
+    case overdueGoals
+    case overdueDebts
+    case unpriced
+}

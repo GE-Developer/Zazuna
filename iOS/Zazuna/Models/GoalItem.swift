@@ -10,6 +10,8 @@ import Foundation
 struct GoalItem: Identifiable, Hashable {
     var color: ShareColor
     
+    var id: UUID { goal.id }
+    
     let goal: Goal
     let saved: MoneyStrings
     let savedAmount: Decimal
@@ -21,6 +23,4 @@ struct GoalItem: Identifiable, Hashable {
     let progress: Double?
     let monthlyNeed: Decimal?
     let isApproximate: Bool
-    
-    var id: UUID { goal.id }
 }

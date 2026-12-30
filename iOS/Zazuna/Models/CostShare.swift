@@ -8,6 +8,10 @@
 import Foundation
 
 struct CostShare: Identifiable, Hashable {
+    var isOther: Bool {
+        id == Self.otherID
+    }
+    
     let id: String
     let title: String
     let color: ShareColor
@@ -15,10 +19,6 @@ struct CostShare: Identifiable, Hashable {
     
     let fraction: Double
     let percent: Int
-    
-    var isOther: Bool {
-        id == Self.otherID
-    }
     
     static let otherID = "other"
 }

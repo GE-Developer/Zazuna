@@ -17,7 +17,7 @@ struct ClosableSheetModifier<Sheet: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $isPresented) {
-                NavigationStack {
+                SheetStack {
                     sheet()
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
@@ -25,8 +25,6 @@ struct ClosableSheetModifier<Sheet: View>: ViewModifier {
                             }
                         }
                 }
-                .barStyle()
-                .trackedSheet()
                 .adaptiveDetents()
             }
     }

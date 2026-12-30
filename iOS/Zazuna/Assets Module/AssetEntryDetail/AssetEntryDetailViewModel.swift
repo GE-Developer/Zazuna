@@ -66,14 +66,10 @@ final class AssetEntryDetailViewModel {
         L10n("Ledger.asset")
     }
     
-    var repeatTitle: String {
-        L10n("Spends.repeat")
-    }
-    
     private(set) var entry: AssetEntry
     private(set) var isDeleted = false
     
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var asset: Asset {
         assetStore.asset(id: entry.assetID) ?? Asset(id: entry.assetID, currencyCode: entry.currencyCode)
@@ -88,7 +84,7 @@ final class AssetEntryDetailViewModel {
     }
     
     let actions = AssetEntryActions()
-    let titles = DetailTitles()
+    let titles = CommonTitles()
     
     private let store = AssetEntryStore.shared
     private let assetStore = AssetStore.shared
@@ -108,7 +104,7 @@ final class AssetEntryDetailViewModel {
     }
     
     func refreshToday() {
-        today = .now
+        today = AppDependencies.now
     }
     
     func reload() {
@@ -120,7 +116,7 @@ final class AssetEntryDetailViewModel {
     }
     
     func edit() {
-        router.entryForm = entry
+        actions.edit(entry)
     }
     
     func repeatToday() {

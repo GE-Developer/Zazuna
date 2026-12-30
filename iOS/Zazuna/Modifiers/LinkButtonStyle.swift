@@ -26,11 +26,14 @@ private struct LinkButtonLabel: View {
             .font(isSubtle ? .footnote.weight(.medium) : .subheadline.weight(.medium))
             .foregroundStyle(color)
             .multilineTextAlignment(.center)
-            .opacity(configuration.isPressed ? Metrics.pressedFillOpacity : 1)
             .frame(minHeight: Metrics.hitTarget)
             .contentShape(.rect)
+            .pressFeedback(configuration.isPressed, scale: 1)
     }
-    
+}
+
+// MARK: - Logic
+extension LinkButtonLabel {
     private var color: Color {
         if !isEnabled { return Color.zazuna.tertiaryText }
         return isSubtle ? Color.zazuna.secondaryText : Color.zazuna.accent

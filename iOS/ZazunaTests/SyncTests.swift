@@ -9,416 +9,19 @@ import CoreData
 import Foundation
 import Testing
 
-actor MemorySyncServer: SyncTransport {
-    struct Record {
-        var payload: [String: SyncValue] = [:]
-        var stamps: [String: Int64] = [:]
-        var deleted = false
-        var deletedStamp: Int64?
-        var born: Int64 = 0
-        var seq: Int64 = 0
-    }
-    
-    struct Settings {
-        var name: String?
-        var email: String? = "user@test.invalid"
-        var categories: [String: SyncValue] = [:]
-        var base: String?
-        var entry: String?
-        var data: [String: SyncValue] = [:]
-        var epoch: Int64 = 0
-        var version = 0
-    }
-    
-    private(set) var records: [SyncKey: Record] = [:]
-    private(set) var settings = Settings()
-    private(set) var pushes = 0
-    private(set) var calls: [String] = []
-    private var seq: Int64 = 0
-    private var categoryLimit = 262_144
-    private var requiresUpdate = false
-    private let entities: Set<String> = ["payment", "paymentCharge", "spend", "incomePlan", "goal", "goalMove", "asset", "assetEntry", "debt", "debtPayment"]
-    private let deletedMark: SyncValue = .object(["deleted": .bool(true)])
-    
-    func record(_ type: String, _ id: UUID) -> Record? {
-        records[SyncKey(type: type, id: id)]
-    }
-    
-    func pull(after cursor: Int64, epoch: Int64?, settingsAt: String?, limit: Int) async throws -> SyncPage {
-        calls.append("pull")
-        guard !requiresUpdate else { throw SyncUpdateRequired() }
-        
-        if let epoch, epoch != settings.epoch {
-            return SyncPage(epoch: settings.epoch, reset: true, rows: [], more: false, settings: nil)
-        }
-        
-        let candidates = records.filter { $0.value.seq > cursor }.sorted { $0.value.seq < $1.value.seq }
-        let rows = candidates.prefix(limit).map { key, record in
-            SyncRow(entity: key.type, id: key.id, payload: record.payload, stamps: record.stamps, deleted: record.deleted, deletedStamp: record.deletedStamp, seq: record.seq)
-        }
-        
-        return SyncPage(
-            epoch: settings.epoch,
-            reset: false,
-            rows: rows,
-            more: candidates.count > limit,
-            settings: settingsAt == stamp ? nil : settingsRow
-        )
-    }
-    
-    func push(_ changes: [SyncChange], settings payload: [String: SyncValue]?, epoch: Int64, settingsAt: String?) async throws -> SyncPushResponse {
-        pushes += 1
-        calls.append("push")
-        guard !requiresUpdate else { throw SyncUpdateRequired() }
-        
-        guard epoch == settings.epoch else {
-            return SyncPushResponse(epoch: settings.epoch, reset: true, results: [], settings: nil, rejected: [])
-        }
-        
-        let rejected = payload.map(merge) ?? []
-        let results = changes.enumerated().map { index, change in apply(change, index: index + 1) }
-        let returnsSettings = payload != nil || settingsAt != stamp
-        return SyncPushResponse(epoch: settings.epoch, reset: false, results: results, settings: returnsSettings ? settingsRow : nil, rejected: rejected)
-    }
-    
-    func wipe() async throws -> Int64 {
-        calls.append("wipe")
-        guard !requiresUpdate else { throw SyncUpdateRequired() }
-        records = [:]
-        settings.categories = [:]
-        settings.epoch += 1
-        settings.version += 1
-        return settings.epoch
-    }
-    
-    func inject(_ changes: [SyncChange]) async throws -> SyncPushResponse {
-        try await push(changes, settings: nil, epoch: settings.epoch, settingsAt: nil)
-    }
-    
-    func touchSettings(_ change: @Sendable (inout Settings) -> Void) {
-        change(&settings)
-        settings.version += 1
-    }
-    
-    func limitCategories(to bytes: Int) {
-        categoryLimit = bytes
-    }
-    
-    func requireUpdate(_ value: Bool) {
-        requiresUpdate = value
-    }
-    
-    private var stamp: String {
-        "v\(settings.version)"
-    }
-    
-    private var settingsRow: SyncSettingsRow {
-        SyncSettingsRow(
-            name: settings.name,
-            email: settings.email,
-            categories: settings.categories,
-            baseCurrency: settings.base,
-            entryCurrency: settings.entry,
-            data: settings.data,
-            epoch: settings.epoch,
-            updatedAt: stamp
-        )
-    }
-    
-    private func merge(_ payload: [String: SyncValue]) -> [String] {
-        let before = settingsRow
-        var rejected: [String] = []
-        let pattern = /^[A-Z0-9]{2,10}$/
-        
-        if let value = payload[SyncSettingsField.name] {
-            switch value {
-            case .null: settings.name = nil
-            case .string(let text): settings.name = trimmed(text)
-            default: rejected.append(SyncSettingsField.name)
-            }
-        }
-        
-        if let value = payload[SyncSettingsField.nameDefault] {
-            switch value {
-            case .null: break
-            case .string(let text): if settings.name == nil { settings.name = trimmed(text) }
-            default: rejected.append(SyncSettingsField.nameDefault)
-            }
-        }
-        
-        if let value = payload[SyncSettingsField.baseCurrency] {
-            if let code = value.string, code.wholeMatch(of: pattern) != nil {
-                settings.base = code
-            } else {
-                rejected.append(SyncSettingsField.baseCurrency)
-            }
-        }
-        
-        if let value = payload[SyncSettingsField.entryCurrency] {
-            if value == .null {
-                settings.entry = nil
-            } else if let code = value.string, code.wholeMatch(of: pattern) != nil {
-                settings.entry = code
-            } else {
-                rejected.append(SyncSettingsField.entryCurrency)
-            }
-        }
-        
-        if let value = payload[SyncSettingsField.data] {
-            if let object = value.object {
-                for (key, item) in object {
-                    switch (key, item) {
-                    case ("terms_accepted_at", .string):
-                        if settings.data[key] == nil { settings.data[key] = item }
-                    case ("terms_accepted_at", _):
-                        break
-                    case (_, .null):
-                        settings.data[key] = nil
-                    case (_, .string), (_, .int), (_, .double), (_, .bool):
-                        settings.data[key] = item
-                    default:
-                        rejected.append(SyncSettingsField.dataPrefix + key)
-                    }
-                }
-            } else {
-                rejected.append(SyncSettingsField.data)
-            }
-        }
-        
-        if let value = payload[SyncSettingsField.categories] {
-            let previous = settings.categories
-            
-            for (key, item) in value.object ?? [:] {
-                let id = key.lowercased()
-                guard UUID(uuidString: id) != nil, let fields = item.object else {
-                    rejected.append(SyncSettingsField.categories + "." + key)
-                    continue
-                }
-                
-                if settings.categories[id] == deletedMark {
-                    continue
-                } else if item == deletedMark {
-                    settings.categories[id] = deletedMark
-                } else {
-                    var merged = settings.categories[id]?.object ?? [:]
-                    for (field, fieldValue) in fields where field != "deleted" {
-                        merged[field] = fieldValue == .null ? nil : fieldValue
-                    }
-                    settings.categories[id] = .object(merged)
-                }
-            }
-            
-            if value.object == nil || ((try? JSONEncoder().encode(settings.categories).count) ?? 0) > categoryLimit {
-                settings.categories = previous
-                rejected.append(SyncSettingsField.categories)
-            }
-        }
-        
-        if settingsRow != before {
-            settings.version += 1
-        }
-        
-        return rejected
-    }
-    
-    private func trimmed(_ text: String) -> String? {
-        let value = String(text.trimmingCharacters(in: .whitespaces).unicodeScalars.prefix(50).map(Character.init))
-        return value.isEmpty ? nil : value
-    }
-    
-    private func apply(_ change: SyncChange, index: Int) -> SyncResult {
-        guard entities.contains(change.entity) else {
-            return SyncResult(index: index, status: .invalid, seq: nil, payload: nil, stamps: nil, deleted: nil)
-        }
-        
-        let key = change.key
-        let existing = records[key]
-        let status: SyncResultStatus
-        
-        switch change.kind {
-        case .delete:
-            if let existing, existing.deleted || change.stamp <= existing.born {
-                status = .stale
-            } else {
-                var record = existing ?? Record()
-                record.deleted = true
-                record.deletedStamp = change.stamp
-                record.payload = [:]
-                record.stamps = [:]
-                record.seq = next()
-                records[key] = record
-                status = .applied
-                
-                if change.entity == "incomePlan" {
-                    detachReceipts(of: change.id, stamp: change.stamp)
-                }
-            }
-        case .patch where existing == nil:
-            status = .missing
-        case _ where existing?.deleted == true && (change.kind == .patch || change.stamp <= (existing?.deletedStamp ?? 0)):
-            status = .deleted
-        default:
-            let isLive = existing.map { !$0.deleted } ?? false
-            var record = isLive ? existing ?? Record() : Record()
-            var taken = 0
-            let fields = change.fields ?? [:]
-            
-            for (field, value) in fields {
-                let stamp = change.stamps?[field] ?? change.stamp
-                guard stamp > (record.stamps[field] ?? 0) else { continue }
-                record.payload[field] = value == .null ? nil : value
-                record.stamps[field] = stamp
-                taken += 1
-            }
-            
-            let isCreation = change.kind == .insert && !isLive
-            if taken == 0, !isCreation {
-                status = .stale
-            } else {
-                let isDetached = change.entity == "spend" && detachFromDeletedPlan(&record)
-                record.deleted = false
-                record.deletedStamp = nil
-                record.born = max(existing?.born ?? 0, change.kind == .insert ? change.stamp : 0)
-                record.seq = next()
-                records[key] = record
-                status = taken == fields.count && !isDetached ? .applied : .partial
-            }
-        }
-        
-        let current = records[key]
-        let returnsRow = status != .applied && status != .missing && status != .invalid
-        return SyncResult(
-            index: index,
-            status: status,
-            seq: current?.seq,
-            payload: returnsRow ? current?.payload : nil,
-            stamps: returnsRow ? current?.stamps : nil,
-            deleted: current?.deleted
-        )
-    }
-    
-    private func detachFromDeletedPlan(_ record: inout Record) -> Bool {
-        guard
-            let text = record.payload["planned"]?.object?["plan"]?.string,
-            let plan = UUID(uuidString: text),
-            let planRecord = records[SyncKey(type: "incomePlan", id: plan)],
-            planRecord.deleted
-        else { return false }
-        
-        record.payload["planned"] = .object(["plan": .null, "planDay": .null, "planAmount": .null])
-        record.stamps["planned"] = max(record.stamps["planned"] ?? 0, planRecord.deletedStamp ?? 0, 1)
-        return true
-    }
-    
-    private func detachReceipts(of plan: UUID, stamp: Int64) {
-        let planID = plan.uuidString.lowercased()
-        
-        for (key, record) in records where key.type == "spend" && !record.deleted {
-            guard record.payload["planned"]?.object?["plan"]?.string == planID else { continue }
-            var detached = record
-            detached.payload["planned"] = .object(["plan": .null, "planDay": .null, "planAmount": .null])
-            detached.stamps["planned"] = max(stamp, record.stamps["planned"] ?? 0)
-            detached.seq = next()
-            records[key] = detached
-        }
-    }
-    
-    private func next() -> Int64 {
-        seq += 1
-        return seq
-    }
-}
-
-actor LossyTransport: SyncTransport {
-    let server: MemorySyncServer
-    var dropsLeft: Int
-    
-    init(server: MemorySyncServer, drops: Int) {
-        self.server = server
-        dropsLeft = drops
-    }
-    
-    func pull(after cursor: Int64, epoch: Int64?, settingsAt: String?, limit: Int) async throws -> SyncPage {
-        try await server.pull(after: cursor, epoch: epoch, settingsAt: settingsAt, limit: limit)
-    }
-    
-    func push(_ changes: [SyncChange], settings: [String: SyncValue]?, epoch: Int64, settingsAt: String?) async throws -> SyncPushResponse {
-        let response = try await server.push(changes, settings: settings, epoch: epoch, settingsAt: settingsAt)
-        guard dropsLeft > 0 else { return response }
-        dropsLeft -= 1
-        throw URLError(.timedOut)
-    }
-    
-    func wipe() async throws -> Int64 {
-        let epoch = try await server.wipe()
-        guard dropsLeft > 0 else { return epoch }
-        dropsLeft -= 1
-        throw URLError(.timedOut)
-    }
-}
-
-actor HookTransport: SyncTransport {
-    let server: MemorySyncServer
-    let hook: @MainActor @Sendable () -> Void
-    private var isDone = false
-    
-    init(server: MemorySyncServer, hook: @escaping @MainActor @Sendable () -> Void) {
-        self.server = server
-        self.hook = hook
-    }
-    
-    func pull(after cursor: Int64, epoch: Int64?, settingsAt: String?, limit: Int) async throws -> SyncPage {
-        try await server.pull(after: cursor, epoch: epoch, settingsAt: settingsAt, limit: limit)
-    }
-    
-    func push(_ changes: [SyncChange], settings: [String: SyncValue]?, epoch: Int64, settingsAt: String?) async throws -> SyncPushResponse {
-        let response = try await server.push(changes, settings: settings, epoch: epoch, settingsAt: settingsAt)
-        if !isDone {
-            isDone = true
-            await hook()
-        }
-        return response
-    }
-    
-    func wipe() async throws -> Int64 {
-        try await server.wipe()
-    }
-}
-
 @MainActor
-final class FakeSettings: SyncSettings {
-    var base = "USD"
-    var entry: String?
-    var name: String?
-    var theme = "system"
-    
-    var syncFields: [String: SyncValue] {
-        [
-            SyncSettingsField.baseCurrency: .string(base),
-            SyncSettingsField.entryCurrency: entry.map(SyncValue.string) ?? .null,
-            SyncSettingsField.name: name.map(SyncValue.string) ?? .null,
-            SyncSettingsField.nameDefault: name.map(SyncValue.string) ?? .null,
-            "data.theme": .string(theme)
-        ]
-    }
-    
-    func applySync(_ fields: [String: SyncValue]) {
-        if let code = fields[SyncSettingsField.baseCurrency]?.string { base = code }
-        if let value = fields[SyncSettingsField.entryCurrency] { entry = value.string }
-        if let value = fields[SyncSettingsField.name] { name = value.string }
-        if let value = fields["data.theme"]?.string { theme = value }
-    }
-}
-
-@MainActor
+@Suite(.timeLimit(.minutes(5)))
 struct SyncTests {
-    private func device(_ tag: Int64) throws -> CoreDataStack {
-        try Fixture.syncDevice(tag)
+    private let oldStamp: Int64 = 5_000 << 10
+    private let later = Duration.milliseconds(5)
+    
+    private func device(_ tag: Int64, clock: TestClock? = nil) throws -> CoreDataStack {
+        try Fixture.syncDevice(tag, clock: clock)
     }
     
     @discardableResult
-    private func sync(_ stack: CoreDataStack, _ server: MemorySyncServer, settings: (any SyncSettings)? = nil) async throws -> Bool {
-        try await SyncPass(stack: stack, transport: server, settings: settings) { true }.run()
+    private func sync(_ stack: CoreDataStack, _ transport: any SyncTransport, settings: (any SyncSettings)? = nil, pushOnly: Bool = false) async throws -> Bool {
+        try await SyncPass(stack: stack, transport: transport, settings: settings, pushOnly: pushOnly) { true }.run()
     }
     
     private func fetch<Entity: NSManagedObject>(_ type: Entity.Type, _ id: UUID, in stack: CoreDataStack) throws -> Entity? {
@@ -434,10 +37,6 @@ struct SyncTests {
         payment.createdAt = Date(timeIntervalSince1970: 1_000)
         try stack.save()
         return payment
-    }
-    
-    private func pause() async throws {
-        try await Task.sleep(for: .milliseconds(5))
     }
     
     private func mark(_ day: String, _ amount: Decimal, of id: UUID, in stack: CoreDataStack) throws {
@@ -462,6 +61,80 @@ struct SyncTests {
     private func charges(of id: UUID, in stack: CoreDataStack) throws -> [String: Decimal] {
         let entities = try fetch(PaymentEntity.self, id, in: stack)?.chargeEntities ?? []
         return Dictionary(entities.compactMap { charge in charge.billDay.map { ($0, charge.amount as Decimal? ?? 0) } }) { first, _ in first }
+    }
+    
+    private func balanceRecord(_ amount: Decimal = 50_000, code: String = "RUB", minute: Int = 10 * 60 + 42) -> BalanceRecord {
+        let day = Fixture.day("2026-12-14")
+        return BalanceRecord(amount: amount, currencyCode: code, day: day, createdAt: day.addingTimeInterval(TimeInterval(minute * 60)))
+    }
+    
+    private func balanceService(on stack: CoreDataStack) throws -> BalanceService {
+        BalanceService(store: BalanceStore(stack: stack), payments: PaymentStore(stack: stack, purchases: Fixture.purchases()), spends: SpendStore(stack: stack), incomes: SpendStore(stack: stack, kind: .income), currency: try Usage.currency())
+    }
+    
+    private func balanceKeeper(on stack: CoreDataStack) throws -> BalanceKeeper {
+        let store = BalanceStore(stack: stack)
+        let payments = PaymentStore(stack: stack, purchases: Fixture.purchases())
+        let spends = SpendStore(stack: stack)
+        let incomes = SpendStore(stack: stack, kind: .income)
+        let service = BalanceService(store: store, payments: payments, spends: spends, incomes: incomes, currency: try Usage.currency())
+        return BalanceKeeper(store: store, service: service, payments: payments, spends: spends, incomes: incomes)
+    }
+    
+    private func balanceAmount(on stack: CoreDataStack, today: String = "2026-12-10") async throws -> Decimal? {
+        try await balanceService(on: stack).load(today: Fixture.day(today)).summary?.amount
+    }
+    
+    private func syncedNetflix(on server: MemorySyncServer) async throws -> (phone: CoreDataStack, tablet: CoreDataStack, netflix: Payment, start: BalanceRecord) {
+        let phone = try device(1)
+        let tablet = try device(2)
+        let netflix = Fixture.payment(name: "Netflix", amount: 799, first: "2026-01-05")
+        let start = BalanceRecord(amount: 50_000, currencyCode: "RUB", day: Fixture.day("2026-12-01"), createdAt: Fixture.moment("2026-12-01", 9))
+        try PaymentStore(stack: phone, purchases: Fixture.purchases()).save(netflix)
+        try BalanceStore(stack: phone).save(start)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        return (phone, tablet, netflix, start)
+    }
+    
+    private func object(_ key: SyncKey, in stack: CoreDataStack) throws -> NSManagedObject? {
+        let entity = try #require(SyncEntity(rawValue: key.type))
+        let request = NSFetchRequest<NSManagedObject>(entityName: entity.entityName)
+        request.predicate = NSPredicate(format: "id == %@", key.id as NSUUID)
+        return try stack.context.fetch(request).first
+    }
+    
+    private func money(_ amount: String) -> SyncValue {
+        .object(["amount": .string(amount), "currencyCode": .string("USD")])
+    }
+    
+    private func change(_ kind: SyncChangeKind, _ entity: SyncEntity, _ id: UUID, at stamp: Int64, _ fields: [String: SyncValue]? = nil) -> SyncChange {
+        SyncChange(entity: entity.rawValue, id: id, kind: kind, stamp: stamp, fields: fields, stamps: nil)
+    }
+    
+    private func insert(_ parent: SyncEntity, _ id: UUID, at stamp: Int64) -> SyncChange {
+        let fields: [String: SyncValue] = switch parent {
+        case .asset: ["name": .string("Flat"), "money": money("1000")]
+        case .debt: ["name": .string("Loan"), "money": money("1000")]
+        case .goal: ["name": .string("Trip")]
+        case .payment: ["name": .string("Netflix"), "kind": .string("subscription"), "money": money("5")]
+        default: ["kind": .string("income"), "day": .string("2026-12-01"), "money": money("2000")]
+        }
+        
+        return change(.insert, parent, id, at: stamp, fields)
+    }
+    
+    private func child(of parent: SyncEntity, _ parentID: UUID, at stamp: Int64, goal goalID: UUID = UUID()) -> SyncChange {
+        let link = SyncValue.string(parentID.uuidString.lowercased())
+        let day = SyncValue.string("2026-12-02")
+        
+        return switch parent {
+        case .asset: change(.insert, .assetEntry, UUID(), at: stamp, ["assetID": link, "day": day, "money": money("10")])
+        case .debt: change(.insert, .debtPayment, UUID(), at: stamp, ["debtID": link, "day": day, "money": money("100")])
+        case .goal: change(.insert, .goalMove, UUID(), at: stamp, ["goalID": link, "day": day, "money": money("50")])
+        case .payment: change(.insert, .paymentCharge, .charge(payment: parentID, day: "2026-12-05"), at: stamp, ["paymentID": link, "billDay": .string("2026-12-05"), "money": money("5")])
+        default: change(.insert, .goalMove, .incomePart(income: parentID, goal: goalID), at: stamp, ["incomeID": link, "goalID": .string(goalID.uuidString.lowercased()), "day": day, "money": money("50")])
+        }
     }
     
     @Test func presetCategoriesGetTheSameIDsOnEveryDevice() throws {
@@ -521,15 +194,16 @@ struct SyncTests {
     
     @Test func editsOfDifferentFieldsOnTwoDevicesMerge() async throws {
         let server = MemorySyncServer()
-        let phone = try device(1)
-        let tablet = try device(2)
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
+        let tablet = try device(2, clock: clock)
         let id = try payment(in: phone).id ?? UUID()
         try await sync(phone, server)
         try await sync(tablet, server)
         
         try #require(try fetch(PaymentEntity.self, id, in: phone)).name = "Netflix Premium"
         try phone.save()
-        try await pause()
+        clock.advance(by: later)
         try #require(try fetch(PaymentEntity.self, id, in: tablet)).purpose = "Family"
         try tablet.save()
         
@@ -546,15 +220,16 @@ struct SyncTests {
     
     @Test func laterEditOfTheSameFieldWins() async throws {
         let server = MemorySyncServer()
-        let phone = try device(1)
-        let tablet = try device(2)
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
+        let tablet = try device(2, clock: clock)
         let id = try payment(in: phone).id ?? UUID()
         try await sync(phone, server)
         try await sync(tablet, server)
         
         try #require(try fetch(PaymentEntity.self, id, in: phone)).name = "Older"
         try phone.save()
-        try await pause()
+        clock.advance(by: later)
         try #require(try fetch(PaymentEntity.self, id, in: tablet)).name = "Newer"
         try tablet.save()
         
@@ -633,6 +308,36 @@ struct SyncTests {
         #expect(await server.record("debt", debtID)?.deleted == true)
     }
     
+    @Test func aDebtKeepsItsSideOnEveryDevice() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        var loan = Debt(name: "Sam", kind: .lent, category: .personal, amount: 1_000, currencyCode: "USD")
+        try DebtStore(stack: phone, purchases: Fixture.purchases()).save(loan)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        #expect(DebtStore(stack: tablet, purchases: Fixture.purchases()).debt(id: loan.id)?.kind == .lent)
+        
+        loan.kind = .borrowed
+        try DebtStore(stack: phone, purchases: Fixture.purchases()).save(loan)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        #expect(DebtStore(stack: tablet, purchases: Fixture.purchases()).debt(id: loan.id)?.kind == .borrowed)
+    }
+    
+    @Test func aSyncedDebtWithoutASideIsBorrowed() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let created = insert(.debt, UUID(), at: oldStamp)
+        _ = try await server.inject([created])
+        try await sync(phone, server)
+        
+        #expect(DebtStore(stack: phone, purchases: Fixture.purchases()).debt(id: created.id)?.kind == .borrowed)
+        #expect(phone.pendingChanges() == 0)
+    }
+    
     @Test func childWaitsForItsParentAndIsLinkedWhenItArrives() async throws {
         let server = MemorySyncServer()
         let tablet = try device(2)
@@ -701,14 +406,15 @@ struct SyncTests {
     
     @Test func sameDayMarkedOnTwoDevicesKeepsOneChargeWithTheLaterAmount() async throws {
         let server = MemorySyncServer()
-        let phone = try device(1)
-        let tablet = try device(2)
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
+        let tablet = try device(2, clock: clock)
         let id = try payment(in: phone).id ?? UUID()
         try await sync(phone, server)
         try await sync(tablet, server)
         
         try mark("2026-11-05", Decimal(string: "9.99") ?? 0, of: id, in: phone)
-        try await pause()
+        clock.advance(by: later)
         try mark("2026-11-05", Decimal(string: "12.49") ?? 0, of: id, in: tablet)
         
         try await sync(phone, server)
@@ -738,7 +444,7 @@ struct SyncTests {
         try await sync(tablet, server)
         
         #expect(try fetch(PaymentChargeEntity.self, chargeID, in: tablet) == nil)
-        #expect(try SyncOutbox(context: tablet.context).parked().count == 1)
+        #expect(try tablet.parkedCount() == 1)
         
         _ = try await server.inject([
             SyncChange(entity: "payment", id: paymentID, kind: .insert, stamp: stamp + 1, fields: [
@@ -753,14 +459,15 @@ struct SyncTests {
         let charge = try #require(try fetch(PaymentChargeEntity.self, chargeID, in: tablet))
         #expect(charge.payment?.id == paymentID)
         #expect(try charges(of: paymentID, in: tablet) == ["2026-11-05": 5])
-        #expect(try SyncOutbox(context: tablet.context).parked().isEmpty)
+        #expect(try tablet.parkedCount() == 0)
         #expect(tablet.pendingChanges() == 0)
     }
     
     @Test func skippedDaysMarkedOnTwoDevicesAreBothKeptAndUnskippingTravels() async throws {
         let server = MemorySyncServer()
-        let phone = try device(1)
-        let tablet = try device(2)
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
+        let tablet = try device(2, clock: clock)
         let id = UUID()
         let plan = IncomePlanEntity(context: phone.context)
         plan.id = id
@@ -782,7 +489,7 @@ struct SyncTests {
             #expect(try fetch(IncomePlanEntity.self, id, in: stack)?.skippedDays == "2026-11-05;2026-12-05")
         }
         
-        try await pause()
+        clock.advance(by: later)
         try #require(try fetch(IncomePlanEntity.self, id, in: phone)).skippedDays = "2026-12-05"
         try phone.save()
         try await sync(phone, server)
@@ -795,8 +502,8 @@ struct SyncTests {
         let server = MemorySyncServer()
         let phone = try device(1)
         let tablet = try device(2)
-        let phoneStore = PaymentStore(stack: phone)
-        let tabletStore = PaymentStore(stack: tablet)
+        let phoneStore = PaymentStore(stack: phone, purchases: Fixture.purchases())
+        let tabletStore = PaymentStore(stack: tablet, purchases: Fixture.purchases())
         let payment = Fixture.payment(name: "Телефон", kind: .expense, amount: 600, first: "2026-01-15")
         try phoneStore.save(payment)
         try phoneStore.setPaidAmount(650, on: Fixture.day("2026-09-15"), of: payment.id)
@@ -827,27 +534,29 @@ struct SyncTests {
         }
     }
     
-    @Test func unmarkAndMarkAgainSurviveALostResponse() async throws {
+    @Test func aDeletedMarkAndANewOneSurviveALostResponse() async throws {
         let server = MemorySyncServer()
-        let phone = try device(1)
-        let tablet = try device(2)
-        let phoneStore = PaymentStore(stack: phone)
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
+        let tablet = try device(2, clock: clock)
+        let phoneStore = PaymentStore(stack: phone, purchases: Fixture.purchases())
         let payment = Fixture.payment(name: "Gym", amount: 30, first: "2026-01-05")
         try phoneStore.save(payment)
         try phoneStore.setPaidAmount(30, on: Fixture.day("2026-11-05"), of: payment.id)
         try await sync(phone, server)
         
-        try phoneStore.setPaidAmount(nil, on: Fixture.day("2026-11-05"), of: payment.id)
+        phone.context.delete(try #require(try phone.first(PaymentChargeEntity.self, id: .charge(payment: payment.id, day: "2026-11-05"))))
+        try phone.save()
         await #expect(throws: URLError.self) {
-            try await SyncPass(stack: phone, transport: LossyTransport(server: server, drops: 1), settings: nil) { true }.run()
+            try await sync(phone, LossyTransport(server: server, drops: 1))
         }
         
-        try await pause()
+        clock.advance(by: later)
         try phoneStore.setPaidAmount(35, on: Fixture.day("2026-11-05"), of: payment.id)
         try await sync(phone, server)
         try await sync(tablet, server)
         
-        #expect(PaymentStore(stack: tablet).payment(id: payment.id)?.paidAmounts == ["2026-11-05": 35])
+        #expect(PaymentStore(stack: tablet, purchases: Fixture.purchases()).payment(id: payment.id)?.paidAmounts == ["2026-11-05": 35])
         #expect(phone.pendingChanges() == 0)
     }
     
@@ -855,8 +564,8 @@ struct SyncTests {
         let server = MemorySyncServer()
         let phone = try device(1)
         let tablet = try device(2)
-        let phoneStore = PaymentStore(stack: phone)
-        let tabletStore = PaymentStore(stack: tablet)
+        let phoneStore = PaymentStore(stack: phone, purchases: Fixture.purchases())
+        let tabletStore = PaymentStore(stack: tablet, purchases: Fixture.purchases())
         let payment = Fixture.payment(name: "iCloud", amount: 299, code: "RUB", first: "2026-01-15")
         try phoneStore.save(payment)
         try phoneStore.setPaidAmount(299, on: Fixture.day("2026-10-15"), of: payment.id)
@@ -885,15 +594,16 @@ struct SyncTests {
     
     @Test func amountAndCurrencyTravelTogether() async throws {
         let server = MemorySyncServer()
-        let phone = try device(1)
-        let tablet = try device(2)
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
+        let tablet = try device(2, clock: clock)
         let id = try payment(in: phone).id ?? UUID()
         try await sync(phone, server)
         try await sync(tablet, server)
         
         try #require(try fetch(PaymentEntity.self, id, in: phone)).currencyCode = "EUR"
         try phone.save()
-        try await pause()
+        clock.advance(by: later)
         try #require(try fetch(PaymentEntity.self, id, in: tablet)).amount = 12
         try tablet.save()
         
@@ -1028,7 +738,7 @@ struct SyncTests {
         try await sync(tablet, server)
         
         #expect(try fetch(PaymentEntity.self, id, in: tablet)?.category == nil)
-        #expect(try SyncOutbox(context: tablet.context).parked().isEmpty)
+        #expect(try tablet.parkedCount() == 0)
     }
     
     @Test func removedPaidMonthDisappearsOnTheOtherDevice() async throws {
@@ -1097,31 +807,32 @@ struct SyncTests {
         let before = await server.calls.count
         _ = try payment(in: phone)
         
-        _ = try await SyncPass(stack: phone, transport: server, settings: nil, pushOnly: true) { true }.run()
+        try await sync(phone, server, pushOnly: true)
         
         #expect(Array(await server.calls.dropFirst(before)) == ["push"])
         #expect(phone.pendingChanges() == 0)
     }
     
-    @Test func failedChangesAreRetriedAndModelChangeResetsTheCursor() async throws {
+    @Test func failedChangesAreRetriedOnTheNextStart() async throws {
         let server = MemorySyncServer()
         let phone = try device(1)
+        let spotify = UUID()
         _ = try payment(in: phone)
         try await sync(phone, server)
-        _ = try payment(in: phone, name: "Spotify")
+        let cursor = try SyncOutbox(context: phone.context).state().cursor
+        _ = try payment(in: phone, id: spotify, name: "Spotify")
         try #require(try SyncOutbox(context: phone.context).all().first).isFailed = true
         try phone.save(mode: .untracked)
-        try phone.prepareSync(model: "first")
+        try phone.prepareSync()
         
+        #expect(cursor > 0)
         #expect(phone.failedChanges() == 0)
-        #expect(try SyncOutbox(context: phone.context).state().cursor == 0)
+        #expect(try SyncOutbox(context: phone.context).state().cursor == cursor)
         
         try await sync(phone, server)
-        let cursor = try SyncOutbox(context: phone.context).state().cursor
-        try phone.prepareSync(model: "first")
-        #expect(try SyncOutbox(context: phone.context).state().cursor == cursor)
-        try phone.prepareSync(model: "second")
-        #expect(try SyncOutbox(context: phone.context).state().cursor == 0)
+        
+        #expect(await server.record("payment", spotify) != nil)
+        #expect(phone.pendingChanges() == 0)
     }
     
     @Test func currencySettingsReachTheOtherDevice() async throws {
@@ -1236,7 +947,7 @@ struct SyncTests {
         #expect(await server.settings.categories[id.uuidString.lowercased()]?.object?["customName"] == nil)
         
         await server.limitCategories(to: 262_144)
-        try phone.prepareSync(model: "next launch")
+        try phone.prepareSync()
         try await sync(phone, server)
         
         #expect(phone.failedChanges() == 0)
@@ -1280,7 +991,7 @@ struct SyncTests {
         
         #expect(try fetch(CategoryEntity.self, categoryID, in: fresh) == nil)
         #expect(try fresh.count(of: SpendEntity.self) == 1)
-        #expect(try SyncOutbox(context: fresh.context).parked().isEmpty)
+        #expect(try fresh.parkedCount() == 0)
     }
     
     @Test func wipeElsewhereResetsThisDeviceAndKeepsItsPendingSettings() async throws {
@@ -1359,13 +1070,14 @@ struct SyncTests {
     
     @Test func lostResponseThenEditDoesNotUndoAnotherDevicesDelete() async throws {
         let server = MemorySyncServer()
-        let phone = try device(1)
-        let tablet = try device(2)
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
+        let tablet = try device(2, clock: clock)
         let id = try payment(in: phone).id ?? UUID()
         let lossy = LossyTransport(server: server, drops: 1)
         
         await #expect(throws: URLError.self) {
-            try await SyncPass(stack: phone, transport: lossy, settings: nil) { true }.run()
+            try await sync(phone, lossy)
         }
         #expect(phone.pendingChanges() == 1)
         
@@ -1374,7 +1086,7 @@ struct SyncTests {
         try tablet.save()
         try await sync(tablet, server)
         
-        try await pause()
+        clock.advance(by: later)
         try #require(try fetch(PaymentEntity.self, id, in: phone)).name = "Edited after the lost response"
         try phone.save()
         try await sync(phone, server)
@@ -1386,7 +1098,8 @@ struct SyncTests {
     
     @Test func lostResponseThenUnmarkedMonthStaysUnmarked() async throws {
         let server = MemorySyncServer()
-        let phone = try device(1)
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
         let id = UUID()
         let payment = PaymentEntity(context: phone.context)
         payment.id = id
@@ -1399,11 +1112,11 @@ struct SyncTests {
         let chargeID = UUID.charge(payment: id, day: "2026-11-05")
         
         await #expect(throws: URLError.self) {
-            try await SyncPass(stack: phone, transport: LossyTransport(server: server, drops: 1), settings: nil) { true }.run()
+            try await sync(phone, LossyTransport(server: server, drops: 1))
         }
         #expect(await server.record("paymentCharge", chargeID)?.payload["money"]?.object?["amount"] == .string("30"))
         
-        try await pause()
+        clock.advance(by: later)
         try unmark("2026-11-05", of: id, in: phone)
         try await sync(phone, server)
         
@@ -1421,7 +1134,7 @@ struct SyncTests {
             try? phone.save()
         }
         
-        try await SyncPass(stack: phone, transport: transport, settings: nil) { true }.run()
+        try await sync(phone, transport)
         try await sync(phone, server)
         
         #expect(await server.record("payment", id)?.payload["name"] == .string("Renamed while sending"))
@@ -1449,7 +1162,7 @@ struct SyncTests {
         try phone.save()
         let transport = HookTransport(server: server) { make() }
         
-        try await SyncPass(stack: phone, transport: transport, settings: nil) { true }.run()
+        try await sync(phone, transport)
         try await sync(phone, server)
         
         #expect(await server.record("spend", id)?.deleted == false)
@@ -1498,7 +1211,175 @@ struct SyncTests {
         #expect(try fetch(GoalMoveEntity.self, moveID, in: fresh)?.goal?.id == goalID)
         #expect(try fetch(GoalEntity.self, goalID, in: fresh)?.name == "Trip to Japan")
         #expect(try fresh.count(of: PaymentEntity.self) == 520)
-        #expect(try SyncOutbox(context: fresh.context).parked().isEmpty)
+        #expect(try fresh.parkedCount() == 0)
+    }
+    
+    @Test func orphanFromADeviceThatOnlyPushedIsNotKeptParked() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        let loan = Debt(name: "Loan", amount: 1_000, currencyCode: "USD")
+        let repayment = DebtPayment(debtID: loan.id, amount: 100, currencyCode: "USD")
+        try DebtStore(stack: phone, purchases: Fixture.purchases()).save(loan)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        try DebtStore(stack: phone, purchases: Fixture.purchases()).delete(loan)
+        try await sync(phone, server)
+        try DebtStore(stack: tablet, purchases: Fixture.purchases()).save(repayment)
+        try await sync(tablet, server, pushOnly: true)
+        try await sync(phone, server)
+        
+        #expect(try fetch(DebtPaymentEntity.self, repayment.id, in: phone) == nil)
+        #expect(try phone.parkedCount() == 0)
+        #expect(await server.record("debtPayment", repayment.id)?.deleted == false)
+        
+        let fresh = try device(3)
+        try await sync(fresh, PagedTransport(server: server))
+        
+        #expect(try fresh.count(of: DebtPaymentEntity.self) == 0)
+        #expect(try fresh.parkedCount() == 0)
+    }
+    
+    @Test(arguments: [SyncEntity.asset, .debt, .goal, .payment, .spend])
+    func childArrivingAfterItsParentWasDeletedHereIsDropped(parent: SyncEntity) async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let goalID = UUID()
+        let created = insert(parent, UUID(), at: oldStamp)
+        let orphan = child(of: parent, created.id, at: oldStamp + 10, goal: goalID)
+        _ = try await server.inject([created, insert(.goal, goalID, at: oldStamp)])
+        try await sync(phone, server)
+        
+        phone.context.delete(try #require(try object(created.key, in: phone)))
+        try phone.save()
+        try await sync(phone, server)
+        _ = try await server.inject([orphan])
+        try await sync(phone, server)
+        try await sync(phone, server)
+        
+        #expect(try object(orphan.key, in: phone) == nil)
+        #expect(try phone.parkedCount() == 0)
+        #expect(phone.pendingChanges() == 0)
+    }
+    
+    @Test func childOfAParentRecreatedLaterInTheSamePullIsKept() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let created = insert(.payment, UUID(), at: oldStamp)
+        _ = try await server.inject([created])
+        try await sync(phone, server)
+        
+        phone.context.delete(try #require(try fetch(PaymentEntity.self, created.id, in: phone)))
+        try phone.save()
+        try await sync(phone, server)
+        let deleted = try #require(await server.record("payment", created.id)?.deletedStamp)
+        let charge = child(of: .payment, created.id, at: deleted + 11)
+        _ = try await server.inject([
+            insert(.payment, created.id, at: deleted + 10),
+            charge,
+            change(.patch, .payment, created.id, at: deleted + 12, ["name": .string("Netflix 4K")])
+        ])
+        try await sync(phone, PagedTransport(server: server))
+        
+        #expect(try fetch(PaymentChargeEntity.self, charge.id, in: phone)?.payment?.id == created.id)
+        #expect(try fetch(PaymentEntity.self, created.id, in: phone)?.name == "Netflix 4K")
+        #expect(try phone.parkedCount() == 0)
+    }
+    
+    @Test func receiptKeepsItsRecreatedPlanWhenThePlanComesOnALaterPage() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let planID = UUID()
+        let receiptID = UUID.receipt(plan: planID, day: "2026-12-01")
+        let salary: [String: SyncValue] = ["name": .string("Salary"), "money": money("2000")]
+        _ = try await server.inject([change(.insert, .incomePlan, planID, at: oldStamp, salary)])
+        try await sync(phone, server)
+        
+        phone.context.delete(try #require(try fetch(IncomePlanEntity.self, planID, in: phone)))
+        try phone.save()
+        try await sync(phone, server)
+        let deleted = try #require(await server.record("incomePlan", planID)?.deletedStamp)
+        _ = try await server.inject([
+            change(.insert, .incomePlan, planID, at: deleted + 10, salary),
+            change(.insert, .spend, receiptID, at: deleted + 11, [
+                "kind": .string("income"),
+                "day": .string("2026-12-01"),
+                "money": money("2000"),
+                "planned": .object(["plan": .string(planID.uuidString.lowercased()), "planDay": .string("2026-12-01"), "planAmount": .string("2000")])
+            ]),
+            change(.patch, .incomePlan, planID, at: deleted + 12, ["name": .string("Salary 2")])
+        ])
+        try await sync(phone, PagedTransport(server: server))
+        
+        #expect(try fetch(SpendEntity.self, receiptID, in: phone)?.plan?.id == planID)
+        #expect(try fetch(IncomePlanEntity.self, planID, in: phone)?.name == "Salary 2")
+        #expect(try phone.parkedCount() == 0)
+    }
+    
+    @Test func parkedChildIsDroppedWhenItsParentsTombstoneComesOnALaterPage() async throws {
+        let server = MemorySyncServer()
+        let created = insert(.payment, UUID(), at: oldStamp)
+        let charge = child(of: .payment, created.id, at: oldStamp + 1)
+        _ = try await server.inject([created, charge, change(.delete, .payment, created.id, at: oldStamp + 2)])
+        let fresh = try device(3)
+        
+        try await sync(fresh, PagedTransport(server: server))
+        
+        #expect(try fetch(PaymentChargeEntity.self, charge.id, in: fresh) == nil)
+        #expect(try fresh.parkedCount() == 0)
+    }
+    
+    @Test func parkedChildWaitsWhenAFormOpensBeforeThePullEnds() async throws {
+        let server = MemorySyncServer()
+        let tablet = try device(2)
+        let paymentID = UUID()
+        let charge = child(of: .payment, paymentID, at: oldStamp)
+        _ = try await server.inject([charge])
+        try await sync(tablet, server)
+        _ = try await server.inject([insert(.payment, paymentID, at: oldStamp + 1)])
+        var isEditing = false
+        
+        _ = try await SyncPass(stack: tablet, transport: server, settings: nil, canApply: { !isEditing }, didReceive: { _ in isEditing = true }) { true }.run()
+        
+        #expect(try fetch(PaymentEntity.self, paymentID, in: tablet) != nil)
+        #expect(try fetch(PaymentChargeEntity.self, charge.id, in: tablet) == nil)
+        #expect(try tablet.parkedCount() == 1)
+        
+        try await sync(tablet, server)
+        
+        #expect(try fetch(PaymentChargeEntity.self, charge.id, in: tablet)?.payment?.id == paymentID)
+        #expect(try tablet.parkedCount() == 0)
+    }
+    
+    @Test func freshDeviceLearnsDeletedCategoriesFromTheServer() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        let groceries = UUID.preset(.groceries, kind: .spending)
+        let spend = Fixture.record(.spending, 5, on: "2026-12-01", code: "USD", categoryID: groceries)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        try SpendStore(stack: tablet).save(spend)
+        try await sync(tablet, server)
+        
+        phone.context.delete(try #require(try fetch(CategoryEntity.self, groceries, in: phone)))
+        try phone.save()
+        try await sync(phone, server)
+        
+        #expect(try phone.count(of: SpendEntity.self) == 1)
+        #expect(try fetch(SpendEntity.self, spend.id, in: phone)?.category == nil)
+        #expect(try phone.count(of: SyncTombstoneEntity.self) == 1)
+        
+        let fresh = try device(3)
+        #expect(try fetch(CategoryEntity.self, groceries, in: fresh) != nil)
+        try await sync(fresh, server)
+        
+        #expect(try fresh.count(of: SpendEntity.self) == 1)
+        #expect(try fetch(SpendEntity.self, spend.id, in: fresh)?.category == nil)
+        #expect(try fetch(CategoryEntity.self, groceries, in: fresh) == nil)
+        #expect(try fresh.count(of: SyncTombstoneEntity.self) == 1)
+        #expect(try fresh.parkedCount() == 0)
     }
     
     @Test func pulledPagesRedrawTheScreensOnce() async throws {
@@ -1514,7 +1395,7 @@ struct SyncTests {
         _ = try await server.inject(changes)
         var redraws = 0
         
-        try await SyncPass(stack: phone, transport: server, settings: nil, didApply: { redraws += 1 }) { true }.run()
+        _ = try await SyncPass(stack: phone, transport: server, settings: nil, didApply: { redraws += 1 }) { true }.run()
         
         #expect(try phone.count(of: PaymentEntity.self) == 1_001)
         #expect(redraws == 1)
@@ -1537,16 +1418,335 @@ struct SyncTests {
     }
     
     @Test func stampsAreUniqueAndGrow() {
-        let phone = SyncClock(tag: 1)
-        let tablet = SyncClock(tag: 2)
         let now = Date(timeIntervalSince1970: 1_000)
-        let seen = phone.next(after: 0, now: now.addingTimeInterval(60))
+        let phone = SyncClock(tag: 1, now: { now })
+        let tablet = SyncClock(tag: 2, now: { now })
+        let seen = SyncClock(tag: 1, now: { now.addingTimeInterval(60) }).next(after: 0)
         
-        let fromPhone = phone.next(after: seen, now: now)
-        let fromTablet = tablet.next(after: seen, now: now)
+        let fromPhone = phone.next(after: seen)
+        let fromTablet = tablet.next(after: seen)
         
         #expect(fromPhone > seen)
         #expect(fromTablet > seen)
         #expect(fromPhone != fromTablet)
+    }
+    
+    @Test func balanceRecordReachesTheSecondDeviceWithItsMomentAndNegativeAmount() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        let record = balanceRecord(try #require(Decimal(string: "-1250.5")), code: "GEL")
+        try BalanceStore(stack: phone).save(record)
+        
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        let stored = try #require(await server.record("balance", record.id))
+        #expect(stored.payload["money"]?.object?["amount"] == .string("-1250.5"))
+        #expect(stored.payload["money"]?.object?["currencyCode"] == .string("GEL"))
+        #expect(stored.payload["day"] == .string("2026-12-14"))
+        #expect(stored.payload["createdAt"] == .int(Int64(record.createdAt.timeIntervalSince1970 * 1_000)))
+        #expect(BalanceStore(stack: tablet).records == [record])
+        #expect(tablet.pendingChanges() == 0)
+    }
+    
+    @Test func editedBalanceAmountTravelsWithItsCurrency() async throws {
+        let server = MemorySyncServer()
+        let clock = TestClock()
+        let phone = try device(1, clock: clock)
+        let tablet = try device(2, clock: clock)
+        let record = balanceRecord(50_000, code: "RUB")
+        try BalanceStore(stack: phone).save(record)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        var inDollars = record
+        inDollars.currencyCode = "USD"
+        try BalanceStore(stack: phone).save(inDollars)
+        clock.advance(by: later)
+        var corrected = record
+        corrected.amount = 48_000
+        try BalanceStore(stack: tablet).save(corrected)
+        
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        try await sync(phone, server)
+        
+        for stack in [phone, tablet] {
+            let copy = try #require(BalanceStore(stack: stack).record(id: record.id))
+            #expect(copy.amount == 48_000)
+            #expect(copy.currencyCode == "RUB")
+            #expect(copy.day == record.day)
+            #expect(copy.createdAt == record.createdAt)
+        }
+    }
+    
+    @Test func deletedBalanceRecordDisappearsOnTheOtherDevice() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        let store = BalanceStore(stack: phone)
+        let start = balanceRecord(50_000, minute: 9 * 60)
+        let adjustment = balanceRecord(48_000, minute: 18 * 60)
+        try store.save(start)
+        try store.save(adjustment)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        #expect(BalanceStore(stack: tablet).records == [start, adjustment])
+        
+        try store.delete(adjustment)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        #expect(BalanceStore(stack: tablet).records == [start])
+        #expect(BalanceStore(stack: tablet).records.last == start)
+        #expect(await server.record("balance", adjustment.id)?.deleted == true)
+        #expect(tablet.pendingChanges() == 0)
+    }
+    
+    @Test func wipeRemovesBalanceRecordsEverywhere() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        try BalanceStore(stack: phone).save(balanceRecord())
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        #expect(try tablet.count(of: BalanceEntity.self) == 1)
+        
+        let epoch = try await server.wipe()
+        
+        for stack in [phone, tablet] {
+            await #expect(throws: SyncReset(epoch: epoch)) {
+                try await sync(stack, server)
+            }
+            
+            try stack.resetData(epoch: epoch)
+            
+            #expect(try stack.count(of: BalanceEntity.self) == 0)
+            #expect(!stack.hasRecords(besides: [CategoryEntity.self]))
+            #expect(stack.pendingChanges() == 0)
+        }
+        
+        #expect(await server.records.isEmpty)
+    }
+    
+    @Test func balanceSwitchReachesTheOtherDevice() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        let phoneBalance = BalanceSettings(defaults: TestPlace.defaults())
+        let tabletBalance = BalanceSettings(defaults: TestPlace.defaults())
+        
+        phoneBalance.choose(true)
+        try phone.recordSettingsChange([SyncSettingsField.balance])
+        try await sync(phone, server, settings: phoneBalance)
+        try await sync(tablet, server, settings: tabletBalance)
+        
+        #expect(await server.settings.data["isBalanceOn"] == .bool(true))
+        #expect(tabletBalance.choice == .on)
+        
+        tabletBalance.choose(false)
+        try tablet.recordSettingsChange([SyncSettingsField.balance])
+        try await sync(tablet, server, settings: tabletBalance)
+        try await sync(phone, server, settings: phoneBalance)
+        
+        #expect(await server.settings.data["isBalanceOn"] == .bool(false))
+        #expect(phoneBalance.choice == .off)
+        #expect(phone.pendingChanges() == 0)
+        #expect(tablet.pendingChanges() == 0)
+    }
+    
+    @Test func skippedQuestionIsKnownToTheSecondDeviceAfterItsFirstPull() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        let phoneBalance = BalanceSettings(defaults: TestPlace.defaults())
+        let tabletBalance = BalanceSettings(defaults: TestPlace.defaults())
+        
+        phoneBalance.choose(false)
+        try phone.recordSettingsChange([SyncSettingsField.balance])
+        try await sync(phone, server, settings: phoneBalance)
+        
+        #expect(tabletBalance.choice == .unanswered)
+        
+        try await sync(tablet, server, settings: tabletBalance)
+        let hasServerSettings = try SyncOutbox(context: tablet.context).state().settingsAt != nil
+        tabletBalance.ask(isNewAccount: true, hasServerSettings: hasServerSettings, hasRecords: tablet.hasRecords(besides: [CategoryEntity.self]))
+        
+        #expect(hasServerSettings)
+        #expect(tabletBalance.choice == .off)
+        #expect(!tabletBalance.isAsking)
+        #expect(tablet.pendingChanges() == 0)
+    }
+    
+    @Test func refusedRecordWaitsAsFailedUntilTheNextStart() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let record = balanceRecord()
+        await server.refuse("balance")
+        try BalanceStore(stack: phone).save(record)
+        
+        try await sync(phone, server)
+        
+        #expect(phone.failedChanges() == 1)
+        #expect(phone.pendingChanges() == 1)
+        #expect(await server.record("balance", record.id) == nil)
+        
+        await server.allow("balance")
+        try phone.prepareSync()
+        try await sync(phone, server)
+        
+        #expect(phone.failedChanges() == 0)
+        #expect(phone.pendingChanges() == 0)
+        #expect(await server.record("balance", record.id)?.payload["day"] == .string("2026-12-14"))
+    }
+    
+    @Test func deletionShiftsReachTheOtherDeviceWithThePaymentTombstone() async throws {
+        let server = MemorySyncServer()
+        let (phone, tablet, netflix, start) = try await syncedNetflix(on: server)
+        
+        #expect(try await balanceAmount(on: tablet) == Decimal(49_201))
+        
+        try balanceKeeper(on: phone).delete(netflix, now: Fixture.moment("2026-12-10", 12))
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        let shift = try #require(await server.record("balance", .shift(of: netflix.id, after: start.id)))
+        let first = try #require(await server.record("balance", start.id))
+        
+        #expect(PaymentStore(stack: tablet, purchases: Fixture.purchases()).payments.isEmpty)
+        #expect(BalanceStore(stack: tablet).records == [start])
+        #expect(BalanceStore(stack: tablet).shifts.count == 1)
+        #expect(BalanceStore(stack: tablet).shifts == BalanceStore(stack: phone).shifts)
+        #expect(try await balanceAmount(on: tablet) == Decimal(49_201))
+        #expect(shift.payload["deletedItem"] == .string(netflix.id.uuidString.lowercased()))
+        #expect(first.payload["deletedItem"] == nil)
+        #expect(phone.pendingChanges() == 0)
+        #expect(tablet.pendingChanges() == 0)
+    }
+    
+    @Test func sameDeletionOnTwoDevicesKeepsOneShiftPerSegment() async throws {
+        let server = MemorySyncServer()
+        let (phone, tablet, netflix, start) = try await syncedNetflix(on: server)
+        
+        try balanceKeeper(on: phone).delete(netflix, now: Fixture.moment("2026-12-10", 12))
+        try balanceKeeper(on: tablet).delete(netflix, now: Fixture.moment("2026-12-10", 13))
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        try await sync(phone, server)
+        
+        for stack in [phone, tablet] {
+            #expect(BalanceStore(stack: stack).shifts.map { $0.record.id } == [UUID.shift(of: netflix.id, after: start.id)])
+            #expect(try await balanceAmount(on: stack) == Decimal(49_201))
+            #expect(stack.pendingChanges() == 0)
+        }
+        
+        #expect(await server.records.keys.filter { $0.type == "balance" }.count == 2)
+    }
+    
+    @Test func planDeletionKeepsTheSumOnTheOtherDevice() async throws {
+        let server = MemorySyncServer()
+        let phone = try device(1)
+        let tablet = try device(2)
+        let phoneIncomes = SpendStore(stack: phone, kind: .income)
+        let salary = Fixture.plan("Зарплата", amount: 90_000, first: "2026-09-05")
+        var receipt = Fixture.record(.income, 90_000, on: "2026-11-08", plan: salary, planDay: "2026-11-05", planAmount: 90_000)
+        receipt.createdAt = Fixture.moment("2026-11-08", 10)
+        try IncomePlanStore(stack: phone, incomes: phoneIncomes).save(salary)
+        try BalanceStore(stack: phone).save(BalanceRecord(amount: 50_000, currencyCode: "RUB", day: Fixture.day("2026-11-07"), createdAt: Fixture.moment("2026-11-07", 9)))
+        try phoneIncomes.save(receipt)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        #expect(try await balanceAmount(on: tablet, today: "2026-11-20") == Decimal(50_000))
+        
+        try IncomePlanStore(stack: phone, incomes: phoneIncomes).delete(salary)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        let kept = try #require(SpendStore(stack: tablet, kind: .income).spend(id: receipt.id))
+        let stored = try #require(await server.record("spend", receipt.id))
+        
+        #expect(IncomePlanStore(stack: tablet, incomes: SpendStore(stack: tablet, kind: .income)).plans.isEmpty)
+        #expect(kept.planID == nil)
+        #expect(kept.planDay == nil)
+        #expect(kept.keptPlanDay == "2026-11-05")
+        #expect(try await balanceAmount(on: tablet, today: "2026-11-20") == Decimal(50_000))
+        #expect(try tablet.count(of: BalanceEntity.self) == 1)
+        #expect(stored.payload["keptPlanDay"] == .string("2026-11-05"))
+        #expect(stored.payload["planned"]?.object?["plan"] == .null)
+    }
+    
+    @Test func remoteTombstoneMakesNoShift() async throws {
+        let server = MemorySyncServer()
+        let (phone, tablet, netflix, _) = try await syncedNetflix(on: server)
+        
+        try PaymentStore(stack: phone, purchases: Fixture.purchases()).delete(netflix)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        #expect(PaymentStore(stack: tablet, purchases: Fixture.purchases()).payments.isEmpty)
+        #expect(try tablet.count(of: BalanceEntity.self) == 1)
+        #expect(BalanceStore(stack: tablet).shifts.isEmpty)
+        #expect(try await balanceAmount(on: tablet) == Decimal(50_000))
+        #expect(try await balanceAmount(on: phone) == Decimal(50_000))
+    }
+    
+    @Test func shiftArrivingBeforeItsPaymentTombstoneChangesNothing() async throws {
+        let server = MemorySyncServer()
+        let (phone, tablet, netflix, _) = try await syncedNetflix(on: server)
+        var calls = 0
+        
+        #expect(try await balanceAmount(on: tablet) == Decimal(49_201))
+        
+        try balanceKeeper(on: phone).delete(netflix, now: Fixture.moment("2026-12-10", 12))
+        try await sync(phone, server)
+        _ = try await SyncPass(stack: tablet, transport: PagedTransport(server: server), settings: nil, canApply: {
+            calls += 1
+            return calls <= 2
+        }) { true }.run()
+        
+        #expect(BalanceStore(stack: tablet).shifts.count == 1)
+        #expect(PaymentStore(stack: tablet, purchases: Fixture.purchases()).payments.map { $0.id } == [netflix.id])
+        #expect(try await balanceAmount(on: tablet) == Decimal(49_201))
+        
+        try await sync(tablet, server)
+        
+        #expect(PaymentStore(stack: tablet, purchases: Fixture.purchases()).payments.isEmpty)
+        #expect(try await balanceAmount(on: tablet) == Decimal(49_201))
+    }
+    
+    @Test func secondDeletionOfAPaymentThatCameBackReachesTheOtherDevice() async throws {
+        let server = MemorySyncServer()
+        let (phone, tablet, netflix, start) = try await syncedNetflix(on: server)
+        
+        try balanceKeeper(on: phone).delete(netflix, now: Fixture.moment("2026-12-10", 12))
+        try await sync(phone, server)
+        try PaymentStore(stack: phone, purchases: Fixture.purchases()).save(netflix)
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        #expect(PaymentStore(stack: tablet, purchases: Fixture.purchases()).payments.map { $0.id } == [netflix.id])
+        #expect(try await balanceAmount(on: tablet, today: "2027-01-06") == Decimal(48_402))
+        
+        try balanceKeeper(on: phone).delete(netflix, now: Fixture.moment("2027-01-06", 12))
+        try await sync(phone, server)
+        try await sync(tablet, server)
+        
+        for stack in [phone, tablet] {
+            #expect(PaymentStore(stack: stack, purchases: Fixture.purchases()).payments.isEmpty)
+            #expect(BalanceStore(stack: stack).shifts.map { $0.record.id } == [UUID.shift(of: netflix.id, after: start.id)])
+            #expect(BalanceStore(stack: stack).shifts.map { $0.record.amount } == [Decimal(-1_598)])
+            #expect(try await balanceAmount(on: stack, today: "2027-01-06") == Decimal(48_402))
+            #expect(stack.pendingChanges() == 0)
+        }
+    }
+    
+    @Test func memoryServerKnowsEverySyncedEntity() async {
+        let synced = Set(SyncEntity.allCases.filter { $0 != .category }.map(\.rawValue))
+        
+        #expect(await MemorySyncServer().knownEntities == synced)
     }
 }

@@ -22,12 +22,15 @@ final class AppRouter {
     var isOpeningSpends = false
     var assetForm: Asset?
     var spendForm: Spend?
+    var prefilledSpendID: UUID?
     var entryForm: AssetEntry?
     var incomePlanForm: IncomePlan?
     var goalForm: Goal?
     var goalMoveForm: GoalMove?
     var debtForm: Debt?
     var debtPaymentForm: DebtPayment?
+    var balanceForm: BalanceDraft?
+    var assistant: AssistantEntry?
     
     var segment: PaymentsSegment {
         didSet { defaults.set(segment.rawValue, forKey: segmentKey) }
@@ -41,10 +44,14 @@ final class AppRouter {
         didSet { defaults.set(assetsSegment.rawValue, forKey: assetsSegmentKey) }
     }
     
+    var isShowingAssistant: Bool {
+        assistant != nil
+    }
+    
     var isShowingSheet: Bool {
         catalogKind != nil || isShowingSettings || assetForm != nil || spendForm != nil || entryForm != nil
             || incomePlanForm != nil || goalForm != nil || goalMoveForm != nil || debtForm != nil || debtPaymentForm != nil
-            || paywall != nil || presentedSheets > 0
+            || balanceForm != nil || paywall != nil || presentedSheets > 0
     }
     
     var ledgerAsset: Asset? {
@@ -54,9 +61,12 @@ final class AppRouter {
     
     private(set) var presentedSheets = 0
     private(set) var isSessionActive = false
+    private(set) var isAssistantOnScreen = false
     private(set) var dismissCount = 0
+    private(set) var settingsPage: SettingsPage?
     
     private var lastPaywall: PaywallReason?
+    private var pendingAssistant: AssistantEntry?
     private var openedLedgers: [UUID] = []
     private var goalToRestore: Goal?
     private var pendingLink: DeepLink?
@@ -64,27 +74,93 @@ final class AppRouter {
     private var unsavedForms: Set<UUID> = []
     private var sheetsClosed: [@MainActor () -> Void] = []
     
-    static let shared = AppRouter()
-    
-    private let store = PaymentStore.shared
-    private let assetStore = AssetStore.shared
-    private let goalStore = GoalStore.shared
-    private let debtStore = DebtStore.shared
-    private let entryStore = AssetEntryStore.shared
+    private let store: PaymentStore
+    private let assetStore: AssetStore
+    private let goalStore: GoalStore
+    private let debtStore: DebtStore
+    private let entryStore: AssetEntryStore
     private let ledger = AssetLedgerCalculator()
-    private let purchases = PurchaseManager.shared
-    private let currency = CurrencyManager.shared
-    private let defaults = UserDefaults.standard
+    private let purchases: PurchaseManager
+    private let currency: CurrencyManager
+    private let defaults: UserDefaults
     private let segmentKey = AppStorageKey.paymentsSegment.key
     private let incomeSegmentKey = AppStorageKey.incomeSegment.key
     private let assetsSegmentKey = AppStorageKey.assetsSegment.key
     
-    private init() {
+    init(
+        payments: PaymentStore = .shared,
+        assets: AssetStore = .shared,
+        goals: GoalStore = .shared,
+        debts: DebtStore = .shared,
+        entries: AssetEntryStore = .shared,
+        purchases: PurchaseManager = .shared,
+        currency: CurrencyManager = .shared,
+        defaults: UserDefaults = .standard
+    ) {
+        store = payments
+        assetStore = assets
+        goalStore = goals
+        debtStore = debts
+        entryStore = entries
+        self.purchases = purchases
+        self.currency = currency
+        self.defaults = defaults
         segment = PaymentsSegment(rawValue: defaults.string(forKey: segmentKey) ?? "") ?? .subscriptions
         incomeSegment = IncomeSegment(rawValue: defaults.string(forKey: incomeSegmentKey) ?? "") ?? .recurring
         assetsSegment = AssetsSegment(rawValue: defaults.string(forKey: assetsSegmentKey) ?? "") ?? .assets
     }
+}
+
+// MARK: - Tabs
+extension AppRouter {
+    func select(_ tab: RootTab) {
+        selectedTab = tab
+        closeAssistant()
+    }
+}
+
+// MARK: - Session
+extension AppRouter {
+    func startSession() {
+        presentedSheets = 0
+        unsavedForms = []
+        openedLedgers = []
+        goalToRestore = nil
+        lastPaywall = nil
+        pendingAssistant = nil
+        isSessionActive = true
+        openPendingLink()
+    }
     
+    func reset() {
+        isSessionActive = false
+        closeSheets()
+        pendingLink = nil
+        paymentToOpen = nil
+        isOpeningSpends = false
+        select(.trends)
+    }
+    
+    private func closeSheets() {
+        catalogKind = nil
+        isShowingSettings = false
+        settingsPage = nil
+        assetForm = nil
+        spendForm = nil
+        entryForm = nil
+        incomePlanForm = nil
+        goalForm = nil
+        goalMoveForm = nil
+        debtForm = nil
+        debtPaymentForm = nil
+        balanceForm = nil
+        paywall = nil
+        dismissCount += 1
+    }
+}
+
+// MARK: - Adding
+extension AppRouter {
     func addItem() {
         guard isSessionActive, !isShowingSheet else { return }
         
@@ -117,34 +193,14 @@ final class AppRouter {
         switch kind {
         case .subscription, .expense, .spending:
             let segment = kind.paymentKind.map { PaymentsSegment($0) } ?? .spends
-            selectedTab = .home
+            select(.home)
             self.segment = segment
             add(segment)
         case .income:
-            selectedTab = .income
+            select(.income)
             incomeSegment = .oneTime
             addRecord(.income)
         }
-    }
-    
-    func addEntry(_ kind: AssetEntryKind, to asset: Asset) {
-        guard !isShowingSheet, assetStore.asset(id: asset.id) != nil else { return }
-        
-        entryForm = ledger.draft(
-            for: asset,
-            kind: kind,
-            entries: entryStore.entries(of: asset.id),
-            today: .now
-        )
-    }
-    
-    func ledgerAppeared(_ id: UUID) {
-        openedLedgers.append(id)
-    }
-    
-    func ledgerDisappeared(_ id: UUID) {
-        guard let index = openedLedgers.lastIndex(of: id) else { return }
-        openedLedgers.remove(at: index)
     }
     
     func add(_ segment: PaymentsSegment) {
@@ -189,21 +245,11 @@ final class AppRouter {
     func addGoal() {
         goalToRestore = nil
         
-        if goalStore.canAdd(isPremium: purchases.isPremium) {
+        if goalStore.canAdd {
             goalForm = Goal(currencyCode: currency.entryCode)
         } else {
             paywall = .goalLimit
         }
-    }
-    
-    func restoreAfterPaywall(_ goal: Goal) {
-        goalToRestore = goal
-        paywall = .goalLimit
-    }
-    
-    func editGoal(_ goal: Goal) {
-        guard !isShowingSheet else { return }
-        goalForm = goal
     }
     
     func addMove(_ kind: GoalMoveKind, to goal: Goal) {
@@ -211,22 +257,12 @@ final class AppRouter {
         goalMoveForm = GoalMove(goalID: goal.id, kind: kind, currencyCode: goal.currencyCode)
     }
     
-    func editMove(_ move: GoalMove) {
-        guard !isShowingSheet else { return }
-        goalMoveForm = move
-    }
-    
     func addDebt() {
-        if debtStore.canAdd(isPremium: purchases.isPremium) {
+        if debtStore.canAdd {
             debtForm = Debt(currencyCode: currency.entryCode)
         } else {
             paywall = .debtLimit
         }
-    }
-    
-    func editDebt(_ debt: Debt) {
-        guard !isShowingSheet else { return }
-        debtForm = debt
     }
     
     func addRepayment(to debt: Debt) {
@@ -234,15 +270,8 @@ final class AppRouter {
         debtPaymentForm = DebtPayment(debtID: debt.id, currencyCode: debt.currencyCode)
     }
     
-    func editRepayment(_ payment: DebtPayment) {
-        guard !isShowingSheet else { return }
-        debtPaymentForm = payment
-    }
-    
     func addAsset() {
-        let canAdd = PremiumRules.canAddAsset(to: assetStore.assets.count, isPremium: purchases.isPremium)
-        
-        if canAdd {
+        if assetStore.canAdd {
             assetForm = Asset(currencyCode: currency.entryCode)
         } else {
             paywall = .assetLimit
@@ -250,15 +279,130 @@ final class AppRouter {
     }
     
     func addPayment(_ kind: PaymentKind) {
-        let canAdd = PremiumRules.canAddPayment(to: store.payments.count, isPremium: purchases.isPremium)
-        
-        if canAdd {
+        if store.canAdd {
             catalogKind = kind
         } else {
             paywall = .limit
         }
     }
+}
+
+// MARK: - Editing
+extension AppRouter {
+    func editSpend(_ spend: Spend) {
+        guard !isShowingSheet else { return }
+        spendForm = spend
+    }
     
+    func editIncomePlan(_ plan: IncomePlan) {
+        guard !isShowingSheet else { return }
+        incomePlanForm = plan
+    }
+    
+    func editGoal(_ goal: Goal) {
+        guard !isShowingSheet else { return }
+        goalForm = goal
+    }
+    
+    func editMove(_ move: GoalMove) {
+        guard !isShowingSheet else { return }
+        goalMoveForm = move
+    }
+    
+    func editDebt(_ debt: Debt) {
+        guard !isShowingSheet else { return }
+        debtForm = debt
+    }
+    
+    func editRepayment(_ payment: DebtPayment) {
+        guard !isShowingSheet else { return }
+        debtPaymentForm = payment
+    }
+    
+    func editAsset(_ asset: Asset) {
+        guard !isShowingSheet else { return }
+        assetForm = asset
+    }
+    
+    func editEntry(_ entry: AssetEntry) {
+        guard !isShowingSheet else { return }
+        entryForm = entry
+    }
+    
+    func openBalanceForm(_ draft: BalanceDraft) {
+        guard !isShowingSheet else { return }
+        balanceForm = draft
+    }
+}
+
+// MARK: - Asset ledger
+extension AppRouter {
+    func addEntry(_ kind: AssetEntryKind, to asset: Asset) {
+        guard !isShowingSheet, assetStore.asset(id: asset.id) != nil else { return }
+        
+        entryForm = ledger.draft(
+            for: asset,
+            kind: kind,
+            entries: entryStore.entries(of: asset.id),
+            today: AppDependencies.now
+        )
+    }
+    
+    func ledgerAppeared(_ id: UUID) {
+        openedLedgers.append(id)
+    }
+    
+    func ledgerDisappeared(_ id: UUID) {
+        guard let index = openedLedgers.lastIndex(of: id) else { return }
+        openedLedgers.remove(at: index)
+    }
+}
+
+// MARK: - Assistant
+extension AppRouter {
+    func openAssistant(_ entry: AssistantEntry) {
+        guard isSessionActive, !isShowingSheet else { return }
+        
+        if purchases.isPremium {
+            assistant = entry
+        } else {
+            pendingAssistant = entry
+            paywall = .ai
+        }
+    }
+    
+    func closeAssistant() {
+        assistant = nil
+    }
+    
+    func assistantAppeared() {
+        isAssistantOnScreen = true
+    }
+    
+    func assistantDisappeared() {
+        isAssistantOnScreen = false
+        openPendingLink()
+    }
+}
+
+// MARK: - Settings
+extension AppRouter {
+    func openSettings(at page: SettingsPage?) {
+        guard !isShowingSheet else { return }
+        
+        settingsPage = page
+        isShowingSettings = true
+    }
+    
+    func takeSettingsPage() -> SettingsPage? {
+        guard let page = settingsPage else { return nil }
+        settingsPage = nil
+        return page
+    }
+}
+
+// MARK: - Sheets
+extension AppRouter {
     func sheetAppeared() {
         presentedSheets += 1
     }
@@ -269,14 +413,10 @@ final class AppRouter {
     
     func sheetDisappeared() {
         presentedSheets = max(presentedSheets - 1, 0)
+        guard presentedSheets == 0 else { return }
         
-        if presentedSheets == 0 {
-            sheetsClosed.forEach { $0() }
-        }
-        
-        guard presentedSheets == 0, !isHoldingLinks, let link = pendingLink else { return }
-        pendingLink = nil
-        show(link)
+        sheetsClosed.forEach { $0() }
+        openPendingLink()
     }
     
     func setUnsavedChanges(_ hasChanges: Bool, id: UUID) {
@@ -286,8 +426,13 @@ final class AppRouter {
             unsavedForms.remove(id)
         }
     }
-    
+}
+
+// MARK: - Paywall
+extension AppRouter {
     func continueAdding() {
+        let requestedAssistant = pendingAssistant
+        pendingAssistant = nil
         guard purchases.isPremium, paymentToOpen == nil, pendingLink == nil else { return }
         
         switch lastPaywall {
@@ -295,12 +440,17 @@ final class AppRouter {
         case .assetLimit: addAsset()
         case .goalLimit:
             if let goal = goalToRestore {
-                restore(goal)
+                goalToRestore = nil
+                GoalActions.restore(goal, in: goalStore)
             } else {
                 addGoal()
             }
         case .debtLimit: addDebt()
         case .quickSpend: addSpend()
+        case .ai:
+            if let requestedAssistant {
+                assistant = requestedAssistant
+            }
         default: break
         }
     }
@@ -309,8 +459,16 @@ final class AppRouter {
         paywall = .locked
     }
     
+    func restoreAfterPaywall(_ goal: Goal) {
+        goalToRestore = goal
+        paywall = .goalLimit
+    }
+}
+
+// MARK: - Links
+extension AppRouter {
     func open(_ url: URL) {
-        DeepLink(url).map(open)
+        DeepLink(url).map { open($0) }
     }
     
     func open(_ link: DeepLink) {
@@ -318,10 +476,11 @@ final class AppRouter {
             pendingLink = link
             return
         }
+        guard link != .premium || !purchases.isPremium else { return }
         guard unsavedForms.isEmpty, link != .spend || spendForm?.kind != .spending else { return }
-        guard presentedSheets > 0 else { return show(link) }
         
         pendingLink = link
+        guard presentedSheets > 0 else { return openPendingLink() }
         closeSheets()
     }
     
@@ -336,11 +495,12 @@ final class AppRouter {
         open(link)
     }
     
-    private func restore(_ goal: Goal) {
-        var goal = goalStore.goal(id: goal.id) ?? goal
-        goal.completedAt = nil
-        goalToRestore = nil
-        try? goalStore.save(goal)
+    private func openPendingLink() {
+        guard presentedSheets == 0, !isHoldingLinks, let link = pendingLink else { return }
+        guard !isAssistantOnScreen else { return closeAssistant() }
+        
+        pendingLink = nil
+        show(link)
     }
     
     private func show(_ link: DeepLink) {
@@ -355,14 +515,14 @@ final class AppRouter {
     
     private func openPayment(_ id: UUID) {
         closeSheets()
-        selectedTab = .home
+        select(.home)
         store.payment(id: id).map { segment = PaymentsSegment($0.kind) }
         paymentToOpen = id
     }
     
     private func openPayments() {
         closeSheets()
-        selectedTab = .home
+        select(.home)
         
         if segment == .spends {
             segment = .subscriptions
@@ -388,45 +548,17 @@ final class AppRouter {
     
     private func openSpends() {
         closeSheets()
-        selectedTab = .home
+        select(.home)
         segment = .spends
         isOpeningSpends = true
     }
-    
-    func startSession() {
-        presentedSheets = 0
-        unsavedForms = []
-        openedLedgers = []
-        goalToRestore = nil
-        lastPaywall = nil
-        isSessionActive = true
-        
-        guard !isHoldingLinks, let link = pendingLink else { return }
-        pendingLink = nil
-        show(link)
+}
+
+// MARK: - Shared
+extension AppRouter {
+    static var shared: AppRouter {
+        AppDependencies.scoped?.router ?? live
     }
     
-    func reset() {
-        isSessionActive = false
-        closeSheets()
-        pendingLink = nil
-        paymentToOpen = nil
-        isOpeningSpends = false
-        selectedTab = .trends
-    }
-    
-    private func closeSheets() {
-        catalogKind = nil
-        isShowingSettings = false
-        assetForm = nil
-        spendForm = nil
-        entryForm = nil
-        incomePlanForm = nil
-        goalForm = nil
-        goalMoveForm = nil
-        debtForm = nil
-        debtPaymentForm = nil
-        paywall = nil
-        dismissCount += 1
-    }
+    private static let live = AppRouter()
 }

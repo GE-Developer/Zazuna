@@ -28,7 +28,7 @@ struct IconSearchService {
         return results.compactMap { app in
             let iconURL = app.artworkUrl512.replacing("512x512bb", with: "256x256bb")
             guard known.insert(iconURL).inserted else { return nil }
-            return IconSuggestion(name: app.trackName, icon: .image(url: iconURL))
+            return IconSuggestion(bundleID: app.bundleId, name: app.trackName, icon: .image(url: iconURL))
         }
     }
     
@@ -49,6 +49,7 @@ private struct Response: Decodable {
     
     struct App: Decodable {
         let trackName: String
+        let bundleId: String
         let artworkUrl512: String
     }
 }

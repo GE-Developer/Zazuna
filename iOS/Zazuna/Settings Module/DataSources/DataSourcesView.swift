@@ -14,13 +14,24 @@ struct DataSourcesView: View {
         content
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
+            .confirmAlert(
+                vm.confirmTitle,
+                isPresented: $vm.isConfirming,
+                actionTitle: vm.withdrawTitle,
+                cancelTitle: vm.titles.cancel,
+                message: vm.confirmMessage
+            ) {
+                withdraw()
+            }
+            .errorAlert(vm.errorTitle, okTitle: vm.titles.ok, message: $vm.errorMessage)
+            .onAppear { vm.appeared() }
     }
 }
 
 // MARK: - Builder
 extension DataSourcesView {
     private var content: some View {
-        List(vm.sources, rowContent: section)
+        List(vm.sources) { section($0) }
             .listScreenStyle()
     }
     
@@ -36,6 +47,10 @@ extension DataSourcesView {
                 value: source.license,
                 url: source.link.url
             )
+            
+            if source == .ai, vm.canWithdraw {
+                withdrawal
+            }
         } header: {
             SectionTitle(title: source.title, isSecondary: true)
         } footer: {
@@ -43,5 +58,23 @@ extension DataSourcesView {
                 .foregroundStyle(Color.zazuna.secondaryText)
         }
         .listRowBackground(Color.zazuna.groupBackground)
+    }
+    
+    private var withdrawal: some View {
+        Button {
+            vm.requestWithdrawal()
+        } label: {
+            SettingsRow(title: vm.withdrawTitle, image: Image.system.privacy, isDestructive: true, isBusy: vm.isWithdrawing)
+        }
+        .disabled(vm.isWithdrawing)
+    }
+}
+
+// MARK: - Logic
+extension DataSourcesView {
+    private func withdraw() {
+        Task {
+            await vm.withdraw()
+        }
     }
 }

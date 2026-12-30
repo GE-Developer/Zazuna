@@ -17,7 +17,7 @@ final class AssetsViewModel {
     
     var items: [AssetItem] {
         let today = self.today
-        return calculator.sorted(shownAssets, convert: currency.convertToBase).map { factory.item(for: $0, today: today) }
+        return calculator.sorted(shownAssets, convert: currency.conversion).map { factory.item(for: $0, today: today) }
     }
     
     var lockedItems: [AssetItem] {
@@ -36,61 +36,16 @@ final class AssetsViewModel {
         !store.assets.isEmpty
     }
     
-    var totalAmount: MoneyStrings {
-        money.roundedStrings(shownSummary.amount, code: currency.baseCode)
-    }
-    
-    var notes: [String] {
-        let unvalued = shownAssets.filter { $0.amount == nil }.count
-        return shownSummary.footerNotes + (unvalued > 0 ? [String(format: L10n("Assets.unvalued"), unvalued)] : [])
-    }
-    
-    var isHeaderShown: Bool {
-        segment == .assets ? hasAssets : debts.hasActiveDebts
-    }
-    
-    var headerTitle: String {
-        segment == .assets ? totalTitle : debts.headerTitle
-    }
-    
-    var headerAmount: MoneyStrings {
-        segment == .assets ? totalAmount : debts.headerAmount
-    }
-    
-    var headerShares: [CostShare] {
-        segment == .assets ? shares : debts.shares
-    }
-    
-    var headerFocus: ShareFocus {
-        segment == .assets ? focus : debts.focus
-    }
-    
-    var headerNotes: [String] {
-        segment == .assets ? notes : debts.notes
-    }
-    
-    var needText: String? {
-        segment == .debts ? debts.needText : nil
+    var header: HeaderContent? {
+        hasAssets ? HeaderContent(title: totalTitle, amount: totalAmount, shares: shares, focus: focus, notes: notes) : nil
     }
     
     var title: String {
-        L10n("Tab.assets")
-    }
-    
-    var totalTitle: String {
-        L10n("Assets.total")
+        RootTab.assets.title
     }
     
     var addTitle: String {
         segment.addTitle
-    }
-    
-    var segmentTitle: String {
-        L10n("Segment.title")
-    }
-    
-    var editTitle: String {
-        L10n("Payments.Menu.edit")
     }
     
     var emptyTitle: String {
@@ -101,11 +56,19 @@ final class AssetsViewModel {
         L10n("Assets.Empty.message")
     }
     
-    var settingsTitle: String {
-        L10n("Settings.title")
+    private var today = AppDependencies.now
+    
+    private var totalTitle: String {
+        L10n("Assets.total")
     }
     
-    private var today = Date.now
+    private var totalAmount: MoneyStrings {
+        money.roundedStrings(shownSummary.amount, code: currency.baseCode)
+    }
+    
+    private var notes: [String] {
+        shownSummary.footerNotes
+    }
     
     private var group: ShareGroup {
         let assets = store.assets
@@ -117,8 +80,7 @@ final class AssetsViewModel {
     }
     
     private var focusedShare: CostShare? {
-        guard focus.id != nil else { return nil }
-        return focus.share(in: shares)
+        group.share(id: focus.id)
     }
     
     private var isFocused: Bool {
@@ -126,14 +88,11 @@ final class AssetsViewModel {
     }
     
     private var shownAssets: [Asset] {
-        guard let share = focusedShare else { return store.assets }
-        
-        let group = self.group
-        return store.assets.filter { group.contains(shareFactory.categoryID(of: $0.category), in: share) }
+        group.filtered(store.assets, by: focusedShare) { shareFactory.categoryID(of: $0.category) }
     }
     
     private var shownSummary: CostSummary {
-        isFocused ? calculator.summary(of: shownAssets, convert: currency.convertToBase) : group.summary
+        isFocused ? calculator.summary(of: shownAssets, convert: currency.conversion) : group.summary
     }
     
     private var money: MoneyFormatter {
@@ -144,6 +103,7 @@ final class AssetsViewModel {
     let debts = DebtListViewModel()
     let focus = ShareFocus()
     let router = AppRouter.shared
+    let titles = CommonTitles()
     
     private let store = AssetStore.shared
     private let entryStore = AssetEntryStore.shared
@@ -160,7 +120,7 @@ final class AssetsViewModel {
     
     func segmentChanged() {
         focus.clear()
-        debts.focus.clear()
+        debts.clearFocus()
     }
     
     func keepFocus() {
@@ -169,7 +129,7 @@ final class AssetsViewModel {
     }
     
     func refreshToday() {
-        today = .now
+        today = AppDependencies.now
         debts.refreshToday()
     }
     

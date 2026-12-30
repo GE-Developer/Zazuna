@@ -16,6 +16,8 @@ struct AssetLedgerCalculator {
     private let shareCalculator = ShareCalculator()
     private let conversion = ConversionCalculator()
     
+    // MARK: - Amounts
+    
     func amount(of entry: AssetEntry, in code: String, exchange: Exchange) -> Decimal? {
         conversion.amount(of: entry, in: code, exchange: exchange)
     }
@@ -74,6 +76,8 @@ struct AssetLedgerCalculator {
         )
     }
     
+    // MARK: - Periods
+    
     func entries(_ entries: [AssetEntry], in period: LedgerPeriod) -> [AssetEntry] {
         guard let interval = interval(of: period) else { return entries }
         return entries.filter { contains($0, in: interval) }
@@ -119,7 +123,7 @@ struct AssetLedgerCalculator {
             
             return .yield(
                 net: summary.net,
-                ratio: NSDecimalNumber(decimal: summary.net / value).doubleValue,
+                ratio: (summary.net / value).double,
                 excludedCount: summary.excludedCount
             )
         }
@@ -129,6 +133,8 @@ struct AssetLedgerCalculator {
             excludedCount: summary.excludedCount
         )
     }
+    
+    // MARK: - Entries
     
     func preferredKind(of entries: [AssetEntry], category: AssetCategory) -> AssetEntryKind {
         latest(of: entries)?.kind ?? AssetEntryKind.preferred(for: category)
@@ -200,13 +206,15 @@ struct AssetLedgerCalculator {
         return isRepriced ? snapshot(of: edited, assetCode: assetCode, exchange: exchange) : edited
     }
     
-    func repeated(_ entry: AssetEntry, now: Date) -> AssetEntry {
+    func repeated(_ entry: AssetEntry, now: Date, id: UUID = UUID()) -> AssetEntry {
         var copy = entry
-        copy.id = UUID()
+        copy.id = id
         copy.day = calendar.startOfDay(for: now)
         copy.createdAt = now
         return copy
     }
+    
+    // MARK: - Helpers
     
     private func latest(of entries: [AssetEntry]) -> AssetEntry? {
         entries.max { $0.createdAt < $1.createdAt }
@@ -222,11 +230,9 @@ struct AssetLedgerCalculator {
     }
     
     private func monthCount(from first: Date, to today: Date) -> Int {
-        guard
-            let start = calendar.dateInterval(of: .month, for: first)?.start,
-            let end = calendar.dateInterval(of: .month, for: today)?.start,
-            let months = calendar.dateComponents([.month], from: start, to: end).month
-        else { return 1 }
+        let start = calendar.monthStart(of: first)
+        let end = calendar.monthStart(of: today)
+        guard let months = calendar.dateComponents([.month], from: start, to: end).month else { return 1 }
         
         return min(max(months + 1, 1), yearMonths)
     }

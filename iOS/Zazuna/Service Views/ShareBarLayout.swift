@@ -24,7 +24,10 @@ struct ShareBarLayout: Layout {
             x += width + gap
         }
     }
-    
+}
+
+// MARK: - Logic
+extension ShareBarLayout {
     private func widths(in total: CGFloat, count: Int) -> [CGFloat] {
         guard count > 0 else { return [] }
         

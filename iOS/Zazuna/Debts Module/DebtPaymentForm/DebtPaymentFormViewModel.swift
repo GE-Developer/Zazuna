@@ -12,7 +12,6 @@ import Foundation
 final class DebtPaymentFormViewModel {
     var payment: DebtPayment
     var amount: AmountInput
-    var paywall: PaywallReason?
     
     var title: String {
         L10n("Debts.payment")
@@ -31,7 +30,7 @@ final class DebtPaymentFormViewModel {
     }
     
     var previewItem: DebtItem {
-        factory.item(for: debt, payments: otherPayments + [editedPayment], today: .now)
+        factory.item(for: debt, payments: otherPayments + [editedPayment], today: AppDependencies.now, namesSide: true)
     }
     
     var canSave: Bool {
@@ -39,12 +38,12 @@ final class DebtPaymentFormViewModel {
     }
     
     var hint: String? {
-        guard isOver else { return nil }
-        return String(format: L10n("Debts.payment.over"), money.trimmedStrings(available, code: debt.currencyCode).full)
+        guard isOver else { return hints.amount }
+        return String(format: debt.kind.overFormat, money.trimmedStrings(available, code: debt.currencyCode).full)
     }
     
     var today: Date {
-        Calendar.zazuna.startOfDay(for: .now)
+        Calendar.zazuna.startOfDay(for: AppDependencies.now)
     }
     
     var deleteTitle: String {
@@ -67,10 +66,6 @@ final class DebtPaymentFormViewModel {
         editedPayment.amount > available
     }
     
-    private var reopens: Bool {
-        store.reopens(debt, repaid: calculator.repaid(by: otherPayments + [editedPayment]))
-    }
-    
     private var editedPayment: DebtPayment {
         var edited = payment
         edited.note = payment.note.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -85,17 +80,18 @@ final class DebtPaymentFormViewModel {
     }
     
     let actions = DebtPaymentActions()
-    let titles = FormTitles()
+    let titles = CommonTitles()
     let isNew: Bool
+    let hints: AIMarkHints
     
     private let initialPayment: DebtPayment
     private let store = DebtStore.shared
-    private let purchases = PurchaseManager.shared
     private let factory = DebtItemFactory()
     private let calculator = DebtCalculator()
     
-    init(payment: DebtPayment) {
+    init(payment: DebtPayment, marks: Set<AIField> = []) {
         self.payment = payment
+        hints = AIMarkHints(marks: marks)
         initialPayment = payment
         isNew = DebtStore.shared.payment(id: payment.id) == nil
         amount = AmountInput(payment.amount > 0 ? payment.amount : nil)
@@ -108,8 +104,8 @@ final class DebtPaymentFormViewModel {
     func save() -> Bool {
         guard canSave else { return false }
         
-        guard !reopens || store.canAdd(isPremium: purchases.isPremium) else {
-            paywall = .debtLimit
+        guard store.allowsReopening(debt, repaid: calculator.repaid(by: otherPayments + [editedPayment])) else {
+            actions.paywall = .debtLimit
             return false
         }
         

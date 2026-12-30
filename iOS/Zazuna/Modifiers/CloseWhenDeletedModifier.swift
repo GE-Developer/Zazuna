@@ -16,7 +16,10 @@ struct CloseWhenDeletedModifier: ViewModifier {
         content
             .onChange(of: isDeleted) { closeIfDeleted() }
     }
-    
+}
+
+// MARK: - Logic
+extension CloseWhenDeletedModifier {
     private func closeIfDeleted() {
         guard isDeleted else { return }
         dismiss()

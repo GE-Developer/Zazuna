@@ -10,8 +10,12 @@ import Foundation
 @MainActor
 @Observable
 final class SessionViewModel {
-    var widgetSource: WidgetSource {
+    var widgetSource: WidgetSource? {
         widgets.source
+    }
+    
+    var balanceKey: [AnyHashable]? {
+        balanceSettings.isOn ? balanceService.key + [Calendar.zazuna.dayString(from: today)] : nil
     }
     
     var languageID: String {
@@ -30,17 +34,13 @@ final class SessionViewModel {
         purchases.premiumUntil
     }
     
-    var timeZoneRevision: Int {
-        timeZone.revision
-    }
-    
     var isShowingRemoteReset: Bool {
-        get { sync.isDataResetElsewhere }
+        get { sync.isDataResetElsewhere && !router.isAssistantOnScreen }
         set { if !newValue { sync.dismissResetNotice() } }
     }
     
     var isShowingUpdateNotice: Bool {
-        get { sync.isShowingUpdateNotice }
+        get { sync.isShowingUpdateNotice && !router.isAssistantOnScreen }
         set { if !newValue { sync.dismissUpdateNotice() } }
     }
     
@@ -54,10 +54,6 @@ final class SessionViewModel {
     
     var remoteResetMessage: String {
         L10n("Account.DeleteData.remote")
-    }
-    
-    var okTitle: String {
-        L10n("Payments.Action.ok")
     }
     
     var updateTitle: String {
@@ -76,13 +72,18 @@ final class SessionViewModel {
         L10n("Sync.Update.later")
     }
     
+    private var today = AppDependencies.now
+    
+    let titles = CommonTitles()
+    
     private let language = LanguageManager.shared
     private let sync = SyncManager.shared
     private let paymentStore = PaymentStore.shared
     private let purchases = PurchaseManager.shared
     private let widgets = WidgetUpdater.shared
     private let reminders = ReminderManager.shared
-    private let timeZone = TimeZoneObserver.shared
+    private let balanceSettings = BalanceSettings.shared
+    private let balanceService = BalanceService.shared
     private let router = AppRouter.shared
     
     func start() {
@@ -90,12 +91,23 @@ final class SessionViewModel {
     }
     
     func refreshDay() {
+        today = AppDependencies.now
         rescheduleReminders()
-        updateWidgets()
+        updateWidgets(widgetSource)
     }
     
-    func updateWidgets() {
-        widgets.update()
+    func updateWidgets(_ source: WidgetSource?) {
+        guard let source else { return }
+        widgets.update(source)
+    }
+    
+    func refreshBalance() async {
+        guard balanceSettings.isOn else {
+            balanceService.reset()
+            return
+        }
+        
+        await balanceService.refresh(today: today)
     }
     
     func rescheduleReminders() {

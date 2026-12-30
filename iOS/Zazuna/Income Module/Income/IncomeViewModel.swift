@@ -10,10 +10,7 @@ import Foundation
 @MainActor
 @Observable
 final class IncomeViewModel {
-    var isSearchShown = false
     var isShowingCalculation = false
-    var isSearchPresented = false
-    var searchText = ""
     
     var segment: IncomeSegment {
         get { router.incomeSegment }
@@ -50,53 +47,25 @@ final class IncomeViewModel {
         !planStore.plans.isEmpty
     }
     
-    var isHeaderShown: Bool {
-        guard !isSearchActive else { return false }
+    var header: HeaderContent? {
+        guard !search.isActive else { return nil }
         
         switch segment {
-        case .recurring: return !activePlans.isEmpty
-        case .oneTime: return incomeStore.hasSpends || hasPlans
-        case .goals: return goals.hasActiveGoals
-        }
-    }
-    
-    var headerTitle: String {
-        switch segment {
-        case .recurring: periodTitle(of: period)
-        case .oneTime: journal.headerTitle
-        case .goals: goals.headerTitle
-        }
-    }
-    
-    var headerAmount: MoneyStrings {
-        switch segment {
-        case .recurring: money.strings(shownSummary.amount, code: currency.baseCode)
-        case .oneTime: journal.headerAmount
-        case .goals: goals.headerAmount
-        }
-    }
-    
-    var headerShares: [CostShare] {
-        switch segment {
-        case .recurring: shares
-        case .oneTime: journal.shares
-        case .goals: goals.shares
-        }
-    }
-    
-    var headerFocus: ShareFocus {
-        switch segment {
-        case .recurring: focus
-        case .oneTime: journal.focus
-        case .goals: goals.focus
-        }
-    }
-    
-    var headerNotes: [String] {
-        switch segment {
-        case .recurring: shownSummary.footerNotes
-        case .oneTime: journal.notes
-        case .goals: [goals.excludedText].compactMap(\.self)
+        case .recurring:
+            guard !activePlans.isEmpty else { return nil }
+            
+            let summary = shownSummary
+            return HeaderContent(
+                title: periodTitle(of: period),
+                amount: money.strings(summary.amount, code: currency.baseCode),
+                shares: shares,
+                focus: focus,
+                notes: summary.footerNotes
+            )
+        case .oneTime:
+            return incomeStore.hasSpends || hasPlans ? journal.header : nil
+        case .goals:
+            return goals.hasActiveGoals ? goals.header : nil
         }
     }
     
@@ -104,7 +73,7 @@ final class IncomeViewModel {
         guard segment == .recurring else { return nil }
         
         let count = planStore.plans.filter(\.isArchived).count
-        return count > 0 ? L10n("\(count) Income.Plans.paused") : nil
+        return count > 0 ? L10n("\(count) Payments.paused") : nil
     }
     
     var firstPausedID: UUID? {
@@ -119,20 +88,12 @@ final class IncomeViewModel {
         }
     }
     
+    var journalQuery: String {
+        segment == .oneTime ? search.query : ""
+    }
+    
     var hasNoResults: Bool {
-        isSearching && shown(planStore.plans).isEmpty
-    }
-    
-    var query: String {
-        searchText.trimmingCharacters(in: .whitespaces)
-    }
-    
-    var isSearching: Bool {
-        !query.isEmpty
-    }
-    
-    var isSearchActive: Bool {
-        isSearchShown || isSearchPresented || isSearching
+        search.hasQuery && shown(planStore.plans).isEmpty
     }
     
     var title: String {
@@ -141,10 +102,6 @@ final class IncomeViewModel {
     
     var addTitle: String {
         segment.addTitle
-    }
-    
-    var segmentTitle: String {
-        L10n("Segment.title")
     }
     
     var expectedTitle: String {
@@ -175,10 +132,6 @@ final class IncomeViewModel {
         L10n("Income.Plan.title")
     }
     
-    var editTitle: String {
-        L10n("Payments.Menu.edit")
-    }
-    
     var costHint: String {
         L10n("Ledger.period.hint")
     }
@@ -191,31 +144,15 @@ final class IncomeViewModel {
         L10n("Income.Plans.Empty.message")
     }
     
-    var noResultsTitle: String {
-        L10n("Catalog.Empty.title")
-    }
-    
     var noResultsMessage: String {
         L10n("Payments.Search.empty")
-    }
-    
-    var searchPrompt: String {
-        L10n("Payments.Search.prompt")
-    }
-    
-    var settingsTitle: String {
-        L10n("Settings.title")
-    }
-    
-    var closeTitle: String {
-        L10n("Settings.close")
     }
     
     var pausedHint: String {
         L10n("Income.Plans.paused.hint")
     }
     
-    private var today = Date.now
+    private var today = AppDependencies.now
     
     private var activePlans: [IncomePlan] {
         planStore.plans.filter { !$0.isArchived }
@@ -235,13 +172,12 @@ final class IncomeViewModel {
     }
     
     private var focusedShare: CostShare? {
-        guard focus.id != nil, !isSearchActive else { return nil }
-        return focus.share(in: shares)
+        search.isActive ? nil : group.share(id: focus.id)
     }
     
     private var shownSummary: CostSummary {
         guard focusedShare != nil else { return group.summary }
-        return totals.summary(of: shown(activePlans), period: period, today: today, convert: currency.convertToBase)
+        return totals.summary(of: shown(activePlans), period: period, today: today, convert: currency.conversion)
     }
     
     private var money: MoneyFormatter {
@@ -251,7 +187,9 @@ final class IncomeViewModel {
     let journal = SpendJournalViewModel(kind: .income)
     let goals = GoalListViewModel()
     let planActions = IncomePlanActions()
+    let search = SearchState()
     let focus = ShareFocus()
+    let titles = CommonTitles()
     let router = AppRouter.shared
     
     private let planStore = IncomePlanStore.shared
@@ -265,6 +203,8 @@ final class IncomeViewModel {
     private let shareFactory = ShareGroupFactory()
     private let shareCache = KeyedCache<ShareGroup>()
     
+    // MARK: - Actions
+    
     func add() {
         router.add(segment)
     }
@@ -277,19 +217,21 @@ final class IncomeViewModel {
         isShowingCalculation = true
     }
     
-    func showSearch() {
-        isSearchShown = true
-    }
-    
     func segmentChanged() {
         clearFocus()
         
         guard !hasSearch else { return }
         
-        searchText = ""
-        isSearchPresented = false
-        isSearchShown = false
+        search.reset()
     }
+    
+    func refreshToday() {
+        today = AppDependencies.now
+        journal.refreshToday()
+        goals.refreshToday()
+    }
+    
+    // MARK: - Focus
     
     func clearFocus() {
         focus.clear()
@@ -313,11 +255,7 @@ final class IncomeViewModel {
         return firstPausedID
     }
     
-    func refreshToday() {
-        today = .now
-        journal.refreshToday()
-        goals.refreshToday()
-    }
+    // MARK: - Plans
     
     func periodTitle(of period: CostPeriod) -> String {
         CostMode.timeAdjusted.title(for: period)
@@ -354,6 +292,8 @@ final class IncomeViewModel {
         planActions.show(planStore.plan(id: item.expectation.plan.id) ?? item.expectation.plan)
     }
     
+    // MARK: - Helpers
+    
     private func nextDate(of plan: IncomePlan) -> Date? {
         schedule.nextDate(of: plan, received: incomeStore.spends(ofPlan: plan.id), today: today)
     }
@@ -365,14 +305,7 @@ final class IncomeViewModel {
     }
     
     private func shown(_ plans: [IncomePlan]) -> [IncomePlan] {
-        let matching = isSearching ? plans.filter { matchesQuery($0) } : plans
-        guard let share = focusedShare else { return matching }
-        
-        let group = self.group
-        return matching.filter { group.contains(shareFactory.categoryID(of: $0), in: share) }
-    }
-    
-    private func matchesQuery(_ plan: IncomePlan) -> Bool {
-        plan.name.localizedStandardContains(query) || plan.note.localizedStandardContains(query)
+        let matching = plans.filter { search.matches($0.name, $0.note) }
+        return group.filtered(matching, by: focusedShare) { shareFactory.categoryID(of: $0) }
     }
 }

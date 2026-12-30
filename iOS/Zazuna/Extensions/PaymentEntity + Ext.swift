@@ -9,7 +9,7 @@ import Foundation
 
 extension PaymentEntity {
     var chargeEntities: [PaymentChargeEntity] {
-        (charges as? Set<PaymentChargeEntity>).map(Array.init) ?? []
+        (charges as? Set<PaymentChargeEntity>).map { Array($0) } ?? []
     }
     
     var payment: Payment? {
@@ -39,8 +39,10 @@ extension PaymentEntity {
             pauses: PauseCoder().pauses(from: pauses ?? ""),
             pastPrices: PastPriceCoder().prices(from: pastPrices ?? ""),
             paidAmounts: paidAmounts(in: currencyCode),
+            markedAt: markedAt(in: currencyCode),
             sortOrder: Int(sortOrder),
-            createdAt: createdAt ?? firstBillDate
+            createdAt: createdAt ?? firstBillDate,
+            importDay: importDay
         )
     }
     
@@ -53,7 +55,7 @@ extension PaymentEntity {
         currencyCode = payment.currencyCode
         cycle = payment.cycle.rawValue
         firstBillDay = Calendar.zazuna.dayString(from: payment.firstBillDate)
-        lastBillDay = payment.lastBillDate.map(Calendar.zazuna.dayString)
+        lastBillDay = payment.lastBillDate.map { Calendar.zazuna.dayString(from: $0) }
         website = payment.website
         iconURL = payment.icon.storedValue
         colorHex = payment.colorHex
@@ -63,6 +65,7 @@ extension PaymentEntity {
         pastPrices = PastPriceCoder().text(from: payment.pastPrices)
         sortOrder = Int32(payment.sortOrder)
         createdAt = payment.createdAt
+        importDay = payment.importDay
         self.category = category
     }
     
@@ -75,5 +78,16 @@ extension PaymentEntity {
         }
         
         return amounts
+    }
+    
+    private func markedAt(in currencyCode: String) -> [String: Date] {
+        var moments: [String: Date] = [:]
+        
+        for charge in chargeEntities where charge.currencyCode == currencyCode {
+            guard let day = charge.billDay, charge.amount != nil, let createdAt = charge.createdAt else { continue }
+            moments[day] = createdAt
+        }
+        
+        return moments
     }
 }

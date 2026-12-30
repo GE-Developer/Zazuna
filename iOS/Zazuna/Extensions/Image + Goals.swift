@@ -9,11 +9,11 @@ import SwiftUI
 
 extension SystemImage {
     var goals: Image {
-        Image(systemName: "target")
+        target
     }
     
     var complete: Image {
-        Image(systemName: "checkmark.seal")
+        seal
     }
     
     var keepSaving: Image {
@@ -21,32 +21,32 @@ extension SystemImage {
     }
     
     var deadline: Image {
-        Image(systemName: "flag")
+        flag
     }
     
     func goal(_ icon: GoalIcon) -> Image {
         switch icon {
-        case .star: Image(systemName: "star")
+        case .star: star
         case .trip: Image(systemName: "airplane")
-        case .shield: Image(systemName: "shield")
-        case .home: Image(systemName: "house")
-        case .car: Image(systemName: "car")
-        case .laptop: Image(systemName: "laptopcomputer")
-        case .phone: Image(systemName: "iphone")
-        case .gift: Image(systemName: "gift")
-        case .study: Image(systemName: "graduationcap")
+        case .shield: shield
+        case .home: house
+        case .car: car
+        case .laptop: laptop
+        case .phone: mobile
+        case .gift: gift
+        case .study: graduationCap
         case .heart: Image(systemName: "heart")
         case .pet: Image(systemName: "pawprint")
-        case .bag: Image(systemName: "bag")
-        case .target: Image(systemName: "target")
-        case .dream: Image(systemName: "sparkles")
+        case .bag: bag
+        case .target: target
+        case .dream: sparkles
         }
     }
     
     func goalMove(_ kind: GoalMoveKind) -> Image {
         switch kind {
-        case .deposit: Image(systemName: "plus.circle")
-        case .withdrawal: Image(systemName: "minus.circle")
+        case .deposit: plusCircle
+        case .withdrawal: minusCircle
         }
     }
 }

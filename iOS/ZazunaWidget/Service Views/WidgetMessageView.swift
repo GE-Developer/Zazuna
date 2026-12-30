@@ -36,11 +36,11 @@ extension WidgetMessageView {
     }
     
     private var full: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Metrics.spaceS) {
             tile
             
             ViewThatFits(in: .vertical) {
-                VStack(spacing: 2) {
+                VStack(spacing: Metrics.spaceXXS) {
                     fullTitle
                     Text(kind.message)
                         .font(.caption)
@@ -63,7 +63,7 @@ extension WidgetMessageView {
     private var tile: some View {
         image
             .font(.system(size: 22, weight: .semibold))
-            .foregroundStyle(kind == .locked ? Color.zazuna.white : Color.zazuna.onAccent)
+            .foregroundStyle(Color.zazuna.onAccent)
             .frame(width: 46, height: 46)
             .background { tileFill }
             .widgetAccentable()
@@ -114,7 +114,7 @@ extension WidgetMessageView {
     
     private var tileStyle: AnyShapeStyle {
         switch kind {
-        case .locked: AnyShapeStyle(Gradient.premiumFill)
+        case .locked: AnyShapeStyle(Gradient.accent)
         case .empty: AnyShapeStyle(Color.zazuna.accent)
         }
     }

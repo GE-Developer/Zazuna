@@ -24,7 +24,7 @@ struct SummaryItem: View {
 // MARK: - Builder
 extension SummaryItem {
     private var content: some View {
-        VStack(alignment: isStacked ? .leading : alignment, spacing: 2) {
+        VStack(alignment: isStacked ? .leading : alignment, spacing: Metrics.spaceXXS) {
             value
                 .font(.headline)
                 .foregroundStyle(Color.zazuna.mainText)

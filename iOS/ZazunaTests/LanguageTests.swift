@@ -9,19 +9,8 @@ import Foundation
 import Testing
 
 struct LanguageTests {
-    private func catalogLanguages() throws -> Set<String> {
-        let file = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "Zazuna/Resources/Localizable.xcstrings")
-        let json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        let strings = json["strings"] as? [String: [String: Any]] ?? [:]
-        let translated = strings.values.flatMap { ($0["localizations"] as? [String: Any]).map { Array($0.keys) } ?? [] }
-        return Set(translated + [json["sourceLanguage"] as? String ?? "en"])
-    }
-    
     private func bundle(with ids: [String]) throws -> Bundle {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "LanguageTests-\(UUID().uuidString)")
+        let folder = try TestPlace.folder()
         
         for id in ids {
             try FileManager.default.createDirectory(at: folder.appending(path: "\(id).lproj"), withIntermediateDirectories: true)
@@ -30,8 +19,26 @@ struct LanguageTests {
         return try #require(Bundle(url: folder))
     }
     
+    private func lproj(_ id: String, in folder: URL, strings: [String: String]) throws -> Bundle {
+        let url = folder.appending(path: "\(id).lproj")
+        let table = try PropertyListSerialization.data(fromPropertyList: strings, format: .binary, options: 0)
+        
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try table.write(to: url.appending(path: "Localizable.strings"))
+        return try #require(Bundle(url: url))
+    }
+    
+    private func russianText() throws -> (String.LocalizationValue) -> String {
+        let folder = try TestPlace.folder()
+        let english = try lproj("en", in: folder, strings: ["Test.english": "Only English", "Test.both": "English", "Test.greeting %@": "Hello, %@"])
+        let russian = try lproj("ru", in: folder, strings: ["Test.both": "Русский"])
+        let locale = Locale(identifier: "ru_RU")
+        
+        return { LanguageManager.localized($0, bundle: russian, fallback: english, locale: locale) }
+    }
+    
     @Test func listDropsBaseAndKeepsOneOrderForEveryCurrentLanguage() throws {
-        let bundle = try bundle(with: ["Base", "en", "ru", "ar", "de", "zh-Hant", "es-419"])
+        let bundle = try bundle(with: ["Base", "en", "ru", "ar", "de", "zh-Hant", "pt-BR"])
         let languages = Language.available(in: bundle, current: "ru")
         let names = languages.map(\.name)
         
@@ -44,17 +51,17 @@ struct LanguageTests {
     
     @Test func namesAreNativeWithTheCurrentLanguageAsSubtitle() {
         let arabic = Language(id: "ar", current: "ru")
-        let spanish = Language(id: "es-419", current: "en")
+        let portuguese = Language(id: "pt-BR", current: "en")
         
         #expect(arabic.name == "العربية")
         #expect(arabic.localizedName == "Арабский")
-        #expect(spanish.name == "Español (Latinoamérica)")
+        #expect(portuguese.name == "Português (Brasil)")
         #expect(Language(id: "zh-Hant", current: "en").name == "繁體中文")
         #expect(Language.nativeName(of: "ru") == "Русский")
     }
     
-    @Test func everyCatalogLanguageHasANativeName() throws {
-        let ids = try catalogLanguages()
+    @Test func everyCatalogLanguageHasANativeName() {
+        let ids = Catalog.languages
         
         #expect(ids.count > 2)
         
@@ -64,10 +71,25 @@ struct LanguageTests {
         }
     }
     
-    @Test func onlyArabicHebrewPersianAndUrduAreRightToLeft() throws {
-        let ids = try catalogLanguages()
+    @Test func catalogHasNoRegionalDuplicates() {
+        let ids = Catalog.languages
+        let codes = ids.filter { !$0.hasPrefix("zh-") }.map { Locale.Language(identifier: $0).languageCode?.identifier ?? $0 }
+        
+        #expect(codes.count == Set(codes).count)
+    }
+    
+    @Test func onlyArabicHebrewPersianAndUrduAreRightToLeft() {
+        let ids = Catalog.languages
         
         #expect(Set(ids.filter(Language.isRightToLeft)) == ["ar", "he", "fa", "ur"])
+    }
+    
+    @Test(arguments: [("he", true), ("ur", true), ("fa", true), ("ar", false), ("ru", false), ("en", false)])
+    func signMovesBesideTheUnitOnlyInHebrewUrduAndPersian(id: String, isBesideUnit: Bool) {
+        let appLocale = LanguageManager.makeLocale(for: id, base: Locale(identifier: "en_GE"))
+        
+        #expect(SignPlacement(locale: Locale(identifier: id)).isBesideUnit == isBesideUnit)
+        #expect(SignPlacement(locale: appLocale).isBesideUnit == isBesideUnit)
     }
     
     @Test func localeKeepsTheDeviceRegionAndTheLanguageScript() {
@@ -83,6 +105,22 @@ struct LanguageTests {
         #expect(serbian.region == "RU")
         #expect(arabic.language.characterDirection == .rightToLeft)
         #expect(arabic.region == "GE")
+    }
+    
+    @Test func missingTranslationsFallBackToEnglish() throws {
+        let text = try russianText()
+        
+        #expect(text("Test.english") == "Only English")
+        #expect(text("Test.both") == "Русский")
+        #expect(text("Test.missing") == "Test.missing")
+    }
+    
+    @Test func englishFallbackFormatsItsArguments() throws {
+        let text = try russianText()
+        let name = "Anna"
+        
+        #expect(text("Test.greeting \(name)") == "Hello, Anna")
+        #expect(text("\(3) Test.missing") == "3 Test.missing")
     }
     
     @Test func arabicAmountsParseAndRoundTrip() throws {
@@ -134,15 +172,28 @@ struct LanguageTests {
         #expect(english.amount(from: "12.") == Decimal(12))
     }
     
-    @Test(arguments: ["en_US", "ru_RU", "ar_GE", "fa_IR"])
-    func parsedAmountsMatchTheirSanitizedText(locale: String) {
+    @Test(arguments: [("en_US", "1000", "1"), ("ru_RU", "1", "1000"), ("ar_GE", "1000", "1000"), ("fa_IR", "1000", "1000")])
+    func everyListedAmountIsReadLikeItsSanitizedText(locale: String, comma: String, dot: String) throws {
         let parser = AmountParser(locale: Locale(identifier: locale))
-        let texts = ["1,000", "1.000", "1,000,000", "1.000.000", "1,000.5", "1.000,5", "12,5", "12.5", "0,99", ".5", "١٬٢٣٤٫٥", "۱۲۳٫۴۵", "1 234,56", "12a", "1.2.3"]
+        let numbers = [
+            "1,000": comma, "1.000": dot, "1,000,000": "1000000", "1.000.000": "1000000", "1,000.5": "1000.5", "1.000,5": "1000.5",
+            "12,5": "12.5", "12.5": "12.5", "0,99": "0.99", ".5": "0.5", "١٬٢٣٤٫٥": "1234.5", "۱۲۳٫۴۵": "123.45", "1 234,56": "1234.56"
+        ]
         
-        for text in texts {
-            guard let amount = parser.amount(from: text) else { continue }
+        for (text, number) in numbers {
+            let amount = try #require(Decimal(string: number))
+            
+            #expect(parser.amount(from: text) == amount, "\(text)")
             #expect(parser.amount(from: parser.sanitized(text, fractionDigits: 6)) == amount, "\(text)")
         }
+    }
+    
+    @Test(arguments: ["en_US", "ru_RU", "ar_GE", "fa_IR"])
+    func brokenAmountsAreRefused(locale: String) {
+        let parser = AmountParser(locale: Locale(identifier: locale))
+        
+        #expect(parser.amount(from: "12a") == nil)
+        #expect(parser.amount(from: "1.2.3") == nil)
     }
     
     @Test(arguments: ["ar_SA", "fa_IR", "en_US", "ru_RU", "de_DE"])
@@ -158,13 +209,13 @@ struct CapitalizedFirstTests {
     @Test func georgianHasNoCapitals() {
         #expect("ნოემბერი 2025".capitalizedFirst(with: Locale(identifier: "ka")) == "ნოემბერი 2025")
     }
-
+    
     @Test func casedScriptsGetCapitalFirstLetter() {
         #expect("ноябрь 2025".capitalizedFirst(with: Locale(identifier: "ru")) == "Ноябрь 2025")
         #expect("istanbul".capitalizedFirst(with: Locale(identifier: "tr")) == "İstanbul")
         #expect("ﬂorida".capitalizedFirst(with: Locale(identifier: "en")) == "Florida")
     }
-
+    
     @Test func georgianMonthTitleKeepsLetters() {
         let locale = Locale(identifier: "ka")
         var calendar = Calendar(identifier: .gregorian)

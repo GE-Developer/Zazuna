@@ -10,13 +10,16 @@ import CoreData
 @MainActor
 struct SyncCodec {
     struct Link {
+        var key: SyncKey {
+            SyncKey(type: type, id: id)
+        }
+        
         let property: String
         let type: String
         let id: UUID
         let isRequired: Bool
     }
     
-    private let locale = Locale(identifier: "en_US_POSIX")
     private let daySeparator: Character = ";"
     private let keySeparator: Character = "."
     private let idKey = "id"
@@ -24,9 +27,10 @@ struct SyncCodec {
     private let millisecond: TimeInterval = 0.001
     
     func allKeys(of object: NSManagedObject, as entity: SyncEntity) -> Set<String> {
+        let schema = SyncSchema.of(object.entity, as: entity)
         var keys = Set(entity.units.keys)
         
-        for name in attributes(of: object).keys where unit(of: name, in: entity) == nil {
+        for name in schema.attributes.keys where schema.unitOf[name] == nil {
             if entity.daySets.contains(name) {
                 keys.formUnion(mapKeys(of: name, in: object).map { fieldKey(name, $0) })
             } else {
@@ -34,7 +38,7 @@ struct SyncCodec {
             }
         }
         
-        for name in toOne(of: object).keys where unit(of: name, in: entity) == nil {
+        for name in schema.toOne.keys where schema.unitOf[name] == nil {
             keys.insert(name + linkSuffix)
         }
         
@@ -42,22 +46,21 @@ struct SyncCodec {
     }
     
     func changedKeys(of object: NSManagedObject, as entity: SyncEntity) -> Set<String> {
+        let schema = SyncSchema.of(object.entity, as: entity)
         let changed = Array(object.changedValues().keys)
         let committed = object.committedValues(forKeys: changed)
-        let attributes = attributes(of: object)
-        let relationships = toOne(of: object)
         var keys: Set<String> = []
         
         for name in changed {
             let old = committed[name].flatMap { $0 is NSNull ? nil : $0 }
             let new = object.value(forKey: name)
             
-            if relationships[name] != nil {
+            if schema.toOne[name] != nil {
                 let oldTarget = old as? NSManagedObject
                 let newTarget = new as? NSManagedObject
                 guard oldTarget?.objectID != newTarget?.objectID else { continue }
-                keys.insert(unit(of: name, in: entity) ?? name + linkSuffix)
-            } else if attributes[name] != nil, name != idKey {
+                keys.insert(schema.unitOf[name] ?? name + linkSuffix)
+            } else if schema.attributes[name] != nil {
                 guard !isSame(old, new) else { continue }
                 
                 if entity.daySets.contains(name) {
@@ -66,7 +69,7 @@ struct SyncCodec {
                     let changedKeys = Set(before.keys).union(after.keys).filter { before[$0] != after[$0] }
                     keys.formUnion(changedKeys.map { fieldKey(name, $0) })
                 } else {
-                    keys.insert(unit(of: name, in: entity) ?? name)
+                    keys.insert(schema.unitOf[name] ?? name)
                 }
             }
         }
@@ -75,8 +78,10 @@ struct SyncCodec {
     }
     
     func value(of key: String, in object: NSManagedObject, as entity: SyncEntity) -> SyncValue {
+        let schema = SyncSchema.of(object.entity, as: entity)
+        
         if let members = entity.units[key] {
-            return .object(Dictionary(uniqueKeysWithValues: members.map { ($0, propertyValue($0, in: object)) }))
+            return .object(Dictionary(uniqueKeysWithValues: members.map { ($0, propertyValue($0, in: object, schema: schema)) }))
         }
         
         if let (name, mapKey) = split(key, in: entity) {
@@ -84,20 +89,21 @@ struct SyncCodec {
             return values[mapKey] ?? .null
         }
         
-        if key.hasSuffix(linkSuffix), toOne(of: object)[String(key.dropLast(linkSuffix.count))] != nil {
-            return propertyValue(String(key.dropLast(linkSuffix.count)), in: object)
+        if key.hasSuffix(linkSuffix), schema.toOne[String(key.dropLast(linkSuffix.count))] != nil {
+            return propertyValue(String(key.dropLast(linkSuffix.count)), in: object, schema: schema)
         }
         
-        return propertyValue(key, in: object)
+        return propertyValue(key, in: object, schema: schema)
     }
     
     func links(in payload: [String: SyncValue], of description: NSEntityDescription, as entity: SyncEntity) -> [Link] {
+        let schema = SyncSchema.of(description, as: entity)
         var links: [Link] = []
         
-        for (name, relationship) in description.relationshipsByName where !relationship.isToMany {
+        for (name, relationship) in schema.toOne {
             let value: SyncValue?
             
-            if let unitKey = unit(of: name, in: entity) {
+            if let unitKey = schema.unitOf[name] {
                 value = payload[unitKey]?.object?[name]
             } else {
                 value = payload[name + linkSuffix]
@@ -106,7 +112,7 @@ struct SyncCodec {
             guard
                 let text = value?.string,
                 let id = UUID(uuidString: text),
-                let target = relationship.destinationEntity?.name.flatMap(SyncEntity.init(entityName:))
+                let target = relationship.destinationEntity?.name.flatMap({ SyncEntity(entityName: $0) })
             else { continue }
             
             let isRequired = relationship.inverseRelationship?.deleteRule == .cascadeDeleteRule
@@ -123,10 +129,12 @@ struct SyncCodec {
         as entity: SyncEntity,
         resolve: (String, UUID) -> NSManagedObject?
     ) {
+        let schema = SyncSchema.of(object.entity, as: entity)
+        
         if let members = entity.units[key] {
             let values = value.object ?? [:]
             for member in members {
-                setProperty(member, to: values[member] ?? .null, in: object, resolve: resolve)
+                setProperty(member, to: values[member] ?? .null, in: object, schema: schema, resolve: resolve)
             }
             return
         }
@@ -139,13 +147,13 @@ struct SyncCodec {
             return
         }
         
-        if key.hasSuffix(linkSuffix), toOne(of: object)[String(key.dropLast(linkSuffix.count))] != nil {
-            setProperty(String(key.dropLast(linkSuffix.count)), to: value, in: object, resolve: resolve)
+        if key.hasSuffix(linkSuffix), schema.toOne[String(key.dropLast(linkSuffix.count))] != nil {
+            setProperty(String(key.dropLast(linkSuffix.count)), to: value, in: object, schema: schema, resolve: resolve)
             return
         }
         
-        guard attributes(of: object)[key] != nil, key != idKey else { return }
-        setProperty(key, to: value, in: object, resolve: resolve)
+        guard schema.attributes[key] != nil else { return }
+        setProperty(key, to: value, in: object, schema: schema, resolve: resolve)
     }
     
     func relink(_ property: String, to target: NSManagedObject?, in object: NSManagedObject) {
@@ -153,17 +161,7 @@ struct SyncCodec {
         object.setValue(target, forKey: property)
     }
     
-    private func attributes(of object: NSManagedObject) -> [String: NSAttributeDescription] {
-        object.entity.attributesByName.filter { $0.key != idKey }
-    }
-    
-    private func toOne(of object: NSManagedObject) -> [String: NSRelationshipDescription] {
-        object.entity.relationshipsByName.filter { !$0.value.isToMany }
-    }
-    
-    private func unit(of name: String, in entity: SyncEntity) -> String? {
-        entity.units.first { $0.value.contains(name) }?.key
-    }
+    // MARK: - Day sets
     
     private func fieldKey(_ name: String, _ mapKey: String) -> String {
         "\(name)\(keySeparator)\(mapKey)"
@@ -189,19 +187,21 @@ struct SyncCodec {
         values.keys.sorted().joined(separator: String(daySeparator))
     }
     
-    private func propertyValue(_ name: String, in object: NSManagedObject) -> SyncValue {
+    // MARK: - Values
+    
+    private func propertyValue(_ name: String, in object: NSManagedObject, schema: SyncSchema) -> SyncValue {
         let value = object.value(forKey: name)
         
-        if toOne(of: object)[name] != nil {
+        if schema.toOne[name] != nil {
             guard let target = value as? NSManagedObject, let id = target.value(forKey: idKey) as? UUID else { return .null }
             return .string(id.uuidString.lowercased())
         }
         
-        guard let attribute = attributes(of: object)[name], let value else { return .null }
+        guard let attribute = schema.attributes[name], let value else { return .null }
         
         switch attribute.attributeType {
         case .stringAttributeType:
-            return (value as? String).map(SyncValue.string) ?? .null
+            return (value as? String).map { .string($0) } ?? .null
         case .decimalAttributeType:
             return (value as? NSDecimalNumber).map { .string(($0 as Decimal).description) } ?? .null
         case .dateAttributeType:
@@ -221,28 +221,29 @@ struct SyncCodec {
         _ name: String,
         to value: SyncValue,
         in object: NSManagedObject,
+        schema: SyncSchema,
         resolve: (String, UUID) -> NSManagedObject?
     ) {
-        if let relationship = toOne(of: object)[name] {
+        if let relationship = schema.toOne[name] {
             let target = value.string
-                .flatMap(UUID.init(uuidString:))
+                .flatMap { UUID(uuidString: $0) }
                 .flatMap { id in
                     relationship.destinationEntity?.name
-                        .flatMap(SyncEntity.init(entityName:))
+                        .flatMap { SyncEntity(entityName: $0) }
                         .flatMap { resolve($0.rawValue, id) }
                 }
             relink(name, to: target, in: object)
             return
         }
         
-        guard let attribute = attributes(of: object)[name] else { return }
+        guard let attribute = schema.attributes[name] else { return }
         
         let decoded: Any?
         switch (attribute.attributeType, value) {
         case (.stringAttributeType, .string(let text)):
             decoded = text
         case (.decimalAttributeType, .string(let text)):
-            decoded = Decimal(string: text, locale: locale).map { NSDecimalNumber(decimal: $0) }
+            decoded = Decimal(string: text, locale: .posix).map { NSDecimalNumber(decimal: $0) }
         case (.dateAttributeType, .int(let millis)):
             decoded = Date(timeIntervalSince1970: TimeInterval(millis) / 1000)
         case (.booleanAttributeType, .bool(let flag)):

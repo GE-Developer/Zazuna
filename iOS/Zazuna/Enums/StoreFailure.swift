@@ -6,7 +6,6 @@
 //
 
 enum StoreFailure: Error {
-    case invalidModel
     case noSpace
     case load
     case unavailable

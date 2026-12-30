@@ -32,7 +32,7 @@ struct AssetCalculator {
     func sorted(_ assets: [Asset], convert: Conversion) -> [Asset] {
         let valued = values(of: assets, convert: convert).map(\.asset)
         let known = Set(valued.map(\.id))
-        return valued + assets.filter { !known.contains($0.id) }.sorted(by: isOrdered)
+        return valued + assets.filter { !known.contains($0.id) }.sorted { isOrdered($0, $1) }
     }
     
     private func isOrdered(_ first: Asset, _ second: Asset) -> Bool {

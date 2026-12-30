@@ -22,11 +22,11 @@ struct CashflowFormatter {
     let locale: Locale
     
     func period(from first: Date, to last: Date) -> String {
-        let end = unbroken(month(last, format: "LLLL y"))
+        let end = month(last, format: "LLLL y").unbroken
         guard !calendar.isDate(first, equalTo: last, toGranularity: .month) else { return capitalized(end) }
         
         let isSameYear = calendar.isDate(first, equalTo: last, toGranularity: .year)
-        return capitalized("\(unbroken(month(first, format: isSameYear ? "LLLL" : "LLLL y"))) – \(end)")
+        return capitalized("\(month(first, format: isSameYear ? "LLLL" : "LLLL y").unbroken) – \(end)")
     }
     
     func shortPeriod(from first: Date, to last: Date) -> String {
@@ -83,9 +83,5 @@ struct CashflowFormatter {
     
     private func capitalized(_ text: String) -> String {
         text.capitalizedFirst(with: locale)
-    }
-    
-    private func unbroken(_ text: String) -> String {
-        text.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 }

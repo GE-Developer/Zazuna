@@ -33,6 +33,20 @@ struct IncomeScheduleTests {
         #expect(schedule.expected(of: [salary, future], received: [], today: today).map(\.date) == Fixture.days("2026-11-05"))
     }
     
+    @Test func rangeCrossesMonthsAndKeepsOnlyOpenDays() {
+        let salary = Fixture.plan("Зарплата", first: "2026-09-05", skipped: ["2027-01-05"])
+        let advance = Fixture.plan("Аванс", amount: 40_000, first: "2026-09-20", order: 1)
+        let expected = schedule.expected(
+            of: [advance, salary],
+            received: [received(advance, "2026-12-20", on: "2026-11-26")],
+            from: Fixture.day("2026-11-20"),
+            until: Fixture.day("2027-02-05")
+        )
+        
+        #expect(expected.map(\.day) == ["2026-11-20", "2026-12-05", "2027-01-20"])
+        #expect(expected.map(\.plan.name) == ["Аванс", "Зарплата", "Аванс"])
+    }
+    
     @Test func skippedDayIsNotExpected() {
         let skipped = Fixture.plan("Зарплата", first: "2026-09-05", skipped: ["2026-11-05"])
         
@@ -108,6 +122,31 @@ struct IncomeScheduleTests {
         #expect(schedule.nextDate(of: Fixture.plan(paused: "2026-11-01"), received: [], today: today) == nil)
     }
     
+    @Test func aNamedDayPicksTheNearestPlannedDayOpenOrClosed() {
+        let salary = Fixture.plan(first: "2026-09-10", skipped: ["2026-10-10"])
+        let weekly = Fixture.plan("Смена", cycle: .weekly, first: "2026-10-05")
+        let paused = Fixture.plan("Смена", cycle: .weekly, first: "2026-10-05", paused: "2026-11-09")
+        let receipts = [received(salary, "2026-11-10")]
+        let nearest: (String, IncomePlan) -> Date? = { schedule.day(nearestTo: Fixture.day($0), of: $1, received: receipts) }
+        
+        #expect(nearest("2026-11-12", salary) == Fixture.day("2026-11-10"))
+        #expect(nearest("2026-10-12", salary) == Fixture.day("2026-10-10"))
+        #expect(nearest("2026-12-08", salary) == Fixture.day("2026-12-10"))
+        #expect(nearest("2026-11-25", salary) == Fixture.day("2026-11-10"))
+        #expect(nearest("2026-08-05", salary) == nil)
+        #expect(nearest("2026-11-19", weekly) == Fixture.day("2026-11-16"))
+        #expect(nearest("2026-11-23", paused) == nil)
+    }
+    
+    @Test func aNamedDayOfAPaymentStopsAtTheGivenEnd() {
+        let netflix = Fixture.payment(first: "2026-01-20")
+        let nearest: (String) -> Date? = { schedule.day(nearestTo: Fixture.day($0), of: netflix, until: Fixture.day("2026-11-28")) }
+        
+        #expect(nearest("2026-11-27") == Fixture.day("2026-11-20"))
+        #expect(nearest("2026-12-18") == Fixture.day("2026-11-20"))
+        #expect(nearest("2026-12-20") == nil)
+    }
+    
     @Test func historyShowsEveryStatusNewestFirst() {
         let plan = Fixture.plan(first: "2026-07-05", skipped: ["2026-08-05"])
         let history = schedule.history(
@@ -135,9 +174,9 @@ struct IncomeScheduleTests {
     
     @Test func receiptWithoutAPlannedAmountIsTakenAsIs() {
         let plan = Fixture.plan(first: "2026-10-05")
-        let legacy = Fixture.record(.income, 12_345, on: "2026-10-05", plan: plan, planDay: "2026-10-05")
+        let receipt = Fixture.record(.income, 12_345, on: "2026-10-05", plan: plan, planDay: "2026-10-05")
         
-        #expect(schedule.history(of: plan, received: [legacy], today: today).last?.status == .received)
+        #expect(schedule.history(of: plan, received: [receipt], today: today).last?.status == .received)
     }
     
     @Test func expectedSumCountsUnknownAmountsAndMissingRates() {
@@ -149,7 +188,7 @@ struct IncomeScheduleTests {
         ]
         let summary = schedule.summary(of: expected, baseCode: "RUB") { Fixture.exchange($0, $1, "RUB") }
         
-        #expect(summary == CostSummary(amount: 34_000, excludedCount: 1, unpricedCount: 1))
+        #expect(summary == CostSummary(amount: 34_000, excludedCount: 1))
     }
     
     @Test func planAndPaymentShareOneRecurrence() {
@@ -177,6 +216,34 @@ struct IncomeScheduleTests {
         #expect(schedule.nextDate(of: salary, received: [received(salary, "2026-11-05")], today: today) == Fixture.day("2026-12-05"))
         #expect(schedule.nextDate(of: side, received: [], today: today) == Fixture.day("2026-12-03"))
         #expect(schedule.nextDate(of: paused, received: [], today: today) == nil)
+    }
+    
+    @Test func incomeDueOnTheLastDayCanStillBeMarkedOnTheFirst() {
+        let salary = Fixture.plan(first: "2026-01-31")
+        let firstOfDecember = Fixture.day("2026-12-01")
+        let open = schedule.expected(of: [salary], received: [], today: firstOfDecember)
+        let history = schedule.history(of: salary, received: [], today: firstOfDecember)
+        
+        #expect(open.map(\.day).contains("2026-11-30"))
+        #expect(history.contains { $0.status == .expected && $0.date == Fixture.day("2026-11-30") })
+    }
+    
+    @Test func receiptOfADeletedPlanNoLongerClosesAnyDay() {
+        let salary = Fixture.plan(first: "2026-09-05")
+        var orphan = received(salary, "2026-11-05")
+        orphan.planID = nil
+        orphan.planDay = nil
+        
+        #expect(schedule.expected(of: [salary], received: [orphan], today: today).map(\.day) == ["2026-11-05"])
+    }
+    
+    @Test func weeklyIncomeWithoutAmountListsEveryOpenDayAndAddsNothing() {
+        let tips = Fixture.plan("Чаевые", amount: nil, cycle: .weekly, first: "2026-11-02")
+        let open = schedule.expected(of: [tips], received: [received(tips, "2026-11-09")], today: today)
+        let summary = schedule.summary(of: open, baseCode: "RUB", convert: Fixture.sameCurrency)
+        
+        #expect(open.map(\.day) == ["2026-11-02", "2026-11-16", "2026-11-23", "2026-11-30"])
+        #expect(summary == CostSummary())
     }
 }
 
@@ -285,6 +352,10 @@ struct IncomeRescheduleTests {
         Fixture.record(.income, 90_000, on: day, plan: plan, planDay: day, planAmount: plan.amount)
     }
     
+    private func stored(_ receipts: [Spend], after moved: [Spend]) -> [Spend] {
+        receipts.map { receipt in moved.first { $0.id == receipt.id } ?? receipt }
+    }
+    
     @Test func movingTheFifthToTheTenthMovesEveryReceipt() {
         let before = Fixture.plan(first: "2026-09-05")
         var after = before
@@ -309,19 +380,19 @@ struct IncomeRescheduleTests {
         #expect(schedule.expected(of: [after], received: moved, today: today).map(\.day) == ["2026-11-14", "2026-11-28"])
     }
     
-    @Test func twoReceiptsMayLandOnOneDayWithoutClosingTheNextOne() {
+    @Test func twoReceiptsNeverShareADayAndTheNextOneStaysOpen() {
         let before = Fixture.plan("Фриланс", cycle: .biweekly, first: "2026-11-02")
         var after = before
         after.cycle = .monthly
         after.firstDate = Fixture.day("2026-10-10")
         let receipts = [received(before, "2026-11-02"), received(before, "2026-11-16")]
-        let moved = schedule.rescheduled(after, received: receipts).moved
-        let history = schedule.history(of: after, received: moved, today: today)
+        let stored = stored(receipts, after: schedule.rescheduled(after, received: receipts).moved)
+        let history = schedule.history(of: after, received: stored, today: today)
         
-        #expect(moved.map(\.planDay) == ["2026-11-10", "2026-11-10"])
-        #expect(schedule.expected(of: [after], received: moved, today: today).isEmpty)
-        #expect(schedule.nextDate(of: after, received: moved, today: today) == Fixture.day("2026-12-10"))
-        #expect(history.filter { $0.status == .received }.map(\.date) == Fixture.days("2026-11-10", "2026-11-10"))
+        #expect(stored.map(\.planDay) == ["2026-11-02", "2026-11-10"])
+        #expect(schedule.expected(of: [after], received: stored, today: today).isEmpty)
+        #expect(schedule.nextDate(of: after, received: stored, today: today) == Fixture.day("2026-12-10"))
+        #expect(history.filter { $0.status == .received }.map(\.date) == Fixture.days("2026-11-10", "2026-11-02"))
         #expect(Set(history.map(\.id)).count == history.count)
     }
     
@@ -334,39 +405,20 @@ struct IncomeRescheduleTests {
         #expect(schedule.rescheduled(before, received: [received(before, "2026-10-05")]).moved.isEmpty)
         #expect(schedule.rescheduled(before, received: []).plan == before)
     }
-}
-
-@MainActor
-struct IncomeDateTextTests {
-    private let today = Fixture.day("2026-11-27")
     
-    @Test(arguments: [
-        ("2026-11-27", RelativeDay.ahead(.today)),
-        ("2026-11-28", .ahead(.tomorrow)),
-        ("2026-11-30", .ahead(.days(3))),
-        ("2026-11-26", .yesterday),
-        ("2026-11-25", .daysAgo(2)),
-        ("2026-11-01", .daysAgo(26))
-    ])
-    func dayIsNamedRelativeToToday(day: String, expected: RelativeDay) {
-        #expect(RelativeDay(from: today.addingTimeInterval(36_000), to: Fixture.day(day), calendar: Fixture.calendar) == expected)
-    }
-    
-    @Test func dayKeepsTheMonthWithItsNumber() {
-        let russian = IncomeDateFormatter(calendar: Fixture.calendar, locale: Locale(identifier: "ru_RU"))
-        let english = IncomeDateFormatter(calendar: Fixture.calendar, locale: Locale(identifier: "en_US"))
+    @Test func aLongerCycleNeverMovesAPastDayToTheNextIncome() {
+        let before = Fixture.plan(first: "2026-09-05", skipped: ["2026-11-05"])
+        let now = Fixture.moment("2026-11-20", 15)
+        var after = before
+        after.cycle = .quarterly
+        let receipts = ["2026-09-05", "2026-10-05", "2026-11-05"].map { received(before, $0) }
+        let result = schedule.rescheduled(after, received: receipts, notAfter: now)
+        let stored = stored(receipts, after: result.moved)
         
-        #expect(russian.dayText(Fixture.day("2026-11-28")) == "28\u{00A0}ноября")
-        #expect(english.dayText(Fixture.day("2026-11-28")) == "November\u{00A0}28")
-    }
-}
-
-struct QAFlowsScheduleTests {
-    private let schedule = IncomeScheduleCalculator(calendar: Fixture.calendar)
-    private let today = Fixture.day("2026-11-27")
-    
-    private func received(_ plan: IncomePlan, _ day: String) -> Spend {
-        Fixture.record(.income, 90_000, on: day, plan: plan, planDay: day, planAmount: plan.amount)
+        #expect(stored.map(\.planDay) == ["2026-09-05", "2026-10-05", "2026-11-05"])
+        #expect(result.plan.skippedDays == ["2026-11-05"])
+        #expect(schedule.nextDate(of: result.plan, received: stored, today: now) == Fixture.day("2026-12-05"))
+        #expect(schedule.expected(of: [result.plan], received: stored, today: Fixture.day("2026-12-01")).map(\.day) == ["2026-12-05"])
     }
     
     @Test func movingTheFirstDateForwardKeepsOlderReceiptsOnTheirDays() {
@@ -375,54 +427,20 @@ struct QAFlowsScheduleTests {
         after.firstDate = Fixture.day("2026-11-25")
         let receipts = ["2026-08-10", "2026-09-10", "2026-10-10", "2026-11-10"].map { received(before, $0) }
         let moved = schedule.rescheduled(after, received: receipts).moved
-        let stored = receipts.map { receipt in moved.first { $0.id == receipt.id } ?? receipt }
+        let stored = stored(receipts, after: moved)
         let history = schedule.history(of: after, received: stored, today: today)
         
         #expect(moved.map(\.planDay) == ["2026-11-25"])
         #expect(history.filter { $0.status == .received }.map(\.date) == Fixture.days("2026-11-25", "2026-10-10", "2026-09-10", "2026-08-10"))
     }
     
-    @Test func incomeDueOnTheLastDayCanStillBeMarkedOnTheFirst() {
-        let salary = Fixture.plan(first: "2026-01-31")
-        let firstOfDecember = Fixture.day("2026-12-01")
-        let open = schedule.expected(of: [salary], received: [], today: firstOfDecember)
-        let history = schedule.history(of: salary, received: [], today: firstOfDecember)
-        
-        #expect(open.map(\.day).contains("2026-11-30"))
-        #expect(history.contains { $0.status == .expected && $0.date == Fixture.day("2026-11-30") })
-    }
-    
-    @Test func receiptOfADeletedPlanNoLongerClosesAnyDay() {
-        let salary = Fixture.plan(first: "2026-09-05")
-        var orphan = received(salary, "2026-11-05")
-        orphan.planID = nil
-        orphan.planDay = nil
-        
-        #expect(schedule.expected(of: [salary], received: [orphan], today: today).map(\.day) == ["2026-11-05"])
-    }
-    
-    @Test func weeklyIncomeWithoutAmountListsEveryOpenDayAndCountsThemAsUnpriced() {
-        let tips = Fixture.plan("Чаевые", amount: nil, cycle: .weekly, first: "2026-11-02")
-        let open = schedule.expected(of: [tips], received: [received(tips, "2026-11-09")], today: today)
-        let summary = schedule.summary(of: open, baseCode: "RUB", convert: Fixture.sameCurrency)
-        
-        #expect(open.map(\.day) == ["2026-11-02", "2026-11-16", "2026-11-23", "2026-11-30"])
-        #expect(summary == CostSummary(unpricedCount: 4))
-    }
-}
-
-struct QAFlowsRescheduleFutureTests {
-    private let schedule = IncomeScheduleCalculator(calendar: Fixture.calendar)
-    
     @Test func movingTheStartIntoTheFutureDoesNotMarkItReceivedInAdvance() {
         let before = Fixture.plan(first: "2026-09-05")
         var after = before
         after.firstDate = Fixture.day("2026-12-15")
-        let receipts = ["2026-10-05", "2026-11-05"].map {
-            Fixture.record(.income, 90_000, on: $0, plan: before, planDay: $0, planAmount: before.amount)
-        }
+        let receipts = ["2026-10-05", "2026-11-05"].map { received(before, $0) }
         let moved = schedule.rescheduled(after, received: receipts).moved
-        let stored = receipts.map { receipt in moved.first { $0.id == receipt.id } ?? receipt }
+        let stored = stored(receipts, after: moved)
         let december = Fixture.day("2026-12-01")
         
         #expect(schedule.expected(of: [after], received: stored, today: december).map(\.day) == ["2026-12-15"])

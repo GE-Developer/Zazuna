@@ -9,16 +9,19 @@ import Foundation
 
 @MainActor
 @Observable
-final class DebtPaymentActions {
+final class DebtPaymentActions: DeletionActions {
     var paywall: PaywallReason?
     
-    let changes = ChangeRunner()
+    let changes: ChangeRunner
     let deletion = DeleteRequest<DebtPayment>()
     
     private let store = DebtStore.shared
     private let router = AppRouter.shared
-    private let purchases = PurchaseManager.shared
     private let calculator = DebtCalculator()
+    
+    init(changes: ChangeRunner = ChangeRunner()) {
+        self.changes = changes
+    }
     
     func deleteMessage(for payment: DebtPayment) -> String {
         L10n("Debts.Delete.payment")
@@ -32,20 +35,17 @@ final class DebtPaymentActions {
         router.editRepayment(payment)
     }
     
-    func requestDelete(_ payment: DebtPayment) {
-        deletion.request(payment)
-    }
-    
-    func delete(_ payment: DebtPayment) {
+    @discardableResult
+    func delete(_ payment: DebtPayment) -> Bool {
         if let debt = store.debt(id: payment.debtID) {
             let rest = store.payments(of: debt.id).filter { $0.id != payment.id }
             
-            guard !store.reopens(debt, repaid: calculator.repaid(by: rest)) || store.canAdd(isPremium: purchases.isPremium) else {
+            guard store.allowsReopening(debt, repaid: calculator.repaid(by: rest)) else {
                 paywall = .debtLimit
-                return
+                return false
             }
         }
         
-        changes.run { try store.delete(payment) }
+        return changes.run { try store.delete(payment) }
     }
 }

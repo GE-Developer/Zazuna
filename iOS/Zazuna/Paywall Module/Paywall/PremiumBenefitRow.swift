@@ -19,13 +19,13 @@ struct PremiumBenefitRow: View {
 // MARK: - Builder
 extension PremiumBenefitRow {
     private var content: some View {
-        HStack(alignment: .top, spacing: Metrics.iconSpacing) {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.iconSpacing) {
             Image.system.benefit(benefit)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(Gradient.premium)
+                .foregroundStyle(Gradient.accent)
                 .frame(width: Metrics.iconSlot)
             
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Metrics.spaceXXS) {
                 Text(benefit.title)
                     .font(.headline)
                     .foregroundStyle(Color.zazuna.mainText)

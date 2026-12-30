@@ -10,17 +10,18 @@ import Foundation
 @MainActor
 @Observable
 final class ProfileManager {
+    @ObservationIgnored var onChange: ((Set<String>) -> Void)?
+    
     private(set) var name: String?
     
     private var userID: UUID?
     
-    static let shared = ProfileManager()
-    
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     private let nameKey = AppStorageKey.profileName.key
     private let termsKey = AppStorageKey.termsAcceptedAt.key
     
-    private init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         name = defaults.string(forKey: nameKey)
     }
     
@@ -35,19 +36,19 @@ final class ProfileManager {
         name = nil
     }
     
-    func acceptTerms(at date: Date = .now) {
+    func acceptTerms() {
         guard defaults.string(forKey: termsKey) == nil else { return }
-        defaults.set(date.ISO8601Format(), forKey: termsKey)
-        SyncManager.shared.settingsChanged([SyncSettingsField.termsAcceptedAt])
+        defaults.set(AppDependencies.now.ISO8601Format(), forKey: termsKey)
+        onChange?([SyncSettingsField.termsAcceptedAt])
     }
     
     func applyName(given: String?, family: String?) {
         let value = [given, family]
-            .compactMap { $0.map(AuthValidator.normalizedName) }
+            .compactMap { part in part.map { AuthValidator.normalizedName($0) } }
             .first { !$0.isEmpty }
         guard let value, name == nil else { return }
         store(value)
-        SyncManager.shared.settingsChanged([SyncSettingsField.nameDefault])
+        onChange?([SyncSettingsField.nameDefault])
     }
     
     func rename(_ text: String) {
@@ -55,7 +56,7 @@ final class ProfileManager {
         let newName = value.isEmpty ? nil : value
         guard newName != name else { return }
         store(newName)
-        SyncManager.shared.settingsChanged([SyncSettingsField.name])
+        onChange?([SyncSettingsField.name])
     }
     
     private func store(_ value: String?) {
@@ -67,17 +68,17 @@ final class ProfileManager {
 // MARK: - Sync
 extension ProfileManager: SyncSettings {
     var syncFields: [String: SyncValue] {
-        let name = name.map(SyncValue.string) ?? .null
+        let name = name.map { SyncValue.string($0) } ?? .null
         return [
             SyncSettingsField.name: name,
             SyncSettingsField.nameDefault: name,
-            SyncSettingsField.termsAcceptedAt: defaults.string(forKey: termsKey).map(SyncValue.string) ?? .null
+            SyncSettingsField.termsAcceptedAt: defaults.string(forKey: termsKey).map { SyncValue.string($0) } ?? .null
         ]
     }
     
     func applySync(_ fields: [String: SyncValue]) {
         if let value = fields[SyncSettingsField.name] {
-            let text = value.string.map(AuthValidator.normalizedName)
+            let text = value.string.map { AuthValidator.normalizedName($0) }
             store(text?.isEmpty == false ? text : nil)
         }
         
@@ -85,4 +86,13 @@ extension ProfileManager: SyncSettings {
             defaults.set(value, forKey: termsKey)
         }
     }
+}
+
+// MARK: - Shared
+extension ProfileManager {
+    static var shared: ProfileManager {
+        AppDependencies.scoped?.profile ?? live
+    }
+    
+    private static let live = ProfileManager()
 }

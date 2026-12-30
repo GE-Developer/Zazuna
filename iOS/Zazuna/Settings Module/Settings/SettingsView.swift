@@ -5,9 +5,7 @@
 //  Created by GE-Developer
 //
 
-import StoreKit
 import SwiftUI
-import UIKit
 
 struct SettingsView: View {
     @Environment(\.openURL) private var openURL
@@ -17,39 +15,47 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(vm.title)
+                .navigationTitle(vm.titles.settings)
                 .toolbar { toolbar }
                 .navigationDestination(isPresented: $vm.isDeveloperShown) {
                     NavigationLazyView(DeveloperView())
                 }
+                .navigationDestination(item: $vm.page) { page in
+                    NavigationLazyView(screen(of: page))
+                }
         }
         .barStyle()
         .paywall($vm.paywall)
+        .balanceForm($vm.balanceForm)
+        .task { await vm.loadOptions() }
     }
 }
 
 // MARK: - Builder
 extension SettingsView {
     private var content: some View {
-        List {
-            header
-            account
-            premium
-            preferences
-            customization
-            manage
-            about
+        ScrollViewReader { proxy in
+            List {
+                profile
+                premium
+                preferences
+                customization
+                manage
+                about
+            }
+            .listScreenStyle()
+            .onAppear { revealData(with: proxy) }
         }
-        .listScreenStyle()
     }
     
-    private var account: some View {
+    private var profile: some View {
         Section {
             NavigationLink {
-                NavigationLazyView(AccountView())
+                NavigationLazyView(screen(of: .account))
             } label: {
-                SettingsRow(title: vm.accountTitle, image: Image.system.account, value: vm.accountText, valueTruncation: .middle)
+                ProfileCard(greeting: { vm.greeting(at: $0) }, shortGreeting: { vm.shortGreeting(at: $0) }, email: vm.accountText)
             }
+            .accessibilityHint(vm.accountHint)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
@@ -59,50 +65,53 @@ extension SettingsView {
         if vm.isPremium {
             Section {
                 PremiumRow(title: vm.premiumTitle, value: vm.premiumText)
-                    .listRowBackground(PremiumShine())
+                    .listRowBackground(PremiumShine(isFaceted: vm.isUltra))
                 
-                if vm.hasSubscription {
-                    Button(action: manageSubscription) {
+                if vm.canManageSubscription {
+                    Button(action: { manageSubscription() }) {
                         SettingsRow(title: vm.manageSubscriptionTitle, image: Image.system.manage)
                     }
                     .listRowBackground(Color.zazuna.groupBackground)
                 }
-            } footer: {
-                if vm.hasDoublePremium {
-                    Text(vm.doublePremiumText)
-                        .foregroundStyle(Color.zazuna.secondaryText)
+                
+                if vm.canUpgrade {
+                    Button(action: { vm.paywall = .ultra }) {
+                        SettingsRow(title: vm.upgradeTitle, image: Image.system.family)
+                    }
+                    .listRowBackground(Color.zazuna.groupBackground)
                 }
+            } footer: {
+                FormHint(text: vm.premiumFooter)
             }
         } else {
             Section {
                 Button(action: { vm.paywall = .general }) {
                     PremiumBanner(title: vm.premiumTitle, message: vm.premiumMessage)
                 }
-                .listRowBackground(Gradient.premiumFill)
+                .listRowBackground(Gradient.accent)
+            } footer: {
+                FormHint(text: vm.premiumFooter)
             }
         }
     }
     
     private var preferences: some View {
         Section {
-            link(vm.currencyTitle, Image.system.currency, vm.currencyCode) {
-                CurrencyPickerView(selection: $vm.currencyCode)
-            }
-            link(vm.entryTitle, Image.system.edit, vm.entryText) {
-                CurrencyPickerView(selection: $vm.entryChoice, follow: vm.entryFollow)
+            link(vm.currencyTitle, Image.system.currency, vm.currencyCode) { screen(of: .currency) }
+            link(vm.entryTitle, Image.system.edit, vm.entryText) { screen(of: .entryCurrency) }
+            Toggle(isOn: $vm.isBalanceOn) {
+                SettingsRow(title: vm.balanceTitle, image: Image.system.balance)
             }
         } header: {
             SectionTitle(title: vm.preferencesTitle, isSecondary: true)
-        } footer: {
-            FormHint(text: vm.currencyFooter)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
     private var customization: some View {
         Section {
-            link(vm.appearanceTitle, Image.system.appearance) { AppearanceView() }
-            link(vm.languageTitle, Image.system.language, vm.languageText) { LanguageView() }
+            link(vm.appearanceTitle, Image.system.appearance) { screen(of: .appearance) }
+            link(vm.languageTitle, Image.system.language, vm.languageText) { screen(of: .language) }
             hapticsToggle
         } header: {
             SectionTitle(title: vm.customizationTitle, isSecondary: true)
@@ -112,13 +121,10 @@ extension SettingsView {
     
     private var manage: some View {
         Section {
-            link(vm.exportTitle, Image.system.share, vm.exportFormat) { ExportView() }
-            HStack(spacing: 8) {
-                SettingsRow(title: vm.importTitle, image: Image.system.importData)
-                Image.system.ai
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.zazuna.ai)
-                    .accessibilityHidden(true)
+            link(vm.exportTitle, Image.system.share, vm.exportFormat) { screen(of: .export) }
+                .id(SettingsPage.data)
+            if vm.isImportShown {
+                link(vm.importTitle, Image.system.importData) { screen(of: .imports) }
             }
         } header: {
             SectionTitle(title: vm.dataTitle, isSecondary: true)
@@ -133,9 +139,11 @@ extension SettingsView {
             link(vm.sourcesTitle, Image.system.sources) { DataSourcesView() }
             ExternalRow(title: vm.privacyTitle, image: Image.system.privacy, url: AppLink.privacy.url)
             ExternalRow(title: vm.termsTitle, image: Image.system.terms, url: AppLink.terms.url)
-            link(vm.projectTitle, Image.system.project) { AboutProjectView() }
+            link(vm.projectTitle, Image.system.project) { screen(of: .about) }
         } header: {
             SectionTitle(title: vm.aboutTitle, isSecondary: true)
+        } footer: {
+            version
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
@@ -149,19 +157,14 @@ extension SettingsView {
         }
     }
     
-    private var header: some View {
-        Section {
-            AppVersion(
-                greeting: { vm.greeting(at: $0) },
-                shortGreeting: { vm.shortGreeting(at: $0) },
-                version: vm.versionText,
-                isHighlighted: vm.isVersionArmed,
-                onLongPress: vm.armVersion,
-                onTaps: vm.openDeveloper
-            )
-            .onDisappear(perform: vm.disarmVersion)
-            .listRowBackground(Color.zazuna.clear)
-        }
+    private var version: some View {
+        AppVersion(
+            version: vm.versionText,
+            isHighlighted: vm.isVersionArmed,
+            onLongPress: { vm.armVersion() },
+            onTaps: { vm.openDeveloper() }
+        )
+        .onDisappear { vm.disarmVersion() }
     }
     
     @ViewBuilder
@@ -175,7 +178,22 @@ extension SettingsView {
     
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            CloseButton(title: vm.closeTitle)
+            CloseButton(title: vm.titles.close)
+        }
+    }
+    
+    @ViewBuilder
+    private func screen(of page: SettingsPage) -> some View {
+        switch page {
+        case .account: AccountView()
+        case .appearance: AppearanceView()
+        case .language: LanguageView()
+        case .currency: CurrencyPickerView(selection: $vm.currencyCode)
+        case .entryCurrency: CurrencyPickerView(selection: $vm.entryChoice, follow: vm.entryFollow)
+        case .data: EmptyView()
+        case .imports: ImportView()
+        case .export: ExportView()
+        case .about: AboutProjectView()
         }
     }
     
@@ -195,15 +213,19 @@ extension SettingsView {
 
 // MARK: - Logic
 extension SettingsView {
+    private func revealData(with proxy: ScrollViewProxy) {
+        guard vm.scrollsToData else { return }
+        vm.dataRevealed()
+        
+        Task { @MainActor in
+            proxy.scrollTo(SettingsPage.data, anchor: .center)
+        }
+    }
+    
     private func manageSubscription() {
         Task {
-            let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
-            
-            if let scene, (try? await AppStore.showManageSubscriptions(in: scene)) != nil {
-                await vm.refreshPurchases()
-            } else {
-                vm.subscriptionsURL.map { openURL($0) }
-            }
+            guard await !vm.manageSubscription(), let url = vm.subscriptionsURL else { return }
+            openURL(url)
         }
     }
 }

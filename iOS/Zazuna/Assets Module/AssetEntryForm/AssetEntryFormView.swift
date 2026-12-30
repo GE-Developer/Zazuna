@@ -14,15 +14,15 @@ struct AssetEntryFormView: View {
     
     @FocusState private var focus: InputField?
     
-    init(entry: AssetEntry) {
-        _vm = State(initialValue: AssetEntryFormViewModel(entry: entry))
+    init(entry: AssetEntry, original: AssetEntry? = nil, marks: Set<AIField> = []) {
+        _vm = State(initialValue: AssetEntryFormViewModel(entry: entry, original: original, marks: marks))
     }
     
     var body: some View {
         content
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
-            .entryAlerts(vm.actions)
+            .toolbar { FormPrincipal(title: vm.title, subtitle: vm.subtitle) }
+            .actionAlerts(vm.actions)
             .closeWhenDeleted(vm.isDeleted)
     }
 }
@@ -31,55 +31,47 @@ struct AssetEntryFormView: View {
 extension AssetEntryFormView {
     private var content: some View {
         Form {
-            PreviewSection {
-                LedgerRow(item: vm.previewItem)
+            AmountHero(titles: vm.titles, isIncome: vm.isIncome, hint: vm.hints.amount, amount: $vm.amount, currency: $vm.entry.currencyCode, focus: $focus) {
+                kind
             }
             
-            kind
-            AmountSection(titles: vm.titles, isIncome: vm.isIncome, amount: $vm.amount, currency: $vm.entry.currencyCode, focus: $focus)
             category
-            date
-            NoteSection(title: vm.titles.note, text: $vm.entry.note, focus: $focus) {}
+            DateSection(title: vm.titles.date, latest: vm.today, hint: vm.hints.date, date: $vm.entry.day)
+            NoteSection(title: vm.titles.note, text: $vm.entry.note, focus: $focus)
             
             if !vm.isNew {
-                DeleteSection(title: vm.deleteTitle, action: vm.requestDelete)
+                DeleteSection(title: vm.deleteTitle, action: { vm.requestDelete() })
             }
         }
-        .inputForm(focus: $focus, titles: vm.titles, canSave: vm.canSave, hasChanges: vm.hasChanges, save: vm.save) { dismiss() }
+        .inputForm(
+            focus: $focus,
+            titles: vm.titles,
+            canSave: vm.canSave,
+            hasChanges: vm.hasChanges,
+            currency: $vm.entry.currencyCode,
+            save: { vm.save() }
+        ) {
+            dismiss()
+        }
     }
     
     private var kind: some View {
-        Section {
-            SegmentedPicker(title: vm.kindTitle, values: AssetEntryKind.allCases, selection: $vm.kind, label: vm.kindLabel)
-                .accessibilityLabel(vm.kindTitle)
-        }
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.clear)
+        SegmentedPicker(title: vm.kindTitle, values: AssetEntryKind.allCases, selection: $vm.kind, label: { vm.kindLabel($0) })
+            .accessibilityLabel(vm.kindTitle)
+            .padding(.horizontal, -Metrics.listMargin)
     }
     
     private var category: some View {
-        ChipsSection(title: vm.titles.category) {
+        ChipsSection(title: vm.titles.category, hint: vm.hints.category, isPlain: true) {
             ChoiceChips(
                 items: vm.categories,
-                title: vm.title(of:),
+                edge: .list,
+                fill: Color.zazuna.groupBackground,
+                title: { vm.title(of: $0) },
                 image: { Image.system.entry($0) },
-                isSelected: vm.isSelected,
-                select: vm.select
+                isSelected: { vm.isSelected($0) },
+                select: { vm.select($0) }
             ) {}
-        }
-    }
-    
-    private var date: some View {
-        Section {
-            DatePicker(vm.titles.date, selection: $vm.entry.day, in: ...vm.today, displayedComponents: .date)
-                .rowHeight(.field)
-        }
-        .listRowBackground(Color.zazuna.groupBackground)
-    }
-    
-    private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            FormPrincipal(title: vm.title, subtitle: vm.subtitle)
         }
     }
 }

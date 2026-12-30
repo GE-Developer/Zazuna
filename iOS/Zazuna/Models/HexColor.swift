@@ -8,10 +8,6 @@
 import Foundation
 
 struct HexColor: Hashable {
-    let red: Double
-    let green: Double
-    let blue: Double
-    
     var isDark: Bool {
         max(red, green, blue) < 96 / 255
     }
@@ -43,6 +39,10 @@ struct HexColor: Hashable {
     private var spread: Double {
         brightness - min(red, green, blue)
     }
+    
+    let red: Double
+    let green: Double
+    let blue: Double
     
     init?(_ hex: String?) {
         guard let hex, let value = UInt32(hex, radix: 16) else { return nil }

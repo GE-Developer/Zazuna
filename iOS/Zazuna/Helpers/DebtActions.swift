@@ -9,14 +9,18 @@ import Foundation
 
 @MainActor
 @Observable
-final class DebtActions {
+final class DebtActions: DeletionActions {
     var debtToShow: Debt?
     
-    let changes = ChangeRunner()
+    let changes: ChangeRunner
     let deletion = DeleteRequest<Debt>()
     
     private let store = DebtStore.shared
     private let router = AppRouter.shared
+    
+    init(changes: ChangeRunner = ChangeRunner()) {
+        self.changes = changes
+    }
     
     func deleteMessage(for debt: Debt) -> String {
         guard store.hasPayments(debt.id) else { return String(format: L10n("Debts.Delete.message"), debt.name) }
@@ -39,11 +43,8 @@ final class DebtActions {
         router.addRepayment(to: debt)
     }
     
-    func requestDelete(_ debt: Debt) {
-        deletion.request(debt)
-    }
-    
-    func delete(_ debt: Debt) {
+    @discardableResult
+    func delete(_ debt: Debt) -> Bool {
         changes.run { try store.delete(debt) }
     }
 }

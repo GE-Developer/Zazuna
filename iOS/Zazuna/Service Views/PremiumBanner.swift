@@ -25,7 +25,7 @@ extension PremiumBanner {
                 .font(.title2.weight(.semibold))
                 .frame(width: Metrics.iconSlot)
             
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Metrics.spaceXXS) {
                 Text(title)
                     .font(.headline)
                 Text(message)
@@ -37,7 +37,7 @@ extension PremiumBanner {
             Image.system.chevron
                 .font(.footnote.weight(.semibold))
         }
-        .foregroundStyle(Color.zazuna.white)
-        .padding(.vertical, 8)
+        .foregroundStyle(Color.zazuna.onAccent)
+        .padding(.vertical, Metrics.spaceS)
     }
 }

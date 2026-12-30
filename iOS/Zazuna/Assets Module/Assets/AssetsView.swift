@@ -9,16 +9,17 @@ import SwiftUI
 
 struct AssetsView: View {
     @State private var vm = AssetsViewModel()
+    @State private var cascade = CascadeClock()
     
     var body: some View {
         content
             .rootTitle(vm.title)
             .toolbar { toolbar }
-            .assetAlerts(vm.actions)
-            .debtAlerts(vm.debts.actions)
+            .actionAlerts(vm.actions)
+            .actionAlerts(vm.debts.actions)
             .assetDetails(vm.actions)
             .debtDetails(vm.debts.actions)
-            .onDayChange(perform: vm.refreshToday)
+            .onDayChange { vm.refreshToday() }
             .onChange(of: vm.segment) { vm.segmentChanged() }
             .onChange(of: vm.shares) { vm.keepFocus() }
             .onChange(of: vm.debts.shares) { vm.keepFocus() }
@@ -31,8 +32,9 @@ struct AssetsView: View {
 extension AssetsView {
     private var content: some View {
         List {
-            Section {
-                segmentPicker
+            ControlSection {
+                SegmentedPicker(title: vm.titles.segment, values: AssetsSegment.allCases, selection: $vm.segment, label: { $0.title })
+            } content: {
                 header
             }
             
@@ -43,37 +45,32 @@ extension AssetsView {
         }
         .compactTopMargin()
         .listScreenStyle(glow: Color.zazuna.glow)
-    }
-    
-    private var segmentPicker: some View {
-        SegmentedPicker(
-            title: vm.segmentTitle,
-            values: AssetsSegment.allCases,
-            selection: $vm.segment,
-            label: \.title
-        )
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.zazuna.clear)
+        .cascade(cascade, key: vm.segment)
     }
     
     @ViewBuilder
     private var header: some View {
-        if vm.isHeaderShown {
+        switch vm.segment {
+        case .assets: assetsHeader
+        case .debts:
+            if let side = vm.debts.openSides.first {
+                DebtSideHeader(side: side)
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var assetsHeader: some View {
+        if let header = vm.header {
             CostHeader(
-                title: vm.headerTitle,
-                amount: vm.headerAmount,
-                shares: vm.headerShares,
-                focus: vm.headerFocus,
-                topInset: Metrics.segmentGap
+                title: header.title,
+                amount: header.amount,
+                shares: header.shares,
+                focus: header.focus
             ) {
                 EmptyView()
             } footer: {
-                CostFooter(notes: vm.headerNotes) {
-                    if let needText = vm.needText {
-                        Text(needText)
-                    }
-                }
+                CostFooter(notes: header.notes)
             }
         }
     }
@@ -96,7 +93,7 @@ extension AssetsView {
             kind: .assets,
             items: vm.lockedItems,
             deleteTitle: vm.actions.deletion.title,
-            unlock: vm.router.unlock,
+            unlock: { vm.router.unlock() },
             delete: { vm.actions.requestDelete($0.asset) }
         ) {
             AssetRow(item: $0)
@@ -108,52 +105,41 @@ extension AssetsView {
             title: vm.emptyTitle,
             message: vm.emptyMessage,
             actionTitle: vm.addTitle,
-            action: vm.router.addAsset
+            action: { vm.router.addAsset() }
         )
-        .listRowBackground(Color.zazuna.clear)
     }
     
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            SettingsButton(title: vm.settingsTitle)
+            SettingsButton(title: vm.titles.settings)
         }
         
         ToolbarItem(placement: .primaryAction) {
-            AddButton(title: vm.addTitle, action: vm.add)
+            AddButton(title: vm.addTitle, action: { vm.add() })
         }
     }
     
     private func row(_ item: AssetItem) -> some View {
-        Button(action: { vm.actions.show(item.asset) }) {
+        ActionRow(
+            deleteTitle: vm.actions.deletion.title,
+            open: { vm.actions.show(item.asset) },
+            delete: { vm.actions.requestDelete(item.asset) }
+        ) {
             AssetRow(item: item)
-                .rowPadding()
+        } menu: {
+            menu(for: item.asset)
         }
-        .swipeActions { deleteButton(for: item.asset).tint(Color.zazuna.destructive) }
-        .contextMenu { menu(for: item.asset) }
-        .listRowInsets(EdgeInsets())
     }
     
     @ViewBuilder
     private func menu(for asset: Asset) -> some View {
         Section {
             ForEach(vm.addKinds(for: asset)) { kind in
-                Button(action: { vm.addEntry(kind, to: asset) }) {
-                    IconLabel(title: vm.addEntryTitle(kind), image: Image.system.entryKind(kind))
-                }
+                IconButton(title: vm.addEntryTitle(kind), image: Image.system.entryKind(kind), action: { vm.addEntry(kind, to: asset) })
             }
         }
         
-        Button(action: { vm.router.assetForm = asset }) {
-            IconLabel(title: vm.editTitle, image: Image.system.edit)
-        }
-        
-        deleteButton(for: asset, role: .destructive)
-    }
-    
-    private func deleteButton(for asset: Asset, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { vm.actions.requestDelete(asset) }) {
-            IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
-        }
+        IconButton(title: vm.titles.edit, image: Image.system.edit, action: { vm.actions.edit(asset) })
     }
 }

@@ -29,9 +29,11 @@ struct Payment: Identifiable, Hashable, Recurring, Pausable {
     
     var pastPrices: [PastPrice] = []
     var paidAmounts: [String: Decimal] = [:]
+    var markedAt: [String: Date] = [:]
     
     var sortOrder = 0
     var createdAt = Date.now
+    var importDay: String?
     
     var firstDate: Date {
         firstBillDate
@@ -42,8 +44,10 @@ struct Payment: Identifiable, Hashable, Recurring, Pausable {
     }
     
     func price(on date: Date, calendar: Calendar = .zazuna) -> Decimal? {
-        if let paid = paidAmount(on: date, calendar: calendar) { return paid }
-        
+        paidAmount(on: date, calendar: calendar) ?? plannedPrice(on: date)
+    }
+    
+    func plannedPrice(on date: Date) -> Decimal? {
         guard let past = pastPrices.first(where: { date < $0.end }) else { return amount }
         return past.amount
     }

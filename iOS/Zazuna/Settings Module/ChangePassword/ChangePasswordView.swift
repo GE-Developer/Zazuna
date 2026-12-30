@@ -14,9 +14,9 @@ struct ChangePasswordView: View {
     
     var body: some View {
         content
-            .keyboardDone(vm.doneTitle, isActive: focus != nil) { focus = nil }
+            .keyboardDone(vm.titles.done, isActive: focus != nil) { focus = nil }
             .alert(vm.changedTitle, isPresented: $vm.isChanged) {
-                Button(vm.okTitle) {
+                Button(vm.titles.ok) {
                     dismiss()
                 }
             } message: {
@@ -30,7 +30,7 @@ extension ChangePasswordView {
     private var content: some View {
         AuthScreen(isLoading: vm.isLoading, isEditing: focus != nil) {
             AuthHeader(title: vm.title, message: vm.message) {
-                TintedSymbol(image: Image.system.password, size: Metrics.heroSymbolSlot)
+                TintedSymbol(image: Image.system.password)
             }
         } content: {
             VStack(spacing: Metrics.spaceL) {
@@ -58,11 +58,8 @@ extension ChangePasswordView {
                 .onSubmit { submit() }
             }
         } footer: {
-            VStack(spacing: Metrics.spaceM) {
-                if let formError = vm.formError {
-                    FieldMessage(text: formError, isError: true, alignment: .center)
-                }
-                AuthButton(title: vm.saveTitle, isLoading: vm.isLoading) {
+            AuthFooter(error: vm.formError) {
+                AuthButton(title: vm.titles.save, isLoading: vm.isLoading) {
                     submit()
                 }
                 .disabled(!vm.canSubmit)

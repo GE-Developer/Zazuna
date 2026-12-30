@@ -9,7 +9,6 @@ import Foundation
 
 @MainActor
 struct LedgerItemFactory {
-    
     private var money: MoneyFormatter {
         Formatters.current.money
     }
@@ -23,34 +22,34 @@ struct LedgerItemFactory {
     
     func item(for entry: AssetEntry, asset: Asset) -> LedgerItem {
         let categoryTitle = entry.category.title
-        let note = entry.note.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let note = entry.note.singleLine
         let title = note.isEmpty ? categoryTitle : note
         let subtitle = note.isEmpty ? nil : categoryTitle
         let convertedText = convertedText(for: entry, asset: asset)
         let spoken = spokenAmount(entry.amount, kind: entry.kind, code: entry.currencyCode)
         
         return LedgerItem(
+            subtitle: subtitle,
+            accessibilityLabel: [title, subtitle, spoken, convertedText].compactMap(\.self).joined(separator: ", "),
             entry: entry,
             color: color(of: entry.category, kind: entry.kind),
             title: title,
-            subtitle: subtitle,
             amount: signed(entry.kind.sign * entry.amount, code: entry.currencyCode),
-            convertedText: convertedText,
-            accessibilityLabel: [title, subtitle, spoken, convertedText].compactMap(\.self).joined(separator: ", ")
+            convertedText: convertedText
         )
     }
     
-    func groups(of entries: [AssetEntry], asset: Asset, byMonth: Bool, today: Date) -> [LedgerGroup] {
+    func groups(of entries: [AssetEntry], asset: Asset, byMonth: Bool, today: Date) -> [TotalGroup<LedgerItem>] {
         let calendar = Calendar.zazuna
         let groups = Dictionary(grouping: entries) { entry in
-            byMonth ? calendar.dateInterval(of: .month, for: entry.day)?.start ?? entry.day : entry.day
+            byMonth ? calendar.monthStart(of: entry.day) : entry.day
         }
         
         return groups.keys.sorted(by: >).map { start in
             let entries = groups[start] ?? []
-            let summary = calculator.summary(of: entries, code: asset.currencyCode, exchange: currency.convert)
+            let summary = calculator.summary(of: entries, code: asset.currencyCode, exchange: currency.exchange)
             
-            return LedgerGroup(
+            return TotalGroup(
                 id: (byMonth ? "month-" : "day-") + calendar.dayString(from: start),
                 title: byMonth ? dates.monthTitle(start, today: today) : dates.dayTitle(start, today: today),
                 total: total(of: summary, code: asset.currencyCode),
@@ -63,10 +62,10 @@ struct LedgerItemFactory {
         let monthEntries = calculator.entries(entries, in: .month(today))
         guard !monthEntries.isEmpty else { return nil }
         
-        let summary = calculator.summary(of: monthEntries, code: asset.currencyCode, exchange: currency.convert)
+        let summary = calculator.summary(of: monthEntries, code: asset.currencyCode, exchange: currency.exchange)
         let period = String(format: L10n("Ledger.row.period"), dates.monthName(today, today: today))
         let spoken = String(format: L10n("Ledger.row.a11y"), period, spokenNet(summary.net, code: asset.currencyCode))
-        let excluded = CostSummary(excludedCount: summary.excludedCount).excludedText
+        let excluded = CostSummary.excludedText(count: summary.excludedCount)
         
         return LedgerLine(
             amount: total(of: summary, code: asset.currencyCode),
@@ -77,14 +76,7 @@ struct LedgerItemFactory {
     }
     
     func total(of summary: LedgerSummary, code: String) -> MoneyStrings {
-        let strings = signed(summary.net, code: code)
-        guard summary.excludedCount > 0 else { return strings }
-        
-        return MoneyStrings(
-            full: approximate(strings.full),
-            rounded: approximate(strings.rounded),
-            compact: approximate(strings.compact)
-        )
+        money.approximateStrings(signed(summary.net, code: code), if: summary.excludedCount > 0)
     }
     
     func signed(_ amount: Decimal, code: String) -> MoneyStrings {
@@ -110,17 +102,10 @@ struct LedgerItemFactory {
         }
     }
     
-    private func approximate(_ text: String) -> String {
-        String(format: L10n("Assets.converted"), text)
-    }
-    
     private func convertedText(for entry: AssetEntry, asset: Asset) -> String? {
         guard entry.currencyCode != asset.currencyCode else { return nil }
         
-        guard let amount = calculator.amount(of: entry, in: asset.currencyCode, exchange: currency.convert) else {
-            return L10n("Assets.noRate")
-        }
-        
-        return String(format: L10n("Assets.converted"), money.strings(amount, code: asset.currencyCode).rounded)
+        let amount = calculator.amount(of: entry, in: asset.currencyCode, exchange: currency.exchange)
+        return money.convertedText(amount, code: asset.currencyCode)
     }
 }

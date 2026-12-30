@@ -11,6 +11,19 @@ import Testing
 struct TotalsCalculatorTests {
     private let calculator = TotalsCalculator()
     private let today = Fixture.day("2026-03-10")
+    private let afternoon = Fixture.day("2026-03-10").addingTimeInterval(15 * 3600)
+    
+    private func cost(_ payment: Payment, _ mode: CostMode, _ period: CostPeriod, today: Date? = nil) -> Decimal? {
+        calculator.cost(of: payment, mode: mode, period: period, today: today ?? afternoon, convert: Fixture.sameCurrency)
+    }
+    
+    private func billWithActualAmounts() -> Payment {
+        var bill = Fixture.payment(name: "Электричество", kind: .expense, amount: nil, first: "2026-01-10")
+        bill.setPaidAmount(3000, on: Fixture.day("2026-01-10"))
+        bill.setPaidAmount(3100, on: Fixture.day("2026-02-10"))
+        bill.setPaidAmount(3200, on: Fixture.day("2026-03-10"))
+        return bill
+    }
     
     @Test(arguments: [
         (BillingCycle.monthly, Decimal(300), CostPeriod.month, Decimal(300)),
@@ -32,7 +45,7 @@ struct TotalsCalculatorTests {
         let payment = Fixture.payment(first: "2026-01-15", last: "2026-02-15")
         let summary = calculator.summary(of: [payment], mode: .timeAdjusted, period: .month, today: today, convert: Fixture.sameCurrency)
         
-        #expect(summary == CostSummary(amount: 0, excludedCount: 0, unpricedCount: 0))
+        #expect(summary == CostSummary(amount: 0, excludedCount: 0))
     }
     
     @Test func billedSoFarAndStillToPaySplitTheMonth() {
@@ -56,11 +69,11 @@ struct TotalsCalculatorTests {
         #expect(calculator.cost(of: payment, mode: .stillToPay, period: .month, today: dueDay, convert: Fixture.sameCurrency) == 40)
     }
     
-    @Test func paymentWithoutAmountIsCountedAsUnpriced() {
+    @Test func paymentWithoutAmountAddsNothing() {
         let payments = [Fixture.payment(amount: nil), Fixture.payment(amount: 50)]
         let summary = calculator.summary(of: payments, mode: .timeAdjusted, period: .month, today: today, convert: Fixture.sameCurrency)
         
-        #expect(summary == CostSummary(amount: 50, excludedCount: 0, unpricedCount: 1))
+        #expect(summary == CostSummary(amount: 50, excludedCount: 0))
     }
     
     @Test func currencyWithoutRateIsExcluded() {
@@ -68,7 +81,7 @@ struct TotalsCalculatorTests {
         let convert: TotalsCalculator.Conversion = { amount, code in code == "USD" ? nil : amount }
         let summary = calculator.summary(of: payments, mode: .timeAdjusted, period: .month, today: today, convert: convert)
         
-        #expect(summary == CostSummary(amount: 50, excludedCount: 1, unpricedCount: 0))
+        #expect(summary == CostSummary(amount: 50, excludedCount: 1))
     }
     
     @Test func amountsAreConvertedToTheBaseCurrency() {
@@ -102,22 +115,16 @@ struct TotalsCalculatorTests {
         
         #expect(calculator.billed(of: [payment], in: quarter, convert: Fixture.sameCurrency).amount == 200)
     }
-}
-
-struct QATotalsTests {
-    private let calculator = TotalsCalculator()
-    private let afternoon = Fixture.day("2026-03-10").addingTimeInterval(15 * 3600)
     
-    private func cost(_ payment: Payment, _ mode: CostMode, _ period: CostPeriod, today: Date? = nil) -> Decimal? {
-        calculator.cost(of: payment, mode: mode, period: period, today: today ?? afternoon, convert: Fixture.sameCurrency)
-    }
-    
-    private func billWithActualAmounts() -> Payment {
-        var bill = Fixture.payment(name: "Электричество", kind: .expense, amount: nil, first: "2026-01-10")
-        bill.setPaidAmount(3000, on: Fixture.day("2026-01-10"))
-        bill.setPaidAmount(3100, on: Fixture.day("2026-02-10"))
-        bill.setPaidAmount(3200, on: Fixture.day("2026-03-10"))
-        return bill
+    @Test func pauseMadeOnTheDueDayStillBillsThatDay() {
+        var payment = Fixture.payment(amount: 100, first: "2026-01-15")
+        payment.setPaidAmount(120, on: Fixture.day("2026-02-15"))
+        payment.togglePause(today: Fixture.day("2026-02-15").addingTimeInterval(15 * 3600), from: Fixture.day("2026-02-16"))
+        let quarter = DateInterval(start: Fixture.day("2026-01-01"), end: Fixture.day("2026-04-01"))
+        let february = DateInterval(start: Fixture.day("2026-02-01"), end: Fixture.day("2026-03-01"))
+        
+        #expect(calculator.billed(of: [payment], in: quarter, convert: Fixture.sameCurrency).amount == 220)
+        #expect(calculator.billed(of: [payment], in: february, convert: Fixture.sameCurrency).amount == 120)
     }
     
     @Test func billMarkedPaidOnItsDueDayCountsAsPaidThisMonth() {
@@ -178,7 +185,7 @@ struct QATotalsTests {
         #expect(cost(finished, .timeAdjusted, .month) == 0)
     }
     
-    @Test func unpricedAndRatelessPaymentsAreFootnotedSeparately() {
+    @Test func onlyPricedPaymentsWithoutARateAreExcluded() {
         let payments = [
             Fixture.payment(amount: nil, first: "2026-03-20"),
             Fixture.payment(amount: 10, code: "GEL", first: "2026-03-20"),
@@ -188,7 +195,7 @@ struct QATotalsTests {
         let convert: TotalsCalculator.Conversion = { amount, code in code == "GEL" ? nil : amount }
         let summary = calculator.summary(of: payments, mode: .stillToPay, period: .month, today: afternoon, convert: convert)
         
-        #expect(summary == CostSummary(amount: 40, excludedCount: 1, unpricedCount: 2))
+        #expect(summary == CostSummary(amount: 40, excludedCount: 1))
     }
     
     @Test func priceChangeSplitsTheMonthAndPausedPaymentCostsNothing() {

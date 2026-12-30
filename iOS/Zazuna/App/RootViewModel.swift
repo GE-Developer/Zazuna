@@ -11,16 +11,19 @@ import Foundation
 @Observable
 final class RootViewModel {
     var phase: RootPhase {
-        switch auth.gate {
-        case .checking: .loading
-        case .signingIn: .auth
-        case .needsPassword: .setPassword
-        case .signedIn: sync.isRestoring ? .restoring : .session
-        }
+        RootPhase(gate: auth.gate, isRestoring: sync.isRestoring, isAsking: balance.isAsking)
     }
     
     var restoringTitle: String {
         L10n("Sync.restoring")
+    }
+    
+    var restoredCount: Int {
+        sync.restoredCount
+    }
+    
+    var restoredText: String {
+        L10n("\(sync.restoredCount) Export.records")
     }
     
     var sessionID: String {
@@ -31,29 +34,30 @@ final class RootViewModel {
         language.currentLanguageID
     }
     
-    var isPremium: Bool {
-        purchases.isPremium
+    var iconCheck: [Bool] {
+        [purchases.isPremium, purchases.isResolved]
     }
-    
-    private var wasInBackground = false
     
     let language = LanguageManager.shared
     
     private let auth = AuthManager.shared
     private let userData = UserDataManager.shared
     private let sync = SyncManager.shared
+    private let balance = BalanceSettings.shared
     private let purchases = PurchaseManager.shared
+    private let store = StoreManager.shared
     private let currency = CurrencyManager.shared
     private let icons = AppIconManager.shared
     
-    func start() async {
+    func start() {
+        store.configure()
         auth.start()
-        await purchases.start()
     }
     
     func appBecameActive() {
         userData.appBecameActive()
         auth.revalidateIfNeeded()
+        store.retryIdentity()
     }
     
     func watchSession() async {
@@ -68,16 +72,7 @@ final class RootViewModel {
         if isBackground {
             userData.appMovedToBackground()
         }
-        wasInBackground = wasInBackground || isBackground
         guard isActive else { return }
-        
-        await purchases.refreshOwned()
-        
-        if wasInBackground {
-            await purchases.resetApprovalIfNothingPending()
-            wasInBackground = false
-        }
-        
         await currency.refreshIfNeeded()
     }
 }

@@ -11,15 +11,15 @@ struct ScreenBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.isPresented) private var isPresented
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.isSheetContent) private var isSheetContent
+    @Environment(\.isMeshPreview) private var isMeshPreview
     
     let glow: [Color]
     var field = PolyField.screen
     
-    @State private var start = Date.now
-    @State private var pausedAt: Date? = .now
-    @State private var pausedTime: TimeInterval = 0
+    @State private var id = UUID()
+    @State private var stageClock = MeshClock()
     @State private var isVisible = false
     
     private let motion = MotionManager.shared
@@ -30,8 +30,16 @@ struct ScreenBackground: View {
             .ignoresSafeArea()
             .accessibilityHidden(true)
             .onAppear { isVisible = true }
-            .onDisappear { isVisible = false }
-            .onChange(of: isRunning, initial: true) { clockChanged() }
+            .onDisappear {
+                isVisible = false
+                clock.setRunning(false, id: id)
+            }
+            .onChange(of: hasMesh && isVisible, initial: true) { _, isShown in
+                if isShown {
+                    clock.begin()
+                }
+            }
+            .onChange(of: isRunning, initial: true) { clock.setRunning(isRunning, id: id) }
     }
 }
 
@@ -54,7 +62,7 @@ extension ScreenBackground {
                 mesh(at: timeline.date)
             }
         } else {
-            mesh(at: pausedAt ?? start)
+            mesh(at: .now)
         }
     }
     
@@ -62,8 +70,8 @@ extension ScreenBackground {
         PolyMeshView(
             colors: glow,
             field: field,
-            time: date.timeIntervalSinceReferenceDate - pausedTime,
-            assembly: isStatic ? 1 : PolyMesh.assembly(since: start, at: date)
+            time: clock.time(at: date),
+            assembly: isStatic ? 1 : clock.assembly(at: date)
         )
         .drawingGroup()
     }
@@ -71,8 +79,12 @@ extension ScreenBackground {
 
 // MARK: - Logic
 extension ScreenBackground {
+    private var clock: MeshClock {
+        isSheetContent ? stageClock : .shared
+    }
+    
     private var hasMesh: Bool {
-        !glow.isEmpty && (field == .paywall || !isSheetContent) && contrast == .standard && motion.backgroundIntensity > 0
+        !glow.isEmpty && (!isSheetContent || field == .paywall || isMeshPreview) && contrast == .standard && !reduceTransparency && motion.backgroundIntensity > 0
     }
     
     private var isStatic: Bool {
@@ -80,19 +92,10 @@ extension ScreenBackground {
     }
     
     private var isCovered: Bool {
-        !isPresented && router.isShowingSheet
+        !isSheetContent && (router.isShowingSheet || router.isShowingAssistant)
     }
     
     private var isRunning: Bool {
         hasMesh && isVisible && !isStatic && !isCovered && scenePhase == .active
-    }
-    
-    private func clockChanged() {
-        if isRunning {
-            pausedTime += pausedAt.map { Date.now.timeIntervalSince($0) } ?? 0
-            pausedAt = nil
-        } else if pausedAt == nil {
-            pausedAt = .now
-        }
     }
 }

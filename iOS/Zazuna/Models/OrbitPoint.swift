@@ -8,12 +8,12 @@
 import Foundation
 
 struct OrbitPoint: Equatable {
-    let x: Double
-    let y: Double
-    
     var isInFront: Bool { y > 0 }
     var scale: Double { 0.85 + 0.2 * y }
     var opacity: Double { 0.75 + 0.25 * y }
+    
+    let x: Double
+    let y: Double
     
     private static let period: TimeInterval = 24
     

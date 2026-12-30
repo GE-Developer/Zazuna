@@ -53,7 +53,7 @@ extension PaymentIconView {
                 .resizable()
                 .widgetAccentedRenderingMode(.desaturated)
                 .scaledToFill()
-                .clipShape(.rect(cornerRadius: side * 0.24, style: .continuous))
+                .clipShape(.rect(cornerRadius: side * Metrics.pictureCornerShare, style: .continuous))
         } else {
             letter
         }
@@ -68,7 +68,7 @@ extension PaymentIconView {
     
     private func symbol(_ preset: ExpensePreset) -> some View {
         Image.system.expense(preset)
-            .font(.system(size: side * 0.66, weight: .medium))
+            .font(.system(size: side * Metrics.iconSymbolScale, weight: .medium))
     }
 }
 

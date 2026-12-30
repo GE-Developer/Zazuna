@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct LedgerTile: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    
     let title: String
     let amount: MoneyStrings
     let value: String
@@ -17,15 +19,15 @@ struct LedgerTile: View {
     let isDimmed: Bool
     let action: () -> Void
     
-    private let radius: CGFloat = 18
+    private let radius = Metrics.controlRadius
     
     var body: some View {
         Button(action: action) {
             content
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .pointerHighlight(shape)
-        .opacity(isDimmed ? 0.4 : 1)
+        .opacity(isDimmed ? dimming : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(value)
@@ -37,18 +39,18 @@ struct LedgerTile: View {
 // MARK: - Builder
 extension LedgerTile {
     private var content: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Metrics.spaceXXS) {
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(Color.zazuna.secondaryText)
                 .fitsOneLine()
             MoneyLabel(money: amount)
-                .font(.headline.monospaced())
+                .font(.headline.monospacedDigit())
                 .foregroundStyle(isIncome ? Color.zazuna.income : Color.zazuna.mainText)
         }
         .frame(maxWidth: .infinity, minHeight: Metrics.minRowHeight, alignment: .leading)
         .padding(.horizontal, Metrics.cardInset)
-        .padding(.vertical, 6)
+        .padding(.vertical, Metrics.spaceXS)
         .background(Color.zazuna.groupBackground, in: shape)
         .overlay {
             shape.strokeBorder(isSelected ? Color.zazuna.accent : Color.zazuna.clear, lineWidth: Metrics.selectionBorder)
@@ -59,6 +61,10 @@ extension LedgerTile {
 
 // MARK: - Logic
 extension LedgerTile {
+    private var dimming: Double {
+        contrast == .increased ? Metrics.contrastDimming : Metrics.labelDimming
+    }
+    
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
     }

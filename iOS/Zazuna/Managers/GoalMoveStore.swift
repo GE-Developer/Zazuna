@@ -10,6 +10,8 @@ import CoreData
 @MainActor
 @Observable
 final class GoalMoveStore {
+    @ObservationIgnored private var cached: (key: Int, value: MoveCache)?
+    
     var allMoves: [GoalMove] {
         let open = Set(goalStore.goals.map(\.id))
         return cache.all.filter { open.contains($0.goalID) }
@@ -21,13 +23,11 @@ final class GoalMoveStore {
     
     private var ownRevision = 0
     
-    @ObservationIgnored private var cached: (key: Int, value: MoveCache)?
-    
     private var cache: MoveCache {
         let key = revision
         if let cached, cached.key == key { return cached.value }
         
-        let entities = try? stack.fetch(GoalMoveEntity.self, sortedBy: newestFirst)
+        let entities = Log.store.attempt("Goal moves not loaded") { try stack.fetch(GoalMoveEntity.self, sortedBy: newestFirst) }
         let moves = entities?.compactMap(\.move) ?? []
         let value = MoveCache(
             all: moves,
@@ -45,8 +45,6 @@ final class GoalMoveStore {
             NSSortDescriptor(key: #keyPath(GoalMoveEntity.createdAt), ascending: false)
         ]
     }
-    
-    static let shared = GoalMoveStore()
     
     private let stack: CoreDataStack
     private let goalStore: GoalStore
@@ -94,10 +92,7 @@ final class GoalMoveStore {
     }
     
     func delete(_ move: GoalMove) throws {
-        guard let entity = try stack.first(GoalMoveEntity.self, id: move.id) else { return }
-        
-        stack.context.delete(entity)
-        try stack.save()
+        guard try stack.delete(GoalMoveEntity.self, id: move.id) else { return }
         refresh()
     }
     
@@ -140,7 +135,7 @@ final class GoalMoveStore {
             let move = GoalMoveEntity(context: stack.context)
             move.id = .incomePart(income: spend.id, goal: goalID)
             move.kind = GoalMoveKind.deposit.rawValue
-            move.createdAt = .now
+            move.createdAt = AppDependencies.now
             move.goal = goal
             move.income = entity
             stagePart(move, goal: goal, amount: amount, spend: spend, exchange: exchange)
@@ -174,6 +169,15 @@ final class GoalMoveStore {
         move.goalCode = code
         move.goalAmount = conversion.snapshot(of: amount, from: spend.currencyCode, to: code, exchange: exchange).map { $0 as NSDecimalNumber }
     }
+}
+
+// MARK: - Shared
+extension GoalMoveStore {
+    static var shared: GoalMoveStore {
+        AppDependencies.scoped?.moves ?? live
+    }
+    
+    private static let live = GoalMoveStore()
 }
 
 // MARK: - Cache

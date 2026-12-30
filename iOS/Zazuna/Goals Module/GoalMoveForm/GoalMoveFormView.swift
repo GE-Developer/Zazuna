@@ -14,15 +14,15 @@ struct GoalMoveFormView: View {
     
     @FocusState private var focus: InputField?
     
-    init(move: GoalMove) {
-        _vm = State(initialValue: GoalMoveFormViewModel(move: move))
+    init(move: GoalMove, original: GoalMove? = nil, marks: Set<AIField> = []) {
+        _vm = State(initialValue: GoalMoveFormViewModel(move: move, original: original, marks: marks))
     }
     
     var body: some View {
         content
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
-            .goalMoveAlerts(vm.actions)
+            .toolbar { FormPrincipal(title: vm.title, subtitle: vm.subtitle) }
+            .actionAlerts(vm.actions)
             .closeWhenDeleted(vm.isDeleted)
     }
 }
@@ -31,42 +31,36 @@ struct GoalMoveFormView: View {
 extension GoalMoveFormView {
     private var content: some View {
         Form {
+            AmountHero(titles: vm.titles, isIncome: vm.isDeposit, hint: vm.hint, amount: $vm.amount, currency: $vm.move.currencyCode, focus: $focus) {
+                kind
+            }
+            
             PreviewSection {
                 GoalRow(item: vm.previewItem)
             }
             
-            kind
-            AmountSection(titles: vm.titles, isIncome: vm.isDeposit, hint: vm.hint, amount: $vm.amount, currency: $vm.move.currencyCode, focus: $focus)
-            date
-            NoteSection(title: vm.titles.note, text: $vm.move.note, focus: $focus) {}
+            DateSection(title: vm.titles.date, latest: vm.today, hint: vm.hints.date, date: $vm.move.day)
+            NoteSection(title: vm.titles.note, text: $vm.move.note, focus: $focus)
             
             if !vm.isNew {
-                DeleteSection(title: vm.deleteTitle, action: vm.requestDelete)
+                DeleteSection(title: vm.deleteTitle, action: { vm.requestDelete() })
             }
         }
-        .inputForm(focus: $focus, titles: vm.titles, canSave: vm.canSave, hasChanges: vm.hasChanges, save: vm.save) { dismiss() }
+        .inputForm(
+            focus: $focus,
+            titles: vm.titles,
+            canSave: vm.canSave,
+            hasChanges: vm.hasChanges,
+            currency: $vm.move.currencyCode,
+            save: { vm.save() }
+        ) {
+            dismiss()
+        }
     }
     
     private var kind: some View {
-        Section {
-            SegmentedPicker(title: vm.kindTitle, values: GoalMoveKind.allCases, selection: $vm.kind, label: vm.kindLabel)
-                .accessibilityLabel(vm.kindTitle)
-        }
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.zazuna.clear)
-    }
-    
-    private var date: some View {
-        Section {
-            DatePicker(vm.titles.date, selection: $vm.move.day, in: ...vm.today, displayedComponents: .date)
-                .rowHeight(.field)
-        }
-        .listRowBackground(Color.zazuna.groupBackground)
-    }
-    
-    private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            FormPrincipal(title: vm.title, subtitle: vm.subtitle)
-        }
+        SegmentedPicker(title: vm.kindTitle, values: GoalMoveKind.allCases, selection: $vm.kind, label: { vm.kindLabel($0) })
+            .accessibilityLabel(vm.kindTitle)
+            .padding(.horizontal, -Metrics.listMargin)
     }
 }

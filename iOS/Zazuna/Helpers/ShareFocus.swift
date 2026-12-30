@@ -22,7 +22,7 @@ final class ShareFocus {
     
     func toggle(_ share: CostShare) {
         id = id == share.id ? nil : share.id
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func clear() {

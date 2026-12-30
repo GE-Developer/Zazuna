@@ -20,13 +20,7 @@ final class AuthManager {
     }
     
     var gate: AuthGate {
-        switch state {
-        case .checking: .checking
-        case .signedOut: .signingIn
-        case .signedIn where isFinishingSignUp: .signingIn
-        case .signedIn where needsPassword: .needsPassword
-        case .signedIn: .signedIn
-        }
+        AuthGate(state: state, isFinishingSignUp: isFinishingSignUp, needsPassword: needsPassword)
     }
     
     var notice: AuthNotice?
@@ -51,6 +45,7 @@ final class AuthManager {
     private let client = SupabaseService.client
     private let userData = UserDataManager.shared
     private let profile = ProfileManager.shared
+    private let store = StoreManager.shared
     private let account = AccountService()
     private let accountStatus = AccountStatusService()
     private let keychain = DeviceKeychainStorage()
@@ -71,7 +66,10 @@ final class AuthManager {
     private let defaults = UserDefaults.standard
     
     private init() {}
-    
+}
+
+// MARK: - Session
+extension AuthManager {
     func start() {
         guard observeTask == nil else { return }
         observeTask = Task { [weak self] in
@@ -91,6 +89,122 @@ final class AuthManager {
         }
     }
     
+    func hasUnsyncedChanges() async -> Bool {
+        await !userData.flush()
+    }
+    
+    func signOut(keepsData: Bool = false) async {
+        deactivate(keepsData: keepsData)
+        await Log.account.attempt("Session not closed") { try await client.auth.signOut(scope: .local) }
+    }
+    
+    private func handle(_ event: AuthChangeEvent, session: Session?) {
+        switch AuthEventRule.step(for: Self.kind(of: event), sessionUserID: session?.user.id, currentUserID: userID, state: state) {
+        case .resume:
+            session.map { activate($0.user) }
+            revalidateIfNeeded()
+        case .signOutKeepingData:
+            deactivate(keepsData: true)
+            if userData.hasKeptChanges, notice == nil {
+                notice = .sessionEndedWithChanges
+            }
+            checkKeptAccount()
+        case .activate:
+            session.map { activate($0.user) }
+        case .updateDetails:
+            session.map { updateDetails($0.user) }
+        case .endSession:
+            endSession(.sessionEnded)
+        case .endStraySession:
+            endSession(.sessionEnded)
+            purgeStraySession()
+        case .ignore:
+            break
+        }
+        if let session, session.user.id == userID {
+            lastAccessToken = session.accessToken
+        }
+    }
+    
+    private func activate(_ user: User) {
+        updateDetails(user)
+        needsPassword = user.email != nil && defaults.string(forKey: pendingPasswordKey) == user.email
+        if userID != user.id {
+            userID = user.id
+            lastValidation = nil
+            SupabaseService.setOwner(user.id)
+            userData.activate(userID: user.id, createdAt: user.createdAt)
+            forgetKeptToken()
+        }
+        if let email = user.email {
+            applySignUpName(for: email)
+        }
+        state = .signedIn
+    }
+    
+    private func updateDetails(_ user: User) {
+        email = user.email
+        let identities = user.identities ?? []
+        let providers = Set(identities.map(\.provider))
+        isAppleAccount = providers.contains(appleProvider)
+        hasPassword = providers.contains(emailProvider)
+        let apple = identities.first { $0.provider == appleProvider }
+        appleUserID = apple.map { $0.identityData?[appleSubject]?.stringValue ?? $0.id }
+    }
+    
+    private func deactivate(keepsData: Bool = false) {
+        userID = nil
+        email = nil
+        isAppleAccount = false
+        hasPassword = false
+        appleUserID = nil
+        lastAccessToken = nil
+        needsPassword = false
+        lastValidation = nil
+        SupabaseService.setOwner(nil)
+        userData.deactivate(keepsFiles: keepsData)
+        if !userData.hasKeptData {
+            forgetKeptToken()
+        }
+        state = .signedOut
+    }
+    
+    private func endSession(_ reason: AuthNotice) {
+        guard state != .signedOut else { return }
+        let wasSignedIn = state == .signedIn
+        let token = lastAccessToken
+        deactivate(keepsData: true)
+        if let token, userData.hasKeptData {
+            StorageQueue.run { [keychain, keptTokenKey] in
+                Log.account.attempt("Kept token not saved") { try keychain.store(key: keptTokenKey, value: Data(token.utf8)) }
+            }
+        }
+        if reason == .sessionEnded, let token {
+            confirmDeletion(token: token, notifies: wasSignedIn)
+        } else if wasSignedIn {
+            notice = reason
+        }
+    }
+    
+    private func purgeStraySession() {
+        Task { [weak self] in
+            await Log.account.attempt("Stray session not closed") { try await self?.client.auth.signOut(scope: .local) }
+        }
+    }
+    
+    private static func kind(of event: AuthChangeEvent) -> AuthEventKind {
+        switch event {
+        case .initialSession: .initialSession
+        case .signedIn: .signedIn
+        case .tokenRefreshed, .userUpdated, .mfaChallengeVerified: .refreshed
+        case .signedOut, .userDeleted: .signedOut
+        case .passwordRecovery: .ignored
+        }
+    }
+}
+
+// MARK: - Sign up
+extension AuthManager {
     func signUp(email: String, password: String, name: String) async throws(AuthFlowError) -> Bool {
         rememberSignUpName(name, for: email)
         let client = client
@@ -160,6 +274,42 @@ final class AuthManager {
         }
     }
     
+    private func keepPassword(_ password: String, for userID: UUID) async -> Bool {
+        let client = client
+        for delay in passwordRetryDelays {
+            try? await Task.sleep(for: delay)
+            guard client.auth.currentUser?.id == userID else { return false }
+            do {
+                _ = try await perform {
+                    try await client.auth.update(user: UserAttributes(password: password))
+                }
+                return true
+            } catch {
+                if error == .samePassword { return true }
+            }
+        }
+        return false
+    }
+    
+    private func rememberSignUpName(_ name: String, for email: String) {
+        let value = AuthValidator.normalizedName(name)
+        guard !value.isEmpty else {
+            defaults.removeObject(forKey: signUpNameKey)
+            return
+        }
+        defaults.set([email.lowercased(): value], forKey: signUpNameKey)
+    }
+    
+    private func applySignUpName(for email: String) {
+        let names = defaults.dictionary(forKey: signUpNameKey) as? [String: String] ?? [:]
+        guard let name = names[email.lowercased()] else { return }
+        defaults.removeObject(forKey: signUpNameKey)
+        profile.applyName(given: name, family: nil)
+    }
+}
+
+// MARK: - Sign in
+extension AuthManager {
     func signIn(email: String, password: String) async throws(AuthFlowError) {
         let client = client
         let wasPending = defaults.string(forKey: pendingPasswordKey) == email
@@ -198,7 +348,10 @@ final class AuthManager {
             profile.acceptTerms()
         }
     }
-    
+}
+
+// MARK: - Password
+extension AuthManager {
     func requestPasswordReset(email: String) async throws(AuthFlowError) {
         let client = client
         try await perform {
@@ -274,6 +427,38 @@ final class AuthManager {
         }
     }
     
+    private func recoveryClient(email: String, code: String) async throws(AuthFlowError) -> SupabaseClient {
+        if let recovery, recovery.email == email, recovery.code == code {
+            return recovery.client
+        }
+        dropRecovery()
+        let ephemeral = SupabaseService.makeEphemeralClient()
+        _ = try await perform(timeout: codeTimeout) {
+            try await ephemeral.auth.verifyOTP(email: email, token: code, type: .recovery)
+        }
+        recovery = RecoverySession(email: email, code: code, client: ephemeral)
+        return ephemeral
+    }
+    
+    private func dropRecovery() {
+        guard let stale = recovery?.client else { return }
+        recovery = nil
+        Task {
+            try? await stale.auth.signOut(scope: .local)
+        }
+    }
+    
+    private func clearPendingPassword(email: String?) {
+        guard let email, defaults.string(forKey: pendingPasswordKey) == email else { return }
+        defaults.removeObject(forKey: pendingPasswordKey)
+        if self.email == email {
+            needsPassword = false
+        }
+    }
+}
+
+// MARK: - Apple linking
+extension AuthManager {
     func linkApple(_ credential: AppleCredential) async throws(AuthFlowError) {
         guard !isAppleAccount else { return }
         let client = client
@@ -310,16 +495,10 @@ final class AuthManager {
             _ = try? await client.auth.refreshSession()
         }
     }
-    
-    func hasUnsyncedChanges() async -> Bool {
-        await !userData.flush()
-    }
-    
-    func signOut(keepsData: Bool = false) async {
-        deactivate(keepsData: keepsData)
-        try? await client.auth.signOut(scope: .local)
-    }
-    
+}
+
+// MARK: - Validation
+extension AuthManager {
     func revalidate() async {
         startValidation()
         await validationTask?.value
@@ -335,6 +514,59 @@ final class AuthManager {
         revalidate(olderThan: validationInterval)
     }
     
+    private func handleDenial(isBanned: Bool) {
+        if isBanned {
+            startValidation()
+        } else {
+            revalidate(olderThan: denialInterval)
+        }
+    }
+    
+    private func revalidate(olderThan interval: Duration) {
+        if let lastValidation, ContinuousClock.now - lastValidation < interval { return }
+        startValidation()
+    }
+    
+    private func startValidation() {
+        guard state == .signedIn, validationTask == nil else { return }
+        validationTask = Task { [weak self] in
+            await self?.validateSessionOnServer()
+            self?.validationTask = nil
+        }
+    }
+    
+    private func validateSessionOnServer() async {
+        let client = client
+        let expected = userID
+        do {
+            _ = try await Timeout.run(after: requestTimeout) {
+                try await client.auth.refreshSession()
+            }
+            if userID == expected {
+                lastValidation = .now
+            }
+        } catch let error as AuthError {
+            guard Self.isRevoked(error), userID == expected else { return }
+            Log.account.failure("Session revoked", error, code: error.errorCode.rawValue)
+            endSession(error.errorCode == .userBanned ? .banned : .sessionEnded)
+            try? await client.auth.signOut(scope: .local)
+        } catch {
+            return
+        }
+    }
+    
+    private static func isRevoked(_ error: AuthError) -> Bool {
+        if case .sessionMissing = error { return true }
+        let revoked: [ErrorCode] = [
+            .sessionNotFound, .sessionExpired, .userNotFound, .userBanned,
+            .refreshTokenNotFound, .refreshTokenAlreadyUsed
+        ]
+        return revoked.contains(error.errorCode)
+    }
+}
+
+// MARK: - Account deletion
+extension AuthManager {
     func deleteAccount(password: String?, appleAuthorizationCode: String?) async throws(AuthFlowError) {
         do {
             try await removeAccount(password: password, appleAuthorizationCode: appleAuthorizationCode)
@@ -378,199 +610,12 @@ final class AuthManager {
                 if account.needsRevalidation(error) {
                     startValidation()
                 }
+                Log.account.failure("Account not deleted", error, code: account.failureCode(of: error))
                 throw account.reason(for: error)
             }
             appleRevoked = appleAuthorizationCode == nil ? nil : false
         }
         await finishDeletion(of: userID, appleRevoked: appleRevoked)
-    }
-    
-    private func handle(_ event: AuthChangeEvent, session: Session?) {
-        switch event {
-        case .initialSession:
-            guard let session else {
-                deactivate(keepsData: true)
-                if userData.hasKeptChanges, notice == nil {
-                    notice = .sessionEndedWithChanges
-                }
-                checkKeptAccount()
-                return
-            }
-            activate(session.user)
-            revalidateIfNeeded()
-        case .signedIn:
-            guard let session else { return }
-            activate(session.user)
-        case .tokenRefreshed, .userUpdated, .mfaChallengeVerified:
-            guard let session else { return }
-            if state == .checking {
-                activate(session.user)
-            } else if userID == session.user.id {
-                updateDetails(session.user)
-            } else {
-                endSession(.sessionEnded)
-                purgeStraySession()
-            }
-        case .signedOut, .userDeleted:
-            endSession(.sessionEnded)
-        case .passwordRecovery:
-            break
-        }
-        if let session, session.user.id == userID {
-            lastAccessToken = session.accessToken
-        }
-    }
-    
-    private func perform<Value: Sendable>(
-        timeout: Duration? = nil,
-        _ operation: @escaping @Sendable () async throws -> Value
-    ) async throws(AuthFlowError) -> Value {
-        do {
-            return try await Timeout.run(after: timeout ?? authTimeout, operation: operation)
-        } catch {
-            throw AuthFlowError.map(error)
-        }
-    }
-    
-    private func recoveryClient(email: String, code: String) async throws(AuthFlowError) -> SupabaseClient {
-        if let recovery, recovery.email == email, recovery.code == code {
-            return recovery.client
-        }
-        dropRecovery()
-        let ephemeral = SupabaseService.makeEphemeralClient()
-        _ = try await perform(timeout: codeTimeout) {
-            try await ephemeral.auth.verifyOTP(email: email, token: code, type: .recovery)
-        }
-        recovery = RecoverySession(email: email, code: code, client: ephemeral)
-        return ephemeral
-    }
-    
-    private func dropRecovery() {
-        guard let stale = recovery?.client else { return }
-        recovery = nil
-        Task {
-            try? await stale.auth.signOut(scope: .local)
-        }
-    }
-    
-    private func clearPendingPassword(email: String?) {
-        guard let email, defaults.string(forKey: pendingPasswordKey) == email else { return }
-        defaults.removeObject(forKey: pendingPasswordKey)
-        if self.email == email {
-            needsPassword = false
-        }
-    }
-    
-    private func keepPassword(_ password: String, for userID: UUID) async -> Bool {
-        let client = client
-        for delay in passwordRetryDelays {
-            try? await Task.sleep(for: delay)
-            guard client.auth.currentUser?.id == userID else { return false }
-            do {
-                _ = try await perform {
-                    try await client.auth.update(user: UserAttributes(password: password))
-                }
-                return true
-            } catch {
-                if error == .samePassword { return true }
-            }
-        }
-        return false
-    }
-    
-    private func rememberSignUpName(_ name: String, for email: String) {
-        let value = AuthValidator.normalizedName(name)
-        guard !value.isEmpty else {
-            defaults.removeObject(forKey: signUpNameKey)
-            return
-        }
-        defaults.set([email.lowercased(): value], forKey: signUpNameKey)
-    }
-    
-    private func applySignUpName(for email: String) {
-        let names = defaults.dictionary(forKey: signUpNameKey) as? [String: String] ?? [:]
-        guard let name = names[email.lowercased()] else { return }
-        defaults.removeObject(forKey: signUpNameKey)
-        profile.applyName(given: name, family: nil)
-    }
-    
-    private func activate(_ user: User) {
-        updateDetails(user)
-        needsPassword = user.email != nil && defaults.string(forKey: pendingPasswordKey) == user.email
-        if userID != user.id {
-            userID = user.id
-            lastValidation = nil
-            SupabaseService.setOwner(user.id)
-            userData.activate(userID: user.id)
-            forgetKeptToken()
-        }
-        if let email = user.email {
-            applySignUpName(for: email)
-        }
-        state = .signedIn
-    }
-    
-    private func updateDetails(_ user: User) {
-        email = user.email
-        let identities = user.identities ?? []
-        let providers = Set(identities.map(\.provider))
-        isAppleAccount = providers.contains(appleProvider)
-        hasPassword = providers.contains(emailProvider)
-        let apple = identities.first { $0.provider == appleProvider }
-        appleUserID = apple.map { $0.identityData?[appleSubject]?.stringValue ?? $0.id }
-    }
-    
-    private func deactivate(keepsData: Bool = false) {
-        userID = nil
-        email = nil
-        isAppleAccount = false
-        hasPassword = false
-        appleUserID = nil
-        lastAccessToken = nil
-        needsPassword = false
-        lastValidation = nil
-        SupabaseService.setOwner(nil)
-        userData.deactivate(keepsFiles: keepsData)
-        if !userData.hasKeptData {
-            forgetKeptToken()
-        }
-        state = .signedOut
-    }
-    
-    private func endSession(_ reason: AuthNotice) {
-        guard state != .signedOut else { return }
-        let wasSignedIn = state == .signedIn
-        let token = lastAccessToken
-        deactivate(keepsData: true)
-        if let token, userData.hasKeptData {
-            try? keychain.store(key: keptTokenKey, value: Data(token.utf8))
-        }
-        if reason == .sessionEnded, let token {
-            confirmDeletion(token: token, notifies: wasSignedIn)
-        } else if wasSignedIn {
-            notice = reason
-        }
-    }
-    
-    private func handleDenial(isBanned: Bool) {
-        if isBanned {
-            startValidation()
-        } else {
-            revalidate(olderThan: denialInterval)
-        }
-    }
-    
-    private func revalidate(olderThan interval: Duration) {
-        if let lastValidation, ContinuousClock.now - lastValidation < interval { return }
-        startValidation()
-    }
-    
-    private func startValidation() {
-        guard state == .signedIn, validationTask == nil else { return }
-        validationTask = Task { [weak self] in
-            await self?.validateSessionOnServer()
-            self?.validationTask = nil
-        }
     }
     
     private func isDeleted(token: String) async -> Bool {
@@ -590,36 +635,13 @@ final class AuthManager {
         }
     }
     
-    private func checkKeptAccount() {
-        guard state == .signedOut, userData.hasKeptData, let data = try? keychain.retrieve(key: keptTokenKey) else { return }
-        let token = String(decoding: data, as: UTF8.self)
-        Task { [weak self] in
-            guard let self, await accountStatus.isDeleted(token: token) == true else { return }
-            guard state == .signedOut, userID == nil else { return }
-            forgetNames()
-            userData.deactivate(keepsFiles: false)
-            forgetKeptToken()
-            if notice == nil || notice == .sessionEndedWithChanges || notice == .sessionEnded {
-                notice = .deleted
-            }
-        }
-    }
-    
-    private func forgetKeptToken() {
-        try? keychain.remove(key: keptTokenKey)
-    }
-    
-    private func forgetNames() {
-        appleNames.removeAll()
-        defaults.removeObject(forKey: signUpNameKey)
-    }
-    
     private func finishDeletion(of deletedUserID: UUID, appleRevoked: Bool?) async {
         guard userID == nil || userID == deletedUserID else { return }
         forgetNames()
         clearPendingPassword(email: email)
         notice = appleRevoked == false ? .appleStillLinked : .deleted
         await signOut()
+        store.accountDeleted(userID: deletedUserID)
     }
     
     private func confirmDeletion(token: String, notifies: Bool) {
@@ -628,9 +650,7 @@ final class AuthManager {
             let isGone = await isDeleted(token: token)
             guard userID == nil else { return }
             if isGone {
-                forgetNames()
-                userData.deactivate(keepsFiles: false)
-                forgetKeptToken()
+                forgetDeletedOwner()
             }
             if notifies, notice == nil {
                 notice = isGone ? .deleted : (userData.hasKeptChanges ? .sessionEndedWithChanges : .sessionEnded)
@@ -638,38 +658,54 @@ final class AuthManager {
         }
     }
     
-    private func purgeStraySession() {
-        Task { [weak self] in
-            try? await self?.client.auth.signOut(scope: .local)
+    private func checkKeptAccount() {
+        guard state == .signedOut, userData.hasKeptData else { return }
+        Task { [weak self, keychain, keptTokenKey] in
+            let data = await StorageQueue.value {
+                Log.account.attempt("Kept token not read") { try keychain.retrieve(key: keptTokenKey) } ?? nil
+            }
+            guard let data else { return }
+            let token = String(decoding: data, as: UTF8.self)
+            guard let self, await accountStatus.isDeleted(token: token) == true else { return }
+            guard state == .signedOut, userID == nil else { return }
+            forgetDeletedOwner()
+            if notice == nil || notice == .sessionEndedWithChanges || notice == .sessionEnded {
+                notice = .deleted
+            }
         }
     }
     
-    private func validateSessionOnServer() async {
-        let client = client
-        let expected = userID
+    private func forgetDeletedOwner() {
+        forgetNames()
+        store.ownerDeleted()
+        userData.deactivate(keepsFiles: false)
+        forgetKeptToken()
+    }
+    
+    private func forgetKeptToken() {
+        StorageQueue.run { [keychain, keptTokenKey] in
+            Log.account.attempt("Kept token not removed") { try keychain.remove(key: keptTokenKey) }
+        }
+    }
+    
+    private func forgetNames() {
+        appleNames.removeAll()
+        defaults.removeObject(forKey: signUpNameKey)
+    }
+}
+
+// MARK: - Requests
+extension AuthManager {
+    private func perform<Value: Sendable>(
+        timeout: Duration? = nil,
+        _ operation: @escaping @Sendable () async throws -> Value
+    ) async throws(AuthFlowError) -> Value {
         do {
-            _ = try await Timeout.run(after: requestTimeout) {
-                try await client.auth.refreshSession()
-            }
-            if userID == expected {
-                lastValidation = .now
-            }
-        } catch let error as AuthError {
-            guard Self.isRevoked(error), userID == expected else { return }
-            endSession(error.errorCode == .userBanned ? .banned : .sessionEnded)
-            try? await client.auth.signOut(scope: .local)
+            return try await Timeout.run(after: timeout ?? authTimeout, operation: operation)
         } catch {
-            return
+            Log.account.failure("Request failed", error, code: (error as? AuthError)?.errorCode.rawValue)
+            throw AuthFlowError.map(error)
         }
-    }
-    
-    private static func isRevoked(_ error: AuthError) -> Bool {
-        if case .sessionMissing = error { return true }
-        let revoked: [ErrorCode] = [
-            .sessionNotFound, .sessionExpired, .userNotFound, .userBanned,
-            .refreshTokenNotFound, .refreshTokenAlreadyUsed
-        ]
-        return revoked.contains(error.errorCode)
     }
 }
 

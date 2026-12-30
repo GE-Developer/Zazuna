@@ -13,6 +13,7 @@ import ImageIO
 @MainActor
 final class RemoteImageStore {
     private var loading: [String: Task<LoadedImage?, Never>] = [:]
+    private var generation = 0
     
     static let shared = RemoteImageStore()
     
@@ -43,6 +44,7 @@ final class RemoteImageStore {
     }
     
     func removeAll() {
+        generation += 1
         loading.values.forEach { $0.cancel() }
         loading = [:]
         memory.removeAllObjects()
@@ -50,9 +52,11 @@ final class RemoteImageStore {
     }
     
     func saveMissing(_ urls: Set<String>) async -> Bool {
+        let generation = self.generation
         var hasNew = false
         
         for url in urls where !FileManager.default.fileExists(atPath: fileURL(for: url).path(percentEncoded: false)) {
+            guard generation == self.generation else { return false }
             hasNew = await image(for: url) != nil || hasNew
         }
         
@@ -61,7 +65,7 @@ final class RemoteImageStore {
     
     func restoreSaved(_ urls: Set<String>) {
         for url in urls where cachedImage(for: url) == nil {
-            let saved = (try? Data(contentsOf: fileURL(for: url))).flatMap(Self.decode)
+            let saved = (try? Data(contentsOf: fileURL(for: url))).flatMap { Self.decode($0) }
             
             if let saved {
                 memory.setObject(saved.image, forKey: url as NSString)
@@ -82,13 +86,14 @@ final class RemoteImageStore {
     }
     
     nonisolated private static func load(_ url: String, file: URL) async -> LoadedImage? {
-        if let saved = (try? Data(contentsOf: file)).flatMap(decode) { return saved }
+        if let saved = (try? Data(contentsOf: file)).flatMap({ decode($0) }) { return saved }
         
         guard
             let address = URL(string: url),
             let (data, response) = try? await URLSession.shared.data(from: address),
             (response as? HTTPURLResponse)?.statusCode == 200,
-            let image = decode(data)
+            let image = decode(data),
+            !Task.isCancelled
         else { return nil }
         
         try? FileManager.default.createDirectory(

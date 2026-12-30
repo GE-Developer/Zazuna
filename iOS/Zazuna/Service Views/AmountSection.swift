@@ -8,12 +8,9 @@
 import SwiftUI
 
 struct AmountSection: View {
-    let titles: FormTitles
-    var title: String?
+    let title: String
     var isIncome = false
-    var isCurrencyShown = true
     var hint: String?
-    var field = InputField.amount
     
     @Binding var amount: AmountInput
     @Binding var currency: String
@@ -22,8 +19,8 @@ struct AmountSection: View {
     
     var body: some View {
         content
-            .onChange(of: amount.text, sanitize)
-            .onChange(of: currency, sanitize)
+            .onChange(of: amount.text) { sanitize() }
+            .onChange(of: currency) { sanitize() }
     }
 }
 
@@ -32,19 +29,15 @@ extension AmountSection {
     private var content: some View {
         Section {
             AmountRow(
-                title: title ?? titles.amount,
+                title: title,
                 placeholder: amount.placeholder,
                 unit: amount.unit(for: currency),
                 separator: amount.separator(for: currency),
                 isIncome: isIncome,
-                field: field,
+                field: .saved,
                 text: $amount.text,
                 focus: $focus
             )
-            
-            if isCurrencyShown {
-                CurrencyLink(title: titles.currency, selection: $currency)
-            }
         } footer: {
             FormHint(text: hint)
         }

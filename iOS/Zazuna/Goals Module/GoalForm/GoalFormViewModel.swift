@@ -38,7 +38,7 @@ final class GoalFormViewModel {
     }
     
     var previewItem: GoalItem {
-        factory.item(for: editedGoal, moves: previewMoves, today: .now)
+        factory.item(for: editedGoal, moves: previewMoves, today: AppDependencies.now)
     }
     
     var color: ShareColor {
@@ -49,33 +49,16 @@ final class GoalFormViewModel {
         !editedGoal.name.isEmpty
     }
     
-    var nameHint: String? {
-        editedGoal.name.isEmpty ? L10n("Goals.name.hint") : nil
-    }
-    
-    var targetHint: String? {
-        editedGoal.target == nil ? L10n("Goals.target.hint") : nil
-    }
-    
     var deadlineSummary: String? {
         guard let deadline = editedGoal.deadline else { return nil }
         
-        let months = L10n("\(calculator.monthCount(until: deadline, today: .now)) Goals.months")
-        guard let monthly = previewItem.monthlyNeed else { return months }
-        return months + "\n" + factory.monthlyText(monthly, code: goal.currencyCode)
+        let months = Calendar.zazuna.monthCount(until: deadline, today: AppDependencies.now)
+        return pace.summary(months: months, monthly: previewItem.monthlyNeed, code: goal.currencyCode)
     }
     
     var earliestDeadline: Date {
-        let today = Calendar.zazuna.startOfDay(for: .now)
+        let today = Calendar.zazuna.startOfDay(for: AppDependencies.now)
         return min(initialGoal.deadline ?? today, today)
-    }
-    
-    var unnamedTitle: String {
-        L10n("Goals.unnamed")
-    }
-    
-    var iconTitle: String {
-        L10n("PaymentForm.icon")
     }
     
     var targetTitle: String {
@@ -84,10 +67,6 @@ final class GoalFormViewModel {
     
     var initialTitle: String {
         L10n("Goals.initial")
-    }
-    
-    var initialHint: String {
-        L10n("Goals.initial.hint")
     }
     
     var deadlineTitle: String {
@@ -103,7 +82,7 @@ final class GoalFormViewModel {
     }
     
     private var canAdd: Bool {
-        !isNew || store.canAdd(isPremium: purchases.isPremium)
+        !isNew || store.canAdd
     }
     
     private var editedGoal: Goal {
@@ -132,31 +111,33 @@ final class GoalFormViewModel {
     
     private var defaultDeadline: Date {
         let calendar = Calendar.zazuna
-        return calendar.date(byAdding: .year, value: 1, to: calendar.startOfDay(for: .now)) ?? .now
+        let now = AppDependencies.now
+        return calendar.date(byAdding: .year, value: 1, to: calendar.startOfDay(for: now)) ?? now
     }
     
     let actions = GoalActions()
-    let titles = FormTitles()
+    let titles = CommonTitles()
     let isNew: Bool
+    let hints: AIMarkHints
     
     private let initialGoal: Goal
     private let store = GoalStore.shared
     private let moveStore = GoalMoveStore.shared
-    private let purchases = PurchaseManager.shared
     private let haptics = HapticsManager.shared
     private let factory = GoalItemFactory()
-    private let calculator = GoalCalculator()
+    private let pace = PaceFormatter()
     
-    init(goal: Goal) {
+    init(goal: Goal, saved: Decimal? = nil, marks: Set<AIField> = []) {
         self.goal = goal
+        hints = AIMarkHints(marks: marks)
         initialGoal = goal
         isNew = GoalStore.shared.goal(id: goal.id) == nil && !GoalStore.shared.lockedGoals.contains { $0.id == goal.id }
         target = AmountInput(goal.target)
-        initial = AmountInput(nil)
+        initial = AmountInput(isNew ? saved : nil)
     }
     
     func selectionChanged() {
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func requestDelete() {

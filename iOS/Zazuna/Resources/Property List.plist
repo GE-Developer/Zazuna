@@ -2,27 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>App ID</key>
-	<string>6840600334</string>
-	<key>Developer Link</key>
-	<string>https://ge-developer.tilda.ws</string>
 	<key>Exchange Rates Mirror URL</key>
 	<string>https://latest.currency-api.pages.dev/v1/currencies/usd.min.json</string>
 	<key>Exchange Rates URL</key>
 	<string>https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json</string>
 	<key>Icon Search URL</key>
 	<string>https://itunes.apple.com/search</string>
-	<key>Lifetime Purchase</key>
-	<string>zazuna.premium.lifetime</string>
-	<key>Monthly Subscription</key>
-	<string>zazuna.premium.monthly</string>
-	<key>Privacy Policy</key>
-	<string>https://ge-developer.github.io/Zazuna/privacy.html</string>
+	<key>RevenueCat API Key</key>
+	<string>appl_yPcPBZtAVnpLSeZcYNZtXofaFaV</string>
 	<key>Supabase Key</key>
 	<string>sb_publishable_QielrjJ1D0CIzH_pBqsDMQ_qm2D8IYz</string>
 	<key>Supabase URL</key>
 	<string>https://qoydvklzbwqabfkzlllr.supabase.co</string>
-	<key>Terms of Use</key>
-	<string>https://www.apple.com/legal/internet-services/itunes/dev/stdeula/</string>
 </dict>
 </plist>

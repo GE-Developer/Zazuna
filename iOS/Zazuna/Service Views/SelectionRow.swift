@@ -28,7 +28,7 @@ struct SelectionRow<Icon: View>: View {
 // MARK: - Builder
 extension SelectionRow {
     private var content: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.spaceS) {
             ListRow(height: height) {
                 icon
             } title: {
@@ -47,7 +47,7 @@ extension SelectionRow {
     }
     
     private var titles: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Metrics.spaceXS) {
             Text(title)
                 .foregroundStyle(Color.zazuna.mainText)
                 .lineLimit(2)

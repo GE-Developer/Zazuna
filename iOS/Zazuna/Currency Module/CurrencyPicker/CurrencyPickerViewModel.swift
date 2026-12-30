@@ -10,37 +10,20 @@ import Foundation
 @MainActor
 @Observable
 final class CurrencyPickerViewModel {
-    var searchText = ""
-    var isSearching = false
-    
     var currencies: [Currency] {
-        guard !query.isEmpty else { return allCurrencies }
-        
-        return allCurrencies.filter { currency in
-            [currency.code, currency.name, currency.country ?? ""]
-                .contains { $0.localizedStandardContains(query) }
-        }
-    }
-    
-    var title: String {
-        L10n("Currency.title")
+        allCurrencies.filter { search.matches($0.code, $0.name, $0.country ?? "") }
     }
     
     var searchPrompt: String {
         L10n("Currency.Search.prompt")
     }
     
-    var emptyTitle: String {
-        L10n("Currency.Empty.title")
-    }
-    
     var emptyMessage: String {
         L10n("Currency.Empty.message")
     }
     
-    private var query: String {
-        searchText.trimmingCharacters(in: .whitespaces)
-    }
+    let search = SearchState()
+    let titles = CommonTitles()
     
     private let haptics = HapticsManager.shared
     private let allCurrencies: [Currency]
@@ -50,11 +33,16 @@ final class CurrencyPickerViewModel {
         let factory = CurrencyFactory(locale: LanguageManager.shared.locale)
         let codes = [manager.baseCode] + manager.codes.filter { $0 != manager.baseCode }
         
-        allCurrencies = codes.map(factory.currency)
+        allCurrencies = codes.map { factory.currency(for: $0) }
     }
     
     func didSelect() {
-        haptics.selectionChanged()
+        haptics.play(.selection)
+    }
+    
+    func isFollowing(_ selection: String?) -> Bool {
+        guard let selection else { return true }
+        return !allCurrencies.contains { $0.code == selection }
     }
     
     func title(for currency: Currency) -> String {

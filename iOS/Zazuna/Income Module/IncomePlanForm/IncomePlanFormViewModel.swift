@@ -44,33 +44,15 @@ final class IncomePlanFormViewModel {
     }
     
     var splitHint: String? {
-        choices.hint(free: splitFree, draft: split, code: plan.currencyCode, fallback: L10n("Goals.split.rule"))
-    }
-    
-    var splitTitle: String {
-        L10n("Goals.split")
+        choices.hint(free: splitFree, draft: split, code: plan.currencyCode)
     }
     
     var categories: [PaymentCategory] {
-        categoryStore.categories(of: .income)
-    }
-    
-    var previewItem: IncomePlanItem {
-        var preview = editedPlan
-        preview.name = preview.name.isEmpty ? L10n("Income.Plan.title") : preview.name
-        return factory.item(for: preview, received: [], today: .now)
-    }
-    
-    var nameHint: String? {
-        trimmedName.isEmpty ? L10n("Income.Plan.name.hint") : nil
+        recency.ordered(categoryStore.categories(of: .income))
     }
     
     var splitTexts: [String] {
         split.texts
-    }
-    
-    var amountHint: String? {
-        amount.value == nil ? L10n("Income.Plan.amount.hint") : nil
     }
     
     var firstDateTitle: String {
@@ -100,26 +82,29 @@ final class IncomePlanFormViewModel {
     }
     
     let actions = IncomePlanActions()
-    let titles = FormTitles()
+    let titles = CommonTitles()
     let isNew: Bool
+    let hints: AIMarkHints
     
     private let initialPlan: IncomePlan
+    private let recency: CategoryRecency
     private let store = IncomePlanStore.shared
     private let categoryStore = CategoryStore.shared
     private let haptics = HapticsManager.shared
-    private let factory = IncomeItemFactory()
     private let choices = GoalSplitChoices()
     
-    init(plan: IncomePlan) {
+    init(plan: IncomePlan, marks: Set<AIField> = []) {
         self.plan = plan
+        hints = AIMarkHints(marks: marks)
         initialPlan = plan
+        recency = CategoryRecency(uses: IncomePlanStore.shared.plans.map { ($0.categoryID, $0.createdAt) })
         isNew = store.plan(id: plan.id) == nil
         amount = AmountInput(plan.amount)
         split = GoalSplitDraft(GoalSplitChoices().planShares(plan.goalSplits))
     }
     
     func selectionChanged() {
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func requestDelete() {
@@ -129,7 +114,7 @@ final class IncomePlanFormViewModel {
     func selectGoal(_ goal: Goal) {
         split.toggle(goal.id)
         rebalanceSplit()
-        haptics.selectionChanged()
+        haptics.play(.selection)
     }
     
     func rebalanceSplit() {

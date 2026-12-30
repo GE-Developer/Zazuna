@@ -20,10 +20,6 @@ enum SyncValue: Codable, Hashable, Sendable {
         if case .string(let value) = self { value } else { nil }
     }
     
-    var int: Int64? {
-        if case .int(let value) = self { value } else { nil }
-    }
-    
     var bool: Bool? {
         if case .bool(let value) = self { value } else { nil }
     }

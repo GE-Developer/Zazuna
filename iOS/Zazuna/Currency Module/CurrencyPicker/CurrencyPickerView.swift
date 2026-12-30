@@ -27,9 +27,9 @@ struct CurrencyPickerView: View {
     
     var body: some View {
         content
-            .navigationTitle(follow?.screenTitle ?? vm.title)
+            .navigationTitle(follow?.screenTitle ?? vm.titles.currency)
             .navigationBarTitleDisplayMode(.inline)
-            .pinnedSearch(text: $vm.searchText, isPresented: $vm.isSearching, prompt: vm.searchPrompt)
+            .pinnedSearch(vm.search, prompt: vm.searchPrompt)
     }
 }
 
@@ -37,7 +37,7 @@ struct CurrencyPickerView: View {
 extension CurrencyPickerView {
     private var content: some View {
         List {
-            if let follow, vm.searchText.isEmpty {
+            if let follow, vm.search.text.isEmpty {
                 followSection(follow)
             }
             
@@ -52,7 +52,7 @@ extension CurrencyPickerView {
     private var emptyState: some View {
         EmptyStateView(
             image: Image.system.search,
-            title: vm.emptyTitle,
+            title: vm.titles.noResults,
             message: vm.emptyMessage
         )
     }
@@ -76,7 +76,7 @@ extension CurrencyPickerView {
     
     private func followSection(_ follow: CurrencyFollow) -> some View {
         Section {
-            SelectionRow(title: follow.title, subtitle: follow.subtitle, isSelected: selection.map { code in !vm.currencies.contains { $0.code == code } } ?? true) {
+            SelectionRow(title: follow.title, subtitle: follow.subtitle, isSelected: vm.isFollowing(selection)) {
                 select(nil)
             } icon: {
                 Image.system.currency
@@ -84,6 +84,8 @@ extension CurrencyPickerView {
                     .foregroundStyle(Color.zazuna.accent)
                     .accessibilityHidden(true)
             }
+        } footer: {
+            FormHint(text: follow.footer)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
@@ -106,6 +108,6 @@ extension CurrencyPickerView {
     private func select(_ currency: Currency?) {
         selection = currency?.code
         vm.didSelect()
-        $vm.isSearching.endSearch { dismiss() }
+        vm.search.end { dismiss() }
     }
 }

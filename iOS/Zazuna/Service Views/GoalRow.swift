@@ -9,15 +9,11 @@ import SwiftUI
 
 struct GoalRow: View {
     let item: GoalItem
-    var placeholder = ""
-    var placeholderLabel = ""
-    
-    private let progressHeight: CGFloat = 4
     
     var body: some View {
         content
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(isNameEmpty ? placeholderLabel : item.accessibilityLabel)
+            .accessibilityLabel(item.accessibilityLabel)
     }
 }
 
@@ -28,13 +24,13 @@ extension GoalRow {
             ListRow(height: .avatar, valueShare: Metrics.moneyShare) {
                 TintedIcon(image: Image.system.goal(item.goal.icon), color: iconColor)
             } title: {
-                RowTitles(title: isNameEmpty ? placeholder : item.goal.name, subtitle: item.subtitle, subtitleColor: subtitleColor)
+                RowTitles(title: item.goal.name, subtitle: item.subtitle, subtitleColor: subtitleColor)
             } value: {
                 RowValue(money: item.saved, subtitle: item.targetText, moneyColor: moneyColor)
             }
             
             if let progress = item.progress {
-                ProgressLine(fraction: progress, color: progressColor, height: progressHeight)
+                ProgressLine(fraction: progress, color: progressColor, height: Metrics.rowProgressHeight)
                     .padding(.leading, Metrics.iconSlot + Metrics.iconSpacing)
             }
         }
@@ -43,10 +39,6 @@ extension GoalRow {
 
 // MARK: - Logic
 extension GoalRow {
-    private var isNameEmpty: Bool {
-        item.goal.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-    
     private var iconColor: ShareColor {
         item.status == .completed ? .category(index: nil) : item.color
     }

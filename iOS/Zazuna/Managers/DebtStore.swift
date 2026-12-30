@@ -18,27 +18,22 @@ final class DebtStore {
         PremiumRules.available(unpaid, limit: PremiumRules.freeDebts, isPremium: purchases.isPremium)
     }
     
-    var repaidDebts: [Debt] {
-        stored.filter { calculator.isRepaid($0, repaid: repaid(of: $0.id)) }
-    }
-    
     var lockedDebts: [Debt] {
         Array(unpaid.dropFirst(activeDebts.count))
     }
     
-    var hasDebts: Bool {
-        !stored.isEmpty
+    var canAdd: Bool {
+        PremiumRules.canAddDebt(to: activeDebts.count, isPremium: purchases.isPremium)
     }
     
+    private(set) var repaidDebts: [Debt] = []
     private(set) var lastAdded: Debt?
     private(set) var revision = 0
     
     private var stored: [Debt] = []
+    private var unpaid: [Debt] = []
     private var paymentsByDebt: [UUID: [DebtPayment]] = [:]
-    
-    private var unpaid: [Debt] {
-        stored.filter { !calculator.isRepaid($0, repaid: repaid(of: $0.id)) }
-    }
+    private var repaidSums: [UUID: Decimal] = [:]
     
     private var newestFirst: [NSSortDescriptor] {
         [
@@ -47,16 +42,19 @@ final class DebtStore {
         ]
     }
     
-    static let shared = DebtStore()
-    
     private let stack: CoreDataStack
-    private let purchases = PurchaseManager.shared
+    private let purchases: PurchaseManager
     private let calculator = DebtCalculator()
     
-    init(stack: CoreDataStack = .shared) {
+    init(stack: CoreDataStack = .shared, purchases: PurchaseManager = .shared) {
         self.stack = stack
-        try? reload()
+        self.purchases = purchases
+        refresh()
         stack.observeChanges { [weak self] in self?.refresh() }
+    }
+    
+    func hasDebts(_ kind: DebtKind) -> Bool {
+        stored.contains { $0.kind == kind }
     }
     
     func debt(id: UUID?) -> Debt? {
@@ -84,7 +82,7 @@ final class DebtStore {
     }
     
     func repaid(of debtID: UUID) -> Decimal {
-        calculator.repaid(by: paymentsByDebt[debtID] ?? [])
+        repaidSums[debtID] ?? 0
     }
     
     func isRepaid(_ debtID: UUID) -> Bool {
@@ -95,12 +93,20 @@ final class DebtStore {
         isRepaid(debt.id) && !calculator.isRepaid(debt, repaid: repaid)
     }
     
-    func color(of id: UUID) -> ShareColor {
-        .goal(stored.firstIndex { $0.id == id } ?? stored.count)
+    func allowsReopening(_ debt: Debt, repaid: Decimal) -> Bool {
+        !reopens(debt, repaid: repaid) || canAdd
     }
     
-    func canAdd(isPremium: Bool) -> Bool {
-        PremiumRules.canAddDebt(to: activeDebts.count, isPremium: isPremium)
+    func keepingRepaidCurrency(_ proposal: Debt) -> Debt {
+        guard let stored = debt(id: proposal.id), hasPayments(proposal.id) else { return proposal }
+        
+        var kept = proposal
+        kept.currencyCode = stored.currencyCode
+        return kept
+    }
+    
+    func color(of debt: Debt) -> ShareColor {
+        .goal(stored.firstIndex { $0.id == debt.id } ?? stored.count)
     }
     
     func save(_ debt: Debt, initial payment: DebtPayment? = nil) throws {
@@ -122,10 +128,7 @@ final class DebtStore {
     }
     
     func delete(_ debt: Debt) throws {
-        guard let entity = try stack.first(DebtEntity.self, id: debt.id) else { return }
-        
-        stack.context.delete(entity)
-        try stack.save()
+        guard try stack.delete(DebtEntity.self, id: debt.id) else { return }
         try reload()
     }
     
@@ -141,15 +144,12 @@ final class DebtStore {
     }
     
     func delete(_ payment: DebtPayment) throws {
-        guard let entity = try stack.first(DebtPaymentEntity.self, id: payment.id) else { return }
-        
-        stack.context.delete(entity)
-        try stack.save()
+        guard try stack.delete(DebtPaymentEntity.self, id: payment.id) else { return }
         try reload()
     }
     
     func refresh() {
-        try? reload()
+        Log.store.attempt("Debts not loaded") { try reload() }
     }
     
     private func reload() throws {
@@ -159,6 +159,18 @@ final class DebtStore {
         
         let payments = try stack.fetch(DebtPaymentEntity.self, sortedBy: newestFirst).compactMap(\.payment)
         paymentsByDebt = Dictionary(grouping: payments, by: \.debtID)
+        repaidSums = paymentsByDebt.mapValues { calculator.repaid(by: $0) }
+        unpaid = stored.filter { !calculator.isRepaid($0, repaid: repaid(of: $0.id)) }
+        repaidDebts = stored.filter { calculator.isRepaid($0, repaid: repaid(of: $0.id)) }
         revision += 1
     }
+}
+
+// MARK: - Shared
+extension DebtStore {
+    static var shared: DebtStore {
+        AppDependencies.scoped?.debts ?? live
+    }
+    
+    private static let live = DebtStore()
 }

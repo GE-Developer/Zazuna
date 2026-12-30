@@ -13,5 +13,14 @@ struct CashflowBar: Identifiable, Hashable {
     let group: String
     let value: Double
     let color: ShareColor?
-    var isSetAside = false
+    let isSetAside: Bool
+    
+    init(id: String, month: Date, group: String, value: Double, color: ShareColor?, isSetAside: Bool = false) {
+        self.id = id
+        self.month = month
+        self.group = group
+        self.value = value
+        self.color = color
+        self.isSetAside = isSetAside
+    }
 }

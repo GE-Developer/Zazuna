@@ -9,25 +9,24 @@ import Foundation
 
 @MainActor
 @Observable
-final class CategoriesViewModel {
+final class CategoriesViewModel: DeletionActions {
     var name = ""
     var isShowingEditor = false
     
     var categories: [PaymentCategory] {
-        store.categories(of: kind)
+        store.categories(of: kind).filter { !deletingIDs.contains($0.id) }
     }
     
     var editorTitle: String {
-        editedCategory == nil ? L10n("Categories.Editor.add") : renameTitle
+        editedCategory == nil ? addTitle : renameTitle
     }
     
     var canSave: Bool {
-        guard !trimmedName.isEmpty, !isSame(trimmedName, as: L10n("Payments.Section.noCategory")) else { return false }
-        
-        return !store.categories(of: kind).contains {
-            $0.id != editedCategory?.id
-            && isSame($0.title, as: trimmedName)
-        }
+        rule.isValid(name, kind: kind, among: store.categories, editing: editedCategory?.id)
+    }
+    
+    var changes: ChangeRunner {
+        actions.changes
     }
     
     var title: String {
@@ -38,10 +37,6 @@ final class CategoriesViewModel {
         kind.pluralTitle
     }
     
-    var closeTitle: String {
-        L10n("Settings.close")
-    }
-    
     var renameTitle: String {
         L10n("Categories.Editor.rename")
     }
@@ -50,20 +45,12 @@ final class CategoriesViewModel {
         L10n("Categories.Editor.message")
     }
     
-    var namePlaceholder: String {
-        L10n("Categories.Editor.name")
-    }
-    
     var addTitle: String {
         L10n("Categories.Editor.add")
     }
     
     var saveTitle: String {
-        editedCategory == nil ? L10n("Payments.Action.add") : L10n("PaymentForm.save")
-    }
-    
-    var cancelTitle: String {
-        L10n("Payments.Action.cancel")
+        editedCategory == nil ? titles.add : titles.save
     }
     
     var emptyTitle: String {
@@ -77,17 +64,18 @@ final class CategoriesViewModel {
     private(set) var didCreate = false
     
     private var editedCategory: PaymentCategory?
+    private var deletingIDs: Set<UUID> = []
     
-    private var trimmedName: String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-    
-    let changes = ChangeRunner()
     let deletion = DeleteRequest<PaymentCategory>()
+    let moveSettler = MoveSettler()
+    let titles = CommonTitles()
     let kind: CategoryKind
     
     private let store = CategoryStore.shared
     private let records = CategoryRecords()
+    private let actions = CategoryActions()
+    private let rule = CategoryNameRule()
+    private let haptics = HapticsManager.shared
     private let onCreate: (UUID) -> Void
     
     init(kind: CategoryKind, onCreate: @escaping (UUID) -> Void) {
@@ -104,18 +92,11 @@ final class CategoriesViewModel {
     }
     
     func save() {
-        guard canSave else { return }
-        
-        changes.run {
-            if var category = editedCategory {
-                category.customName = trimmedName
-                try store.save(category)
-            } else {
-                onCreate(try store.add(name: trimmedName, kind: kind))
-                didCreate = true
-            }
-            
-            records.refresh()
+        if let category = editedCategory {
+            actions.rename(category, to: name)
+        } else if let id = actions.add(name: name, kind: kind) {
+            onCreate(id)
+            didCreate = true
         }
     }
     
@@ -129,23 +110,24 @@ final class CategoriesViewModel {
         return String(format: L10n(key), category.title)
     }
     
-    func requestDelete(_ category: PaymentCategory) {
-        deletion.request(category)
-    }
-    
-    func delete(_ category: PaymentCategory) {
-        changes.run {
-            try store.delete(category)
-            records.refresh()
+    @discardableResult
+    func delete(_ category: PaymentCategory) -> Bool {
+        deletingIDs.insert(category.id)
+        haptics.play(.light)
+        
+        Task {
+            await changes.run(nil) {
+                try await store.delete(category)
+                records.refresh()
+            }
+            deletingIDs.remove(category.id)
         }
+        return true
     }
     
     func move(from offsets: IndexSet, to destination: Int) {
         changes.run { try store.reorder(categories.map(\.id).moved(from: offsets, to: destination)) }
-    }
-    
-    private func isSame(_ first: String, as second: String) -> Bool {
-        first.localizedCaseInsensitiveCompare(second) == .orderedSame
+        moveSettler.moved()
     }
     
     private func openEditor(for category: PaymentCategory?) {

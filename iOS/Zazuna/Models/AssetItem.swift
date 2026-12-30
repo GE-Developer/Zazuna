@@ -8,12 +8,6 @@
 import Foundation
 
 struct AssetItem: Identifiable, Hashable {
-    let asset: Asset
-    let amount: MoneyStrings
-    
-    let convertedText: String?
-    let ledger: LedgerLine?
-    
     var id: UUID { asset.id }
     
     @MainActor
@@ -22,7 +16,13 @@ struct AssetItem: Identifiable, Hashable {
     }
     
     var noteLine: String? {
-        let note = asset.note.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let note = asset.note.singleLine
         return note.isEmpty ? nil : note
     }
+    
+    let asset: Asset
+    let amount: MoneyStrings
+    
+    let convertedText: String?
+    let ledger: LedgerLine?
 }

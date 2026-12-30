@@ -7,23 +7,20 @@
 
 import Foundation
 
-struct CSVBuilder {
-    var locale = Locale.current
-    
-    private var separator: String {
-        decimalSeparator == "," ? ";" : ","
-    }
-    
-    private var decimalSeparator: String {
-        locale.decimalSeparator == "," ? "," : "."
-    }
-    
+struct CSVBuilder: Sendable {
+    private let decimalSeparator: String
+    private let separator: String
     private let byteOrderMark = "\u{FEFF}"
     private let lineEnd = "\r\n"
     private let formulaStarts: Set<Character> = ["=", "+", "-", "@", "\t", "\r"]
     
+    init(locale: Locale = .current) {
+        decimalSeparator = locale.decimalSeparator == "," ? "," : "."
+        separator = decimalSeparator == "," ? ";" : ","
+    }
+    
     func text(header: [String], rows: [[String]]) -> String {
-        let lines = ([header] + rows).map { $0.map { escaped(protected($0)) }.joined(separator: separator) }
+        let lines = ([header] + rows).map { row in row.map { escaped(protected($0)) }.joined(separator: separator) }
         return byteOrderMark + lines.joined(separator: lineEnd) + lineEnd
     }
     
@@ -32,7 +29,8 @@ struct CSVBuilder {
     }
     
     func number(_ amount: Decimal) -> String {
-        "\(amount)".replacing(".", with: decimalSeparator)
+        let text = "\(amount)"
+        return decimalSeparator == "." ? text : text.replacingOccurrences(of: ".", with: ",")
     }
     
     private func protected(_ value: String) -> String {

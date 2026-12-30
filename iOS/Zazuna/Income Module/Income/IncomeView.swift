@@ -11,28 +11,25 @@ struct IncomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var vm = IncomeViewModel()
+    @State private var cascade = CascadeClock()
     
     var body: some View {
         content
             .rootTitle(vm.title)
             .toolbar { toolbar }
-            .spendAlerts(vm.journal.actions)
-            .incomePlanAlerts(vm.planActions)
-            .goalAlerts(vm.goals.actions)
-            .spendDetails(vm.journal.actions)
+            .spendJournal(vm.journal, query: vm.journalQuery)
+            .actionAlerts(vm.planActions)
+            .actionAlerts(vm.goals.actions)
             .incomePlanDetails(vm.planActions)
             .goalDetails(vm.goals.actions)
-            .closableSheet(isPresented: $vm.isShowingCalculation, closeTitle: vm.closeTitle) { TotalCalculationView(scope: .income) }
-            .closableSheet(isPresented: Bindable(vm.journal).isShowingMonths, closeTitle: vm.closeTitle) { JournalMonthsView(vm: vm.journal) }
-            .onDayChange(perform: vm.refreshToday)
-            .onChange(of: vm.journal.saveCount) { withTransaction(Transaction(animation: nil)) { vm.journal.showLastSaved() } }
+            .closableSheet(isPresented: $vm.isShowingCalculation, closeTitle: vm.titles.close) { TotalCalculationView(scope: .income) }
+            .onDayChange { vm.refreshToday() }
             .onChange(of: vm.segment) { vm.segmentChanged() }
-            .onChange(of: vm.isSearchActive) { vm.clearFocus() }
+            .onChange(of: vm.search.isActive) { vm.clearFocus() }
             .onChange(of: vm.shares) { vm.keepFocus() }
             .onChange(of: vm.journal.shares) { vm.keepFocus() }
             .onChange(of: vm.goals.shares) { vm.keepFocus() }
             .onChange(of: vm.goals.lastAddedGoal) { vm.goals.revealLastAdded() }
-            .onChange(of: vm.journal.lastAddedSpend) { vm.journal.revealLastAdded() }
             .onChange(of: vm.lastAddedPlan) { vm.revealLastAddedPlan() }
     }
 }
@@ -40,59 +37,38 @@ struct IncomeView: View {
 // MARK: - Builder
 extension IncomeView {
     private var content: some View {
-        ScrollViewReader(content: list)
+        ScrollViewReader { list($0) }
     }
     
     private func list(_ proxy: ScrollViewProxy) -> some View {
         let expected = vm.segment == .recurring ? vm.expectedItems : []
         
         return List {
-            Section {
-                segmentPicker
+            ControlSection {
+                SegmentedPicker(title: vm.titles.segment, values: IncomeSegment.allCases, selection: $vm.segment, label: { $0.title })
+            } content: {
                 header(proxy)
             }
             
             switch vm.segment {
             case .recurring: plans(expected)
-            case .oneTime: SpendJournal(vm: vm.journal, query: vm.query)
+            case .oneTime: SpendJournal(vm: vm.journal, query: vm.journalQuery)
             case .goals: GoalList(vm: vm.goals)
             }
         }
-        .searchOnDemand(
-            isShown: $vm.isSearchShown,
-            text: $vm.searchText,
-            isPresented: $vm.isSearchPresented,
-            prompt: vm.searchPrompt
-        )
+        .searchOnDemand(vm.search, prompt: vm.titles.search)
         .compactTopMargin()
         .listScreenStyle(glow: Color.zazuna.glow)
-    }
-    
-    private var segmentPicker: some View {
-        SegmentedPicker(
-            title: vm.segmentTitle,
-            values: IncomeSegment.allCases,
-            selection: $vm.segment,
-            label: \.title
-        )
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.zazuna.clear)
+        .cascade(cascade, key: vm.segment)
     }
     
     @ViewBuilder
     private func header(_ proxy: ScrollViewProxy) -> some View {
-        if vm.isHeaderShown {
-            CostHeader(
-                title: vm.headerTitle,
-                amount: vm.headerAmount,
-                shares: vm.headerShares,
-                focus: vm.headerFocus,
-                topInset: Metrics.segmentGap
-            ) {
-                caption
+        if let header = vm.header {
+            CostHeader(title: header.title, amount: header.amount, shares: header.shares, focus: header.focus) {
+                caption(header)
             } footer: {
-                CostFooter(notes: vm.headerNotes) {
+                CostFooter(notes: header.notes) {
                     footerLink(proxy)
                 }
             }
@@ -100,10 +76,10 @@ extension IncomeView {
     }
     
     @ViewBuilder
-    private var caption: some View {
+    private func caption(_ header: HeaderContent) -> some View {
         switch vm.segment {
-        case .recurring: CaptionButton(title: vm.headerTitle, hint: vm.costHint, action: vm.showCalculation)
-        case .oneTime: CaptionButton(title: vm.journal.headerTitle, hint: vm.journal.monthHint, action: vm.journal.showMonths)
+        case .recurring: CaptionButton(title: header.title, hint: vm.costHint, action: { vm.showCalculation() })
+        case .oneTime: CaptionButton(title: header.title, hint: vm.journal.monthHint, action: { vm.journal.showMonths() })
         case .goals: CostCaption(title: vm.goals.captionText).fitsOneLine().capsuleBackground(Color.zazuna.clear)
         }
     }
@@ -113,7 +89,7 @@ extension IncomeView {
         if vm.segment == .goals, let needText = vm.goals.needText {
             Text(needText)
         } else if let pausedText = vm.pausedText {
-            FooterLink(title: pausedText, image: Image.system.expand, hint: vm.pausedHint) {
+            FooterLink(title: pausedText, hint: vm.pausedHint) {
                 showPaused(with: proxy)
             }
         }
@@ -155,25 +131,23 @@ extension IncomeView {
     }
     
     private var plansEmptyState: some View {
-        EmptyStateView(title: vm.emptyTitle, message: vm.emptyMessage, actionTitle: vm.addTitle, action: vm.addPlan)
-            .listRowBackground(Color.zazuna.clear)
+        EmptyStateView(title: vm.emptyTitle, message: vm.emptyMessage, actionTitle: vm.addTitle, action: { vm.addPlan() })
     }
     
     private var noResults: some View {
-        EmptyStateView(image: Image.system.search, title: vm.noResultsTitle, message: vm.noResultsMessage)
-            .listRowBackground(Color.zazuna.clear)
+        EmptyStateView(image: Image.system.search, title: vm.titles.noResults, message: vm.noResultsMessage)
     }
     
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            SettingsButton(title: vm.settingsTitle)
+            SettingsButton(title: vm.titles.settings)
         }
         
-        SearchToolbarButton(title: vm.searchPrompt, isAvailable: vm.hasSearch && !vm.isSearchShown, action: vm.showSearch)
+        SearchToolbarButton(title: vm.titles.search, isAvailable: vm.hasSearch && !vm.search.isShown, action: { vm.search.show() })
         
         ToolbarItem(placement: .primaryAction) {
-            AddButton(title: vm.addTitle, action: vm.add)
+            AddButton(title: vm.addTitle, action: { vm.add() })
         }
     }
     
@@ -197,61 +171,39 @@ extension IncomeView {
     @ViewBuilder
     private func expectedMenu(for item: ExpectedItem) -> some View {
         receiveButton(for: item)
-        
-        Button(action: { vm.openReceipt(item) }) {
-            IconLabel(title: vm.receiptTitle, image: Image.system.edit)
-        }
-        
-        Button(action: { vm.showPlan(of: item) }) {
-            IconLabel(title: vm.planTitle, image: Image.system.recurring)
-        }
-        
+        IconButton(title: vm.receiptTitle, image: Image.system.edit, action: { vm.openReceipt(item) })
+        IconButton(title: vm.planTitle, image: Image.system.recurring, action: { vm.showPlan(of: item) })
         skipButton(for: item)
     }
     
     private func receiveButton(for item: ExpectedItem) -> some View {
-        Button(action: { receive(item) }) {
-            IconLabel(title: vm.markTitle, image: Image.system.paid)
-        }
+        IconButton(title: vm.markTitle, image: Image.system.paid, action: { receive(item) })
     }
     
     private func skipButton(for item: ExpectedItem) -> some View {
-        Button(action: { skip(item) }) {
-            IconLabel(title: vm.skipTitle, image: Image.system.skip)
-        }
+        IconButton(title: vm.skipTitle, image: Image.system.skip, action: { skip(item) })
     }
     
     private func planRow(_ item: IncomePlanItem) -> some View {
-        Button(action: { vm.planActions.show(item.plan) }) {
+        ActionRow(
+            deleteTitle: vm.planActions.deletion.title,
+            open: { vm.planActions.show(item.plan) },
+            delete: { vm.planActions.requestDelete(item.plan) }
+        ) {
             IncomePlanRow(item: item)
-                .rowPadding()
+        } menu: {
+            IconButton(title: vm.titles.edit, image: Image.system.edit, action: { vm.planActions.edit(item.plan) })
+            activityButton(for: item.plan)
         }
-        .swipeActions(edge: .trailing) { deleteButton(for: item.plan).tint(Color.zazuna.destructive) }
         .swipeActions(edge: .leading, allowsFullSwipe: false) { activityButton(for: item.plan).tint(Color.zazuna.warning) }
-        .contextMenu { planMenu(for: item.plan) }
-        .listRowInsets(EdgeInsets())
-    }
-    
-    @ViewBuilder
-    private func planMenu(for plan: IncomePlan) -> some View {
-        Button(action: { vm.planActions.edit(plan) }) {
-            IconLabel(title: vm.editTitle, image: Image.system.edit)
-        }
-        
-        activityButton(for: plan)
-        deleteButton(for: plan, role: .destructive)
     }
     
     private func activityButton(for plan: IncomePlan) -> some View {
-        Button(action: { animate { vm.planActions.toggleActivity(of: plan) } }) {
-            IconLabel(title: vm.planActions.activityTitle(for: plan), image: Image.system.activity(isActive: !plan.isArchived))
-        }
-    }
-    
-    private func deleteButton(for plan: IncomePlan, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { vm.planActions.requestDelete(plan) }) {
-            IconLabel(title: vm.planActions.deletion.title, image: Image.system.trash)
-        }
+        IconButton(
+            title: plan.activityTitle,
+            image: Image.system.activity(isActive: !plan.isArchived),
+            action: { animate { vm.planActions.toggleActivity(of: plan) } }
+        )
     }
 }
 
@@ -272,8 +224,6 @@ extension IncomeView {
     private func showPaused(with proxy: ScrollViewProxy) {
         guard let id = vm.revealPaused() else { return }
         
-        Task { @MainActor in
-            withAnimation(.zazuna(reduceMotion: reduceMotion)) { proxy.scrollTo(id, anchor: .top) }
-        }
+        proxy.reveal(id, anchor: .top, animation: .zazuna(reduceMotion: reduceMotion))
     }
 }

@@ -6,10 +6,10 @@
 //
 
 struct PersonName: Codable, Hashable, Sendable {
-    let given: String?
-    let family: String?
-    
     var isEmpty: Bool {
         (given ?? "").isEmpty && (family ?? "").isEmpty
     }
+    
+    let given: String?
+    let family: String?
 }

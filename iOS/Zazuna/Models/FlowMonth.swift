@@ -13,7 +13,6 @@ struct FlowMonth: Equatable {
     var outgoing = CostSummary()
     var setAside: Decimal = 0
     var excluded: Set<UUID> = []
-    var unpriced: Set<UUID> = []
     var start: Date
     
     func amount(where isIncluded: (FlowKey) -> Bool) -> Decimal {

@@ -8,29 +8,23 @@
 import SwiftUI
 
 struct FormToolbar: ToolbarContent {
-    let titles: FormTitles
+    let titles: CommonTitles
     let canSave: Bool
-    var isCloseShown = true
-    let close: () -> Void
-    let save: () -> Void
+    var hasChanges = false
+    let close: @MainActor () -> Void
+    let save: @MainActor () -> Void
     
     var body: some ToolbarContent {
-        if isCloseShown {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(action: close) {
-                    IconLabel(title: titles.close, image: Image.system.close)
-                }
-                .keyboardShortcut(.cancelAction)
-            }
+        ToolbarItem(placement: .cancellationAction) {
+            IconButton(title: titles.close, image: Image.system.close, action: close)
+                .keyboardShortcut(hasChanges ? nil : .cancelAction)
         }
         
         ToolbarItem(placement: .confirmationAction) {
-            Button(action: save) {
-                IconLabel(title: titles.save, image: Image.system.checkmark)
-            }
-            .tint(Color.zazuna.accent)
-            .disabled(!canSave)
-            .keyboardShortcut(.return, modifiers: .command)
+            IconButton(title: titles.save, image: Image.system.checkmark, action: save)
+                .tint(Color.zazuna.accent)
+                .disabled(!canSave)
+                .keyboardShortcut(.return, modifiers: .command)
         }
     }
 }

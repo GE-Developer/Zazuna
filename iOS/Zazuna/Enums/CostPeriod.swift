@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum CostPeriod: String, CaseIterable, Identifiable {
+enum CostPeriod: String, Codable, CaseIterable, Identifiable {
     case day
     case week
     case month

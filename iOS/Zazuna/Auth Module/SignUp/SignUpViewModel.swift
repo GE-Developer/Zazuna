@@ -56,7 +56,7 @@ final class SignUpViewModel {
     let passwordTitle = L10n("Auth.password")
     let revealTitle = L10n("Auth.Password.show")
     let submitTitle = L10n("Auth.signUp")
-    let doneTitle = L10n("Payments.Action.done")
+    let titles = CommonTitles()
     
     private let auth = AuthManager.shared
     private let router: AuthRouter

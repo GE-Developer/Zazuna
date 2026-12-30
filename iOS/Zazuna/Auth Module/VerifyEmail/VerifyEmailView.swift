@@ -21,18 +21,12 @@ struct VerifyEmailView: View {
         content
             .onDisappear { submitTask?.cancel() }
             .onAppear { vm.start() }
-            .task { await focusCode() }
-            .onChange(of: vm.isCodeComplete) { _, isComplete in
+            .onChange(of: vm.code.isComplete) { _, isComplete in
                 if isComplete {
                     submit()
                 }
             }
-            .onChange(of: vm.codeError) { _, error in
-                if error != nil, vm.code.isEmpty {
-                    focus = .code
-                }
-            }
-            .keyboardDone(vm.doneTitle, isActive: focus != nil) { focus = nil }
+            .keyboardDone(vm.titles.done, isActive: focus != nil) { focus = nil }
     }
 }
 
@@ -41,30 +35,13 @@ extension VerifyEmailView {
     private var content: some View {
         AuthScreen(isLoading: vm.isLoading, isEditing: focus != nil) {
             AuthHeader(title: vm.title, message: vm.message, detail: vm.email) {
-                TintedSymbol(image: Image.system.mail, size: Metrics.heroSymbolSlot)
-                    .symbolEffect(.bounce, value: reduceMotion ? 0 : vm.sentCount)
+                TintedSymbol(image: Image.system.mail)
+                    .symbolEffect(.bounce, value: reduceMotion ? 0 : vm.code.sentCount)
             }
         } content: {
-            VStack(spacing: Metrics.spaceL) {
-                AuthCodeField(
-                    code: $vm.code,
-                    focus: $focus,
-                    title: vm.codeTitle,
-                    hint: vm.codeHint,
-                    error: vm.codeError
-                )
-                Button(vm.resendTitle) {
-                    resend()
-                }
-                .linkButtonStyle()
-                .monospacedDigit()
-                .disabled(!vm.canResend)
-            }
+            AuthCodeSection(code: vm.code, focus: $focus, canResend: vm.canResend, resend: { await vm.resend() })
         } footer: {
-            VStack(spacing: Metrics.spaceM) {
-                if let formError = vm.formError {
-                    FieldMessage(text: formError, isError: true, alignment: .center)
-                }
+            AuthFooter(error: vm.formError) {
                 AuthButton(title: vm.submitTitle, isLoading: vm.isLoading) {
                     submit()
                 }
@@ -83,16 +60,5 @@ extension VerifyEmailView {
             await vm.submit()
             submitTask = nil
         }
-    }
-    
-    private func resend() {
-        Task {
-            await vm.resend()
-        }
-    }
-    
-    private func focusCode() async {
-        try? await Task.sleep(for: Metrics.focusDelay)
-        focus = .code
     }
 }

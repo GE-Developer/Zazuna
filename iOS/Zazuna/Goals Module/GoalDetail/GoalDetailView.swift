@@ -12,8 +12,6 @@ struct GoalDetailView: View {
     
     @State private var vm: GoalDetailViewModel
     
-    private let progressHeight: CGFloat = 8
-    
     init(goal: Goal) {
         _vm = State(initialValue: GoalDetailViewModel(goal: goal))
     }
@@ -22,11 +20,11 @@ struct GoalDetailView: View {
         content
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .goalAlerts(vm.actions)
-            .goalMoveAlerts(vm.moveActions)
+            .actionAlerts(vm.actions)
+            .actionAlerts(vm.moveActions)
             .spendDetails(vm.spendActions)
             .closeWhenDeleted(vm.isDeleted)
-            .onDayChange(perform: vm.refreshToday)
+            .onDayChange { vm.refreshToday() }
     }
 }
 
@@ -49,7 +47,9 @@ extension GoalDetailView {
             }
             
             if vm.hasMoves {
-                ForEach(vm.groups, content: section)
+                ForEach(vm.groups) { group in
+                    TotalSection(group: group) { row($0) }
+                }
             }
             
             about
@@ -59,39 +59,23 @@ extension GoalDetailView {
     }
     
     private var goalLine: some View {
-        HStack(spacing: Metrics.iconSpacing) {
-            TintedIcon(image: Image.system.goal(vm.goal.icon), color: vm.item.color, size: 44)
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(vm.goal.name)
-                    .font(.title2.bold())
-                    .foregroundStyle(Color.zazuna.mainText)
-                    .accessibilityAddTraits(.isHeader)
-                
-                if let deadlineLine = vm.deadlineLine {
-                    Text(deadlineLine)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.zazuna.secondaryText)
-                }
+        DetailTitleLine(title: vm.goal.name, image: Image.system.goal(vm.goal.icon), color: vm.item.color) {
+            if let deadlineLine = vm.deadlineLine {
+                Text(deadlineLine)
             }
-            .multilineTextAlignment(.leading)
-            
-            Spacer(minLength: 0)
         }
-        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.zazuna.clear)
     }
     
     private var header: some View {
         CostHeader(
             title: vm.savedTitle,
             amount: vm.item.saved,
-            amountColor: vm.isReached ? Color.zazuna.income : Color.zazuna.mainText
+            amountColor: vm.isReached ? Color.zazuna.income : Color.zazuna.mainText,
+            hasFooter: vm.footerText != nil || vm.excludedText != nil
         ) {
             caption
         } footer: {
-            VStack(spacing: 4) {
+            VStack(spacing: Metrics.spaceXS) {
                 if let footerText = vm.footerText {
                     Text(footerText)
                 }
@@ -101,30 +85,16 @@ extension GoalDetailView {
                 }
             }
         }
+        .clearRow(top: Metrics.spaceL)
     }
     
     private var caption: some View {
-        VStack(spacing: Metrics.blockSpacing) {
-            if vm.isReached {
-                Text(vm.doneTitle)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.zazuna.income)
-                    .fitsOneLine()
-                    .capsuleBackground()
-            } else if let targetText = vm.item.targetText {
-                CostCaption(title: targetText)
-            }
-            
-            if let progress = vm.item.progress {
-                ProgressLine(
-                    fraction: progress,
-                    color: vm.isReached ? Color.zazuna.income : Color.zazuna.share(vm.item.color),
-                    height: progressHeight
-                )
-                .padding(.horizontal, Metrics.cardInset)
-                .animation(.zazuna(reduceMotion: reduceMotion), value: progress)
-            }
-        }
+        ProgressCaption(
+            doneTitle: vm.reachedTitle,
+            caption: vm.item.targetText,
+            progress: vm.item.progress,
+            color: vm.isReached ? Color.zazuna.income : Color.zazuna.share(vm.item.color)
+        )
     }
     
     private var emptyState: some View {
@@ -136,16 +106,15 @@ extension GoalDetailView {
             }
         }
         .listRowSeparator(.hidden)
-        .listRowBackground(Color.zazuna.clear)
     }
     
     private var reachedActions: some View {
         Section {
-            Button(action: { animate(vm.complete) }) {
+            Button(action: { animate { vm.complete() } }) {
                 SettingsRow(title: vm.completeTitle, image: Image.system.complete)
             }
             
-            Button(action: vm.edit) {
+            Button(action: { vm.edit() }) {
                 SettingsRow(title: vm.keepSavingTitle, image: Image.system.keepSaving)
             }
         } footer: {
@@ -154,39 +123,21 @@ extension GoalDetailView {
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
-    private func section(_ group: GoalMoveGroup) -> some View {
-        Section {
-            CardRows(items: group.items) { row($0) }
-        } header: {
-            TotalSectionHeader(title: group.title, total: group.total)
-        }
-    }
-    
     private func row(_ item: GoalMoveItem) -> some View {
-        Button(action: { vm.open(item) }) {
+        ActionRow(deleteTitle: vm.deleteTitle(of: item), open: { vm.open(item) }, delete: { vm.requestDelete(item) }) {
             GoalMoveRow(item: item)
-                .rowPadding()
-        }
-        .swipeActions { deleteButton(for: item).tint(Color.zazuna.destructive) }
-        .contextMenu {
-            Button(action: { vm.open(item) }) {
-                IconLabel(title: vm.openTitle(of: item), image: item.income == nil ? Image.system.edit : Image.system.income)
-            }
-            
-            deleteButton(for: item, role: .destructive)
-        }
-        .listRowInsets(EdgeInsets())
-    }
-    
-    private func deleteButton(for item: GoalMoveItem, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { vm.requestDelete(item) }) {
-            IconLabel(title: vm.deleteTitle(of: item), image: Image.system.trash)
+        } menu: {
+            IconButton(
+                title: vm.openTitle(of: item),
+                image: item.income == nil ? Image.system.edit : Image.system.income,
+                action: { vm.open(item) }
+            )
         }
     }
     
     private var about: some View {
         Section {
-            Button(action: vm.edit) {
+            Button(action: { vm.edit() }) {
                 SettingsRow(title: vm.targetTitle, image: Image.system.goals, value: vm.targetText)
             }
             .accessibilityHint(vm.titles.edit)
@@ -194,7 +145,7 @@ extension GoalDetailView {
             SettingsRow(title: vm.deadlineTitle, image: Image.system.deadline, value: vm.deadlineText)
             
             if !vm.goal.note.isEmpty {
-                SettingsRow(title: vm.noteTitle, image: Image.system.purpose, value: vm.goal.note)
+                SettingsRow(title: vm.titles.note, image: Image.system.purpose, value: vm.goal.note)
             }
             
             SettingsRow(title: vm.titles.currency, image: Image.system.currency, value: vm.goal.currencyCode)
@@ -208,44 +159,28 @@ extension GoalDetailView {
     @ViewBuilder
     private var addMenu: some View {
         ForEach(vm.moveKinds) { kind in
-            Button(action: { vm.add(kind) }) {
-                IconLabel(title: kind.actionTitle, image: Image.system.goalMove(kind))
-            }
+            IconButton(title: kind.actionTitle, image: Image.system.goalMove(kind), action: { vm.add(kind) })
         }
     }
     
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Button(action: vm.edit) {
-                    IconLabel(title: vm.titles.edit, image: Image.system.edit)
-                }
+            MoreMenu(titles: vm.titles, delete: { vm.requestDelete() }) {
+                IconButton(title: vm.titles.edit, image: Image.system.edit, action: { vm.edit() })
                 
                 if vm.isCompleted {
-                    Button(action: { animate(vm.restore) }) {
-                        IconLabel(title: vm.restoreTitle, image: Image.system.restore)
-                    }
+                    IconButton(title: vm.restoreTitle, image: Image.system.restore, action: { animate { vm.restore() } })
                 } else {
-                    Button(action: { animate(vm.complete) }) {
-                        IconLabel(title: vm.completeTitle, image: Image.system.complete)
-                    }
+                    IconButton(title: vm.completeTitle, image: Image.system.complete, action: { animate { vm.complete() } })
                 }
-                
-                Button(role: .destructive, action: vm.requestDelete) {
-                    IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
-                }
-            } label: {
-                IconLabel(title: vm.titles.menu, image: Image.system.more)
             }
         }
         
         if !vm.isCompleted {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+                AddMenu(title: vm.addTitle) {
                     addMenu
-                } label: {
-                    IconLabel(title: vm.addTitle, image: Image.system.plus)
                 }
                 .tint(Color.zazuna.accent)
             }

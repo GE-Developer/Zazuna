@@ -27,3 +27,9 @@ struct NoteSection<Extra: View>: View {
         .listRowBackground(Color.zazuna.groupBackground)
     }
 }
+
+extension NoteSection where Extra == EmptyView {
+    init(title: String, hint: String? = nil, text: Binding<String>, focus: FocusState<InputField?>.Binding) {
+        self.init(title: title, hint: hint, text: text, focus: focus) { EmptyView() }
+    }
+}

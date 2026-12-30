@@ -9,23 +9,21 @@ import SwiftUI
 
 struct DebtFormView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var vm: DebtFormViewModel
     
     @FocusState private var focus: InputField?
     
-    init(debt: Debt) {
-        _vm = State(initialValue: DebtFormViewModel(debt: debt))
+    init(debt: Debt, saved: Decimal? = nil, marks: Set<AIField> = []) {
+        _vm = State(initialValue: DebtFormViewModel(debt: debt, saved: saved, marks: marks))
     }
     
     var body: some View {
         content
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
-            .debtAlerts(vm.actions)
+            .actionAlerts(vm.actions)
             .paywall($vm.paywall)
-            .onChange(of: vm.debt.category) { vm.selectionChanged() }
             .closeWhenDeleted(vm.isDeleted)
     }
 }
@@ -34,13 +32,7 @@ struct DebtFormView: View {
 extension DebtFormView {
     private var content: some View {
         Form {
-            PreviewSection {
-                DebtRow(item: vm.previewItem, placeholder: vm.titles.name, placeholderLabel: vm.unnamedTitle)
-            }
-            
-            main
-            
-            AmountSection(
+            AmountHero(
                 titles: vm.titles,
                 title: vm.amountTitle,
                 isCurrencyShown: vm.isCurrencyEditable,
@@ -48,67 +40,75 @@ extension DebtFormView {
                 amount: $vm.amount,
                 currency: $vm.debt.currencyCode,
                 focus: $focus
-            )
+            ) {
+                kind
+            }
             
+            main
             dueDate
             
             if vm.isNew {
                 AmountSection(
-                    titles: vm.titles,
                     title: vm.initialTitle,
-                    isCurrencyShown: false,
                     hint: vm.initialHint,
-                    field: .saved,
                     amount: $vm.initial,
                     currency: $vm.debt.currencyCode,
                     focus: $focus
                 )
             }
             
-            NoteSection(title: vm.titles.note, text: $vm.debt.note, focus: $focus) {}
+            NoteSection(title: vm.titles.note, text: $vm.debt.note, focus: $focus)
             
             if !vm.isNew {
-                DeleteSection(title: vm.deleteTitle, action: vm.requestDelete)
+                DeleteSection(title: vm.deleteTitle, action: { vm.requestDelete() })
             }
         }
-        .inputForm(focus: $focus, titles: vm.titles, canSave: vm.canSave, hasChanges: vm.hasChanges, save: vm.save) { dismiss() }
+        .inputForm(
+            focus: $focus,
+            titles: vm.titles,
+            canSave: vm.canSave,
+            hasChanges: vm.hasChanges,
+            currency: $vm.debt.currencyCode,
+            save: { vm.save() }
+        ) {
+            dismiss()
+        }
+    }
+    
+    private var kind: some View {
+        VStack(spacing: Metrics.spaceS) {
+            SegmentedPicker(title: vm.kindTitle, values: DebtKind.allCases, selection: $vm.kind, label: { $0.title })
+                .accessibilityLabel(vm.kindTitle)
+                .padding(.horizontal, -Metrics.listMargin)
+            
+            FormHint(text: vm.hints.debtKind)
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+        }
     }
     
     private var main: some View {
         Section {
             FormTextField(title: vm.titles.name, field: .name, text: $vm.debt.name, focus: $focus)
-            FormPicker(title: vm.titles.category, values: DebtCategory.allCases, selection: $vm.debt.category, label: \.title)
+            FormPicker(title: vm.titles.category, values: vm.categories, selection: $vm.category, label: { $0.title })
         } footer: {
-            FormHint(text: vm.nameHint)
+            FormHint(text: vm.mainHint)
         }
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
     private var dueDate: some View {
         Section {
-            Toggle(vm.dueTitle, isOn: $vm.hasDueDate.animation(.zazuna(reduceMotion: reduceMotion)))
-                .rowHeight(.field)
-            
-            if vm.hasDueDate {
-                DatePicker(selection: $vm.dueDate, displayedComponents: .date) {
-                    dueLabel
-                }
-                .rowHeight(.field)
-            }
+            OptionalDateRows(
+                title: vm.dueTitle,
+                dateTitle: vm.dueDateTitle,
+                summary: vm.dueSummary,
+                isOn: $vm.hasDueDate,
+                date: $vm.dueDate
+            )
+        } footer: {
+            FormHint(text: vm.hints.date)
         }
         .listRowBackground(Color.zazuna.groupBackground)
-    }
-    
-    private var dueLabel: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(vm.dueDateTitle)
-            
-            if let summary = vm.dueSummary {
-                Text(summary)
-                    .font(.footnote)
-                    .foregroundStyle(Color.zazuna.secondaryText)
-                    .contentTransition(.numericText())
-            }
-        }
     }
 }

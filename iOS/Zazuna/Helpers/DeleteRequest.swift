@@ -13,20 +13,21 @@ final class DeleteRequest<Item> {
     var isPresented = false
     
     var title: String {
-        L10n("Payments.Action.delete")
+        titles.delete
     }
     
     var cancelTitle: String {
-        L10n("Payments.Action.cancel")
+        titles.cancel
     }
     
     private(set) var item: Item?
     
+    private let titles = CommonTitles()
     private let haptics = HapticsManager.shared
     
     func request(_ item: Item) {
         self.item = item
-        haptics.notification(type: .warning)
+        haptics.play(.warning)
         isPresented = true
     }
 }

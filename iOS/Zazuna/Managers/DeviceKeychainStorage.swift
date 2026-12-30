@@ -11,7 +11,6 @@ import Supabase
 
 struct DeviceKeychainStorage: AuthLocalStorage {
     private static let service = "zazuna.auth"
-    private static let legacyService = "supabase.gotrue.swift"
     
     func store(key: String, value: Data) throws {
         let query = Self.query(for: key)
@@ -50,14 +49,6 @@ struct DeviceKeychainStorage: AuthLocalStorage {
     }
     
     static func removeAll() {
-        delete(service: service)
-    }
-    
-    static func removeLegacySessions() {
-        delete(service: legacyService)
-    }
-    
-    private static func delete(service: String) {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service

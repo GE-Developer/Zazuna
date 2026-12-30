@@ -16,7 +16,7 @@ struct AccentSwatch: View {
         Button(action: action) {
             content
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .pointerHighlight(.circle)
         .accessibilityLabel(accent.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

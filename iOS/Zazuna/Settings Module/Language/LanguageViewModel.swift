@@ -10,19 +10,8 @@ import Foundation
 @MainActor
 @Observable
 final class LanguageViewModel {
-    var searchText = ""
-    var isSearching = false
-    
     var title: String {
         L10n("Language.title")
-    }
-    
-    var searchPrompt: String {
-        L10n("Payments.Search.prompt")
-    }
-    
-    var emptyTitle: String {
-        L10n("Currency.Empty.title")
     }
     
     var emptyMessage: String {
@@ -42,19 +31,13 @@ final class LanguageViewModel {
     }
     
     private var shown: [Language] {
-        guard !query.isEmpty else { return languages }
-        
-        return languages.filter { language in
-            [language.name, language.localizedName, openingNames[language.id] ?? ""]
-                .contains { $0.localizedStandardContains(query) }
-        }
-    }
-    
-    private var query: String {
-        searchText.trimmingCharacters(in: .whitespaces)
+        languages.filter { search.matches($0.name, $0.localizedName, openingNames[$0.id] ?? "") }
     }
     
     private var languages: [Language]
+    
+    let search = SearchState()
+    let titles = CommonTitles()
     
     private let pinnedID: String
     private let openingNames: [String: String]
@@ -77,7 +60,7 @@ final class LanguageViewModel {
     func select(_ language: Language) {
         guard !isSelected(language) else { return }
         
-        haptics.selectionChanged()
+        haptics.play(.selection)
         manager.currentLanguageID = language.id
         languages = Language.available(in: .main, current: language.id)
     }

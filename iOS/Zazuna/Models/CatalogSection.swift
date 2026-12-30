@@ -6,8 +6,8 @@
 //
 
 struct CatalogSection: Identifiable, Hashable {
+    var id: String { title }
+    
     let title: String
     let services: [ServicePreset]
-    
-    var id: String { title }
 }

@@ -32,7 +32,7 @@ extension AboutProjectView {
             Text(vm.description)
                 .foregroundStyle(Color.zazuna.mainText)
                 .multilineTextAlignment(.leading)
-                .padding(.vertical, 4)
+                .padding(.vertical, Metrics.spaceXS)
         } header: {
             SectionTitle(title: vm.aboutTitle, isSecondary: true)
         }
@@ -58,15 +58,7 @@ extension AboutProjectView {
                 ListRow(height: .avatar) {
                     photo
                 } title: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(vm.developerTitle)
-                            .foregroundStyle(Color.zazuna.mainText)
-                        
-                        Text(vm.developerName)
-                            .font(.caption)
-                            .foregroundStyle(Color.zazuna.secondaryText)
-                    }
-                    .multilineTextAlignment(.leading)
+                    RowTitles(title: vm.developerTitle, subtitle: vm.developerName)
                 } value: {}
             }
         }

@@ -8,7 +8,6 @@
 import SwiftUI
 
 struct SessionView: View {
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     
     @State private var vm = SessionViewModel()
@@ -16,15 +15,15 @@ struct SessionView: View {
     var body: some View {
         content
             .onAppear { vm.start() }
-            .onChange(of: scenePhase) { vm.refreshDay() }
-            .onChange(of: vm.timeZoneRevision) { vm.refreshDay() }
-            .onChange(of: vm.widgetSource, initial: true) { vm.updateWidgets() }
+            .onDayChange { vm.refreshDay() }
+            .onChange(of: vm.widgetSource, initial: true) { _, source in vm.updateWidgets(source) }
+            .task(id: vm.balanceKey) { await vm.refreshBalance() }
             .onChange(of: vm.languageID) { vm.rescheduleReminders() }
             .onChange(of: vm.payments, initial: true) { vm.rescheduleReminders() }
             .onChange(of: vm.isPremium) { vm.rescheduleReminders() }
             .onChange(of: vm.premiumUntil) { vm.rescheduleReminders() }
             .alert(vm.remoteResetTitle, isPresented: $vm.isShowingRemoteReset) {
-                Button(vm.okTitle) {}
+                Button(vm.titles.ok) {}
             } message: {
                 Text(vm.remoteResetMessage)
             }
@@ -49,6 +48,7 @@ extension SessionView {
 // MARK: - Logic
 extension SessionView {
     private func openStore() {
-        vm.storeURL.map { openURL($0) }
+        guard let url = vm.storeURL else { return }
+        openURL(url)
     }
 }

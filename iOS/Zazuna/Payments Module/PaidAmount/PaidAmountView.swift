@@ -9,21 +9,20 @@ import SwiftUI
 
 struct PaidAmountView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var vm: PaidAmountViewModel
     
     @FocusState private var focus: InputField?
     
-    init(payment: Payment, date: Date) {
-        _vm = State(initialValue: PaidAmountViewModel(payment: payment, date: date))
+    init(payment: Payment, date: Date, amount: Decimal? = nil) {
+        _vm = State(initialValue: PaidAmountViewModel(payment: payment, date: date, amount: amount))
     }
     
     var body: some View {
         content
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
-            .paymentAlerts(vm.actions)
+            .actionAlerts(vm.actions)
     }
 }
 
@@ -31,31 +30,18 @@ struct PaidAmountView: View {
 extension PaidAmountView {
     private var content: some View {
         Form {
-            PreviewSection {
-                PaymentRow(item: vm.previewItem, subtitle: vm.dateText)
-            }
-            
-            AmountSection(
+            AmountHero(
                 titles: vm.titles,
                 isCurrencyShown: false,
-                hint: vm.hint,
                 amount: $vm.amount,
                 currency: .constant(vm.currencyCode),
                 focus: $focus
             )
             
-            if vm.isMarked {
-                DeleteSection(title: vm.unmarkTitle, action: unmark)
+            PreviewSection {
+                PaymentRow(item: vm.previewItem, subtitle: vm.dateText)
             }
         }
-        .inputForm(focus: $focus, titles: vm.titles, canSave: vm.canSave, hasChanges: vm.hasChanges, save: vm.save) { dismiss() }
-    }
-}
-
-// MARK: - Logic
-extension PaidAmountView {
-    private func unmark() {
-        guard withAnimation(.zazuna(reduceMotion: reduceMotion), { vm.unmark() }) else { return }
-        dismiss()
+        .inputForm(focus: $focus, titles: vm.titles, canSave: vm.canSave, hasChanges: vm.hasChanges, save: { vm.save() }) { dismiss() }
     }
 }

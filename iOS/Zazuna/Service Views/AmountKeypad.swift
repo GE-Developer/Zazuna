@@ -20,7 +20,7 @@ struct AmountKeypad: View {
             .dynamicTypeSize(.large)
             .frame(maxWidth: 420)
             .padding(.horizontal)
-            .padding(.vertical, 12)
+            .padding(.vertical, Metrics.spaceM)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .environment(\.layoutDirection, .leftToRight)
     }
@@ -29,9 +29,9 @@ struct AmountKeypad: View {
 // MARK: - Builder
 extension AmountKeypad {
     private var content: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Metrics.spaceS) {
             ForEach(rows, id: \.self) { row in
-                HStack(spacing: 8) {
+                HStack(spacing: Metrics.spaceS) {
                     ForEach(row, id: \.self) { key(digits[$0]) }
                 }
             }
@@ -41,7 +41,7 @@ extension AmountKeypad {
     }
     
     private var lastRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.spaceS) {
             if let separator {
                 key(separator)
             } else {
@@ -64,10 +64,10 @@ extension AmountKeypad {
                 .font(.title2)
                 .foregroundStyle(Color.zazuna.mainText)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Color.zazuna.groupBackground, in: .rect(cornerRadius: 10))
+                .background(Color.zazuna.groupBackground, in: .rect(cornerRadius: Metrics.smallRadius))
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .pointerHighlight(.rect(cornerRadius: 10))
+        .pointerHighlight(.rect(cornerRadius: Metrics.smallRadius))
     }
 }

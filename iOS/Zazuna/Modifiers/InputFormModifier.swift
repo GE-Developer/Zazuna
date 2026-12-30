@@ -9,30 +9,34 @@ import SwiftUI
 
 struct InputFormModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.formSaved) private var formSaved
     
     @State private var isKeypadActive = false
-    @State private var isShowingDiscard = false
+    @State private var isPickingCurrency = false
     
     @FocusState.Binding var focus: InputField?
     
-    let titles: FormTitles
+    let titles: CommonTitles
     let canSave: Bool
     let hasChanges: Bool
-    let isCloseShown: Bool
-    let save: () -> Bool
-    let finish: () -> Void
+    let currency: Binding<String>?
+    let save: @MainActor () -> Bool
+    let finish: @MainActor () -> Void
     
     func body(content: Content) -> some View {
         content
+            .compactTopMargin()
             .listScreenStyle()
             .scrollDismissesKeyboard(.never)
-            .gesture(DismissInputGesture(action: dismissInput))
+            .gesture(DismissInputGesture(action: { dismissInput() }))
             .environment(\.keypadFocus, $isKeypadActive)
+            .environment(\.isPickingCurrency, currency == nil ? nil : $isPickingCurrency)
+            .navigationDestination(isPresented: $isPickingCurrency) { currencyPicker }
+            .navigationBarBackButtonHidden()
             .safeAreaInset(edge: .bottom, spacing: 0) { bar }
-            .toolbar { FormToolbar(titles: titles, canSave: canSave, isCloseShown: isCloseShown, close: close, save: submit) }
+            .toolbar { FormToolbar(titles: titles, canSave: canSave, hasChanges: hasChanges, close: { close() }, save: { submit() }) }
             .protectsChanges(hasChanges)
-            .discardAlert(isPresented: $isShowingDiscard, titles: titles, discard: finish)
-            .onDisappear(perform: dismissInput)
+            .onDisappear { dismissInput() }
     }
 }
 
@@ -51,11 +55,18 @@ extension InputFormModifier {
         .opacity(isEditing ? 1 : 0)
         .allowsHitTesting(isEditing)
         .accessibilityHidden(!isEditing)
-        .animation(.zazuna(reduceMotion: reduceMotion), value: isEditing)
+        .animation(isEditing ? .enter : .exit, value: isEditing)
+    }
+    
+    @ViewBuilder
+    private var currencyPicker: some View {
+        if let currency {
+            CurrencyPickerView(selection: currency)
+        }
     }
     
     private var doneButton: some View {
-        Button(action: dismissInput) {
+        Button(action: { dismissInput() }) {
             Text(titles.done)
                 .fontWeight(.semibold)
                 .foregroundStyle(Color.zazuna.mainText)
@@ -65,7 +76,7 @@ extension InputFormModifier {
     }
     
     private var saveButton: some View {
-        Button(action: submit) {
+        Button(action: { submit() }) {
             Text(titles.save)
                 .fontWeight(.semibold)
                 .foregroundStyle(canSave ? Color.zazuna.accent : Color.zazuna.secondaryText)
@@ -89,18 +100,14 @@ extension InputFormModifier {
     
     private func close() {
         dismissInput()
-        
-        if hasChanges {
-            isShowingDiscard = true
-        } else {
-            finish()
-        }
+        finish()
     }
     
     private func submit() {
         dismissInput()
         
-        if withAnimation(.zazuna(reduceMotion: reduceMotion), save) {
+        if withAnimation(.zazuna(reduceMotion: reduceMotion), { save() }) {
+            formSaved?()
             finish()
         }
     }

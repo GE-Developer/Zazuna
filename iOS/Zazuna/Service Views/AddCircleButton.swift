@@ -9,13 +9,13 @@ import SwiftUI
 
 struct AddCircleButton: View {
     let title: String
-    let action: () -> Void
+    let action: @MainActor () -> Void
     
     var body: some View {
         Button(action: action) {
             AddCircleLabel()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .pointerHighlight(.circle)
         .accessibilityLabel(title)
     }

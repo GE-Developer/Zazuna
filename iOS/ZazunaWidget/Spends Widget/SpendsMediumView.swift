@@ -34,8 +34,15 @@ extension SpendsMediumView {
     
     private var summary: some View {
         VStack(alignment: .leading, spacing: 0) {
-            addLink
-            Spacer(minLength: 4)
+            HStack(alignment: .top, spacing: Metrics.spaceXS) {
+                addLink
+                Spacer(minLength: Metrics.spaceXS)
+                
+                if let balance = vm.balance {
+                    BalanceBlock(title: vm.balanceTitle, amount: balance, alignment: .trailing)
+                }
+            }
+            Spacer(minLength: Metrics.spaceXS)
             SpendsSummary(vm: vm, amountFont: .title2.bold())
         }
         .padding(.leading, Metrics.widgetTextInset)
@@ -46,7 +53,7 @@ extension SpendsMediumView {
     @ViewBuilder
     private var addLink: some View {
         if let url = vm.addURL {
-            Link(destination: url) { AddBadge() }
+            Link(destination: url) { AddBadge(title: vm.addTitle) }
         }
     }
     
@@ -69,15 +76,15 @@ extension SpendsMediumView {
     }
     
     private func row(title: String, amount: MoneyStrings, color: ShareColor) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.spaceS) {
             ShareDot(color: color)
                 .widgetAccentable()
             Text(title)
                 .font(.caption.weight(.medium))
                 .fitsOneLine()
-            Spacer(minLength: 4)
+            Spacer(minLength: Metrics.spaceXS)
             MoneyLabel(money: amount)
-                .font(.caption.monospaced())
+                .font(.caption.monospacedDigit())
                 .privacySensitive()
         }
         .foregroundStyle(Color.zazuna.mainText)

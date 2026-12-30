@@ -23,7 +23,7 @@ struct TrendsRangeView: View {
         content
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { FormToolbar(titles: vm.titles, canSave: true, close: { dismiss() }, save: save) }
+            .toolbar { FormToolbar(titles: vm.titles, canSave: true, close: { dismiss() }, save: { save() }) }
             .paywall($vm.paywall)
     }
 }
@@ -33,12 +33,19 @@ extension TrendsRangeView {
     private var content: some View {
         Form {
             ChipsSection(title: vm.presetsTitle) {
-                ChoiceChips(items: vm.presets, title: vm.title(of:), image: presetImage, isSelected: vm.isSelected, select: vm.select) {}
+                ChoiceChips(
+                    items: vm.presets,
+                    title: { vm.title(of: $0) },
+                    image: { presetImage($0) },
+                    isSelected: { vm.isSelected($0) },
+                    select: { vm.select($0) }
+                ) {}
             }
             
             monthSection(vm.fromTitle, selection: $vm.first)
             monthSection(vm.toTitle, selection: $vm.last, hint: vm.premiumHint)
         }
+        .compactTopMargin()
         .listScreenStyle()
     }
     

@@ -8,10 +8,10 @@
 import Foundation
 
 struct FlowKey: Hashable {
-    let kind: CategoryKind
-    let categoryID: UUID?
-    
     var shareID: String {
         categoryID?.uuidString ?? CostShare.otherID
     }
+    
+    let kind: CategoryKind
+    let categoryID: UUID?
 }

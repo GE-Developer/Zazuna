@@ -57,6 +57,8 @@ final class AccountViewModel {
     private(set) var isWiping = false
     
     let title = L10n("Account.title")
+    let nameFieldTitle = L10n("Auth.name")
+    let emailTitle = L10n("Auth.email")
     let signInMethodsTitle = L10n("Account.SignIn.title")
     let changePasswordTitle = L10n("Account.changePassword")
     let appleTitle = L10n("Account.Apple.title")
@@ -76,12 +78,10 @@ final class AccountViewModel {
     let wipeFooter = L10n("Account.DeleteData.footer")
     let wipeConfirmTitle = L10n("Account.DeleteData.title")
     let wipeConfirmMessage = L10n("Account.DeleteData.message")
-    let wipeActionTitle = L10n("Payments.Action.delete")
     let wipeDoneAnnouncement = L10n("Account.DeleteData.done")
     let syncTitle = L10n("Sync.title")
     let errorTitle = L10n("Auth.Error.title")
-    let okTitle = L10n("Payments.Action.ok")
-    let cancelTitle = L10n("Payments.Action.cancel")
+    let titles = CommonTitles()
     
     private let auth = AuthManager.shared
     private let userData = UserDataManager.shared
@@ -152,11 +152,11 @@ final class AccountViewModel {
         do {
             try await userData.wipeAllData()
         } catch {
-            haptics.notification(type: .error)
+            haptics.play(.error)
             errorMessage = message(for: error)
             return false
         }
-        haptics.notification(type: .success)
+        haptics.play(.success)
         try? await Task.sleep(for: announcementDelay)
         return true
     }

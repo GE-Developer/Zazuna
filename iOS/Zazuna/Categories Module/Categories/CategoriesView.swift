@@ -27,8 +27,8 @@ struct CategoriesView: View {
             } message: {
                 Text(vm.editorMessage)
             }
-            .deleteAlert(vm.deletion, message: vm.deleteMessage, action: vm.delete)
-            .changeErrorAlert(vm.changes)
+            .actionAlerts(vm)
+            .task(id: vm.moveSettler.moves) { await vm.moveSettler.settle() }
             .onChange(of: vm.didCreate) { dismiss() }
     }
 }
@@ -48,11 +48,12 @@ extension CategoriesView {
     
     private var categories: some View {
         Section {
-            ForEach(vm.categories, content: row)
-                .onMove(perform: vm.move)
+            ForEach(vm.categories) { row($0) }
+                .onMove { vm.move(from: $0, to: $1) }
         } header: {
             SectionTitle(title: vm.kindTitle, isSecondary: true)
         }
+        .id(vm.moveSettler.revision)
     }
     
     private var emptyState: some View {
@@ -61,25 +62,24 @@ extension CategoriesView {
             title: vm.emptyTitle,
             message: vm.emptyMessage
         )
-        .listRowBackground(Color.zazuna.clear)
     }
     
     @ViewBuilder
     private var editor: some View {
-        TextField(vm.namePlaceholder, text: $vm.name)
-        Button(vm.cancelTitle, role: .cancel) {}
-        Button(vm.saveTitle, action: save)
+        TextField(vm.titles.name, text: $vm.name)
+        Button(vm.titles.cancel, role: .cancel) {}
+        Button(vm.saveTitle, action: { save() })
             .disabled(!vm.canSave)
     }
     
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            CloseButton(title: vm.closeTitle)
+            CloseButton(title: vm.titles.close)
         }
         
         ToolbarItem(placement: .primaryAction) {
-            AddButton(title: vm.addTitle, action: vm.add)
+            AddButton(title: vm.addTitle, action: { vm.add() })
         }
     }
     
@@ -92,26 +92,14 @@ extension CategoriesView {
                 .rowHeight(.line)
         }
         .swipeActions {
-            deleteButton(for: category)
+            DeleteButton(title: vm.deletion.title, action: { vm.requestDelete(category) })
                 .tint(Color.zazuna.destructive)
         }
-        .contextMenu { menu(for: category) }
+        .contextMenu {
+            IconButton(title: vm.renameTitle, image: Image.system.edit, action: { vm.rename(category) })
+            DeleteButton(title: vm.deletion.title, role: .destructive, action: { vm.requestDelete(category) })
+        }
         .listRowBackground(RowBackground(position: RowPosition(of: category, in: vm.categories)))
-    }
-    
-    @ViewBuilder
-    private func menu(for category: PaymentCategory) -> some View {
-        Button(action: { vm.rename(category) }) {
-            IconLabel(title: vm.renameTitle, image: Image.system.edit)
-        }
-        
-        deleteButton(for: category, role: .destructive)
-    }
-    
-    private func deleteButton(for category: PaymentCategory, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { vm.requestDelete(category) }) {
-            IconLabel(title: vm.deletion.title, image: Image.system.trash)
-        }
     }
 }
 

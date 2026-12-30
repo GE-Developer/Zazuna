@@ -29,6 +29,14 @@ extension UUID {
         stable("category/\(kind.rawValue)/\(preset.rawValue)")
     }
     
+    static func imported(file: String, row: String) -> UUID {
+        stable("import/\(file)/\(row)")
+    }
+    
+    static func importedAgain(_ id: UUID) -> UUID {
+        stable("import-again/\(id.uuidString.lowercased())")
+    }
+    
     static func receipt(plan: UUID, day: String) -> UUID {
         stable("receipt/\(plan.uuidString.lowercased())/\(day)")
     }
@@ -39,5 +47,9 @@ extension UUID {
     
     static func incomePart(income: UUID, goal: UUID) -> UUID {
         stable("income-goal/\(income.uuidString.lowercased())/\(goal.uuidString.lowercased())")
+    }
+    
+    static func shift(of item: UUID, after record: UUID) -> UUID {
+        stable("shift/\(item.uuidString.lowercased())/\(record.uuidString.lowercased())")
     }
 }

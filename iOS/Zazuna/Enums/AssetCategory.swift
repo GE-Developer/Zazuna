@@ -37,12 +37,12 @@ enum AssetCategory: String, CaseIterable, Identifiable {
         case .realEstate: [.house, .apartment, .land, .garage]
         case .vehicles: [.car, .scooter, .bicycle, .boat]
         case .deposits: [.bank, .interest, .card]
-        case .cash: [.cash, .card, .lent]
+        case .cash: [.cash, .card]
         case .securities: [.stocks, .briefcase]
         case .crypto: [.crypto, .computer]
         case .business: [.store, .briefcase, .computer]
         case .valuables: [.jewelry, .watch, .art, .camera, .furniture]
-        case .other: [.box, .lent, .computer, .camera, .furniture, .art]
+        case .other: [.box, .computer, .camera, .furniture, .art]
         }
     }
     

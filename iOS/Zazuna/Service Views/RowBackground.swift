@@ -14,6 +14,7 @@ struct RowBackground: View {
     var body: some View {
         shape
             .fill(color)
+            .cascadeFade()
     }
 }
 
@@ -30,9 +31,11 @@ extension RowBackground {
     }
     
     private var radius: CGFloat {
+        #if compiler(>=6.2)
         if #available(iOS 26, *) {
             return Metrics.sectionRadius
         }
+        #endif
         
         return 0
     }

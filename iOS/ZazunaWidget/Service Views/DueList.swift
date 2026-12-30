@@ -13,7 +13,7 @@ struct DueList: View {
     
     var body: some View {
         content
-            .widgetCard(padding: 4)
+            .widgetCard(padding: Metrics.spaceXS)
     }
 }
 

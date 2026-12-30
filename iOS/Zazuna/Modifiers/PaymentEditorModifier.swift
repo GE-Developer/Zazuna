@@ -13,21 +13,15 @@ struct PaymentEditorModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $actions.paymentToEdit) { payment in
-                NavigationStack {
+                SheetStack {
                     PaymentFormView(payment: payment, isNew: false) {
                         actions.paymentToEdit = nil
                     }
                 }
-                .barStyle()
-                .trackedSheet()
             }
             .sheet(item: $actions.paidPeriod) { period in
-                NavigationStack {
-                    PaidAmountView(payment: period.payment, date: period.date)
-                }
-                .barStyle()
-                .trackedSheet()
-                .adaptiveDetents()
+                SheetStack { PaidAmountView(payment: period.payment, date: period.date) }
+                    .adaptiveDetents()
             }
     }
 }

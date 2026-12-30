@@ -14,7 +14,7 @@ struct FormField<Content: View, Accessory: View>: View {
     @ViewBuilder let accessory: Accessory
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Metrics.labelGap) {
             caption
             content
         }
@@ -22,10 +22,16 @@ struct FormField<Content: View, Accessory: View>: View {
     }
 }
 
+extension FormField where Accessory == EmptyView {
+    init(title: String, @ViewBuilder content: () -> Content) {
+        self.init(title: title, content: content) { EmptyView() }
+    }
+}
+
 // MARK: - Builder
 extension FormField {
     private var caption: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.spaceS) {
             Text(title)
                 .font(.caption)
                 .foregroundStyle(Color.zazuna.secondaryText)
@@ -34,11 +40,5 @@ extension FormField {
             
             accessory
         }
-    }
-}
-
-extension FormField where Accessory == EmptyView {
-    init(title: String, @ViewBuilder content: () -> Content) {
-        self.init(title: title, content: content) { EmptyView() }
     }
 }

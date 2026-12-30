@@ -19,7 +19,7 @@ struct AppearanceView: View {
             .navigationTitle(vm.title)
             .navigationBarTitleDisplayMode(.inline)
             .paywall($vm.paywall)
-            .environment(\.isSheetContent, false)
+            .environment(\.isMeshPreview, true)
     }
 }
 
@@ -78,6 +78,22 @@ extension AppearanceView {
         .listRowBackground(Color.zazuna.groupBackground)
     }
     
+    private var accents: some View {
+        Section {
+            LazyVGrid(columns: columns, spacing: Metrics.spaceL) {
+                ForEach(vm.accents) { accent in
+                    AccentSwatch(accent: accent, isSelected: vm.isSelected(accent)) {
+                        vm.select(accent)
+                    }
+                }
+            }
+            .padding(.vertical, Metrics.spaceS)
+        } header: {
+            SectionTitle(title: vm.accentTitle)
+        }
+        .listRowBackground(Color.zazuna.groupBackground)
+    }
+    
     private var animation: some View {
         Section {
             Toggle(vm.animationTitle, isOn: $vm.isBackgroundAnimated)
@@ -91,11 +107,11 @@ extension AppearanceView {
     }
     
     private var pattern: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Metrics.spaceS) {
             HStack {
                 Text(vm.patternTitle)
                 
-                Spacer(minLength: 8)
+                Spacer(minLength: Metrics.spaceS)
                 
                 Text(vm.patternValue)
                     .monospacedDigit()
@@ -109,23 +125,7 @@ extension AppearanceView {
                 .accessibilityLabel(vm.patternTitle)
                 .accessibilityValue(vm.patternValue)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Metrics.spaceXS)
         .disabled(contrast != .standard)
-    }
-    
-    private var accents: some View {
-        Section {
-            LazyVGrid(columns: columns, spacing: 16) {
-                ForEach(vm.accents) { accent in
-                    AccentSwatch(accent: accent, isSelected: vm.isSelected(accent)) {
-                        vm.select(accent)
-                    }
-                }
-            }
-            .padding(.vertical, 8)
-        } header: {
-            SectionTitle(title: vm.accentTitle)
-        }
-        .listRowBackground(Color.zazuna.groupBackground)
     }
 }

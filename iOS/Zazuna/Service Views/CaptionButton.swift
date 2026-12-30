@@ -10,13 +10,13 @@ import SwiftUI
 struct CaptionButton: View {
     let title: String
     let hint: String
-    let action: () -> Void
+    let action: @MainActor () -> Void
     
     var body: some View {
         Button(action: action) {
             CostCaption(title: title, isExpandable: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableText)
         .pointerHighlight(.capsule)
         .accessibilityHint(hint)
     }

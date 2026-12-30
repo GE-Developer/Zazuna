@@ -8,6 +8,12 @@
 import Foundation
 
 struct DueItem: Identifiable {
+    var id: String { due.id }
+    
+    var url: URL? {
+        DeepLink.payment(due.paymentID).url
+    }
+    
     let due: PaymentDue
     let amount: MoneyStrings
     let dueText: String
@@ -17,10 +23,4 @@ struct DueItem: Identifiable {
     let shortDate: String
     
     let moreCount: Int
-    
-    var id: String { due.id }
-    
-    var url: URL? {
-        DeepLink.payment(due.paymentID).url
-    }
 }

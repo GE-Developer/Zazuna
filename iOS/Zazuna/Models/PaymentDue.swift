@@ -8,6 +8,14 @@
 import Foundation
 
 struct PaymentDue: Codable, Hashable, Identifiable {
+    var id: String {
+        paymentID.uuidString + day
+    }
+    
+    var icon: PaymentIcon {
+        PaymentIcon(storedValue: iconValue)
+    }
+    
     let paymentID: UUID
     let name: String
     let amount: Decimal?
@@ -16,16 +24,8 @@ struct PaymentDue: Codable, Hashable, Identifiable {
     let baseAmount: Decimal?
     
     let day: String
-    let isPaid: Bool?
+    let isPaid: Bool
     
     let colorHex: String?
     let iconValue: String?
-    
-    var id: String {
-        paymentID.uuidString + day
-    }
-    
-    var icon: PaymentIcon {
-        PaymentIcon(storedValue: iconValue)
-    }
 }

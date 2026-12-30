@@ -15,7 +15,7 @@ final class SettingsSync: SyncSettings {
         }
     }
     
-    static let shared = SettingsSync(parts: [CurrencyManager.shared, ProfileManager.shared, PreferenceSync.shared])
+    static let shared = SettingsSync(parts: [CurrencyManager.shared, ProfileManager.shared, PreferenceSync.shared, BalanceSettings.shared])
     
     private let parts: [any SyncSettings]
     

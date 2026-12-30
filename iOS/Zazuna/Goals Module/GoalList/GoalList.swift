@@ -31,8 +31,7 @@ extension GoalList {
     }
     
     private var emptyState: some View {
-        EmptyStateView(title: vm.emptyTitle, message: vm.emptyMessage, actionTitle: vm.addTitle, action: vm.router.addGoal)
-            .listRowBackground(Color.zazuna.clear)
+        EmptyStateView(title: vm.emptyTitle, message: vm.emptyMessage, actionTitle: vm.addTitle, action: { vm.router.addGoal() })
     }
     
     @ViewBuilder
@@ -41,7 +40,7 @@ extension GoalList {
         
         if !items.isEmpty {
             Section {
-                CardRows(items: items) { row($0) }
+                CardRows(items: items) { activeRow($0) }
             }
         }
     }
@@ -51,7 +50,7 @@ extension GoalList {
             kind: .goals,
             items: vm.lockedItems,
             deleteTitle: vm.actions.deletion.title,
-            unlock: vm.router.unlock,
+            unlock: { vm.router.unlock() },
             delete: { vm.actions.requestDelete($0.goal) }
         ) {
             GoalRow(item: $0)
@@ -71,28 +70,27 @@ extension GoalList {
         }
     }
     
-    private func row(_ item: GoalItem) -> some View {
-        Button(action: { vm.actions.show(item.goal) }) {
-            GoalRow(item: item)
-                .rowPadding()
+    private func activeRow(_ item: GoalItem) -> some View {
+        row(item) {
+            menu(for: item)
         }
         .swipeActions(edge: .leading) { moveButton(.deposit, for: item.goal).tint(Color.zazuna.income) }
-        .swipeActions { deleteButton(for: item.goal).tint(Color.zazuna.destructive) }
-        .contextMenu { menu(for: item) }
-        .listRowInsets(EdgeInsets())
     }
     
     private func completedRow(_ item: GoalItem) -> some View {
-        Button(action: { vm.actions.show(item.goal) }) {
-            GoalRow(item: item)
-                .rowPadding()
+        row(item) {
+            IconButton(title: vm.restoreTitle, image: Image.system.restore, action: { animate { vm.actions.restore(item.goal) } })
         }
-        .swipeActions { deleteButton(for: item.goal).tint(Color.zazuna.destructive) }
-        .contextMenu {
-            restoreButton(for: item.goal)
-            deleteButton(for: item.goal, role: .destructive)
-        }
-        .listRowInsets(EdgeInsets())
+    }
+    
+    private func row(_ item: GoalItem, @ViewBuilder menu: () -> some View) -> some View {
+        ActionRow(
+            deleteTitle: vm.actions.deletion.title,
+            open: { vm.actions.show(item.goal) },
+            delete: { vm.actions.requestDelete(item.goal) },
+            content: { GoalRow(item: item) },
+            menu: menu
+        )
     }
     
     @ViewBuilder
@@ -103,33 +101,12 @@ extension GoalList {
             }
         }
         
-        Button(action: { vm.actions.edit(item.goal) }) {
-            IconLabel(title: vm.editTitle, image: Image.system.edit)
-        }
-        
-        Button(action: { animate { vm.actions.complete(item.goal) } }) {
-            IconLabel(title: vm.completeTitle, image: Image.system.complete)
-        }
-        
-        deleteButton(for: item.goal, role: .destructive)
+        IconButton(title: vm.titles.edit, image: Image.system.edit, action: { vm.actions.edit(item.goal) })
+        IconButton(title: vm.completeTitle, image: Image.system.complete, action: { animate { vm.actions.complete(item.goal) } })
     }
     
     private func moveButton(_ kind: GoalMoveKind, for goal: Goal) -> some View {
-        Button(action: { vm.add(kind, to: goal) }) {
-            IconLabel(title: kind.actionTitle, image: Image.system.goalMove(kind))
-        }
-    }
-    
-    private func restoreButton(for goal: Goal) -> some View {
-        Button(action: { animate { vm.actions.restore(goal) } }) {
-            IconLabel(title: vm.restoreTitle, image: Image.system.restore)
-        }
-    }
-    
-    private func deleteButton(for goal: Goal, role: ButtonRole? = nil) -> some View {
-        Button(role: role, action: { vm.actions.requestDelete(goal) }) {
-            IconLabel(title: vm.actions.deletion.title, image: Image.system.trash)
-        }
+        IconButton(title: kind.actionTitle, image: Image.system.goalMove(kind), action: { vm.add(kind, to: goal) })
     }
 }
 

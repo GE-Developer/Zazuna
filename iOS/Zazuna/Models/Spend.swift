@@ -20,5 +20,7 @@ struct Spend: Identifiable, Hashable {
     var planID: UUID?
     var planDay: String?
     var planAmount: Decimal?
+    var keptPlanDay: String?
     var createdAt = Date.now
+    var importDay: String?
 }

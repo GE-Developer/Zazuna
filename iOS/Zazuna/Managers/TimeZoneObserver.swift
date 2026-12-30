@@ -10,14 +10,14 @@ import Foundation
 @MainActor
 @Observable
 final class TimeZoneObserver {
-    private(set) var revision = 0
-    
     @ObservationIgnored private var actions: [@MainActor () -> Void] = []
+    
+    private(set) var revision = 0
     
     static let shared = TimeZoneObserver()
     
-    private init() {
-        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
+    init(center: NotificationCenter = .default) {
+        center.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.change() }
         }
     }
