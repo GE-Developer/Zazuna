@@ -17,6 +17,7 @@ final class AssistantViewModel {
     var openedChat: ChatRoute?
     var openedRecords: RecordsRoute?
     var formRequest: FormRequest?
+    var isFormSaved = false
     var isShowingDeletion = false
     var isShowingChatDeletion = false
     var isShowingChats = false
@@ -211,7 +212,6 @@ final class AssistantViewModel {
     private var pendingDeletion: PendingDeletion?
     private var openedForm: FormRequest?
     private var ignoredArrival: UUID?
-    private var isFormSaved = false
     private var awaitsQuestion = false
     private var previousQuestion: UUID?
     private var settledTurnID: UUID?
@@ -612,10 +612,6 @@ extension AssistantViewModel {
     func confirmDeletion() {
         guard let pendingDeletion else { return }
         Task { _ = await writer.confirm(pendingDeletion) }
-    }
-    
-    func formSaved() {
-        isFormSaved = true
     }
     
     func formClosed() {

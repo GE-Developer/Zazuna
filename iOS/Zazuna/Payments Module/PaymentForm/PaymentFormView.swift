@@ -10,7 +10,7 @@ import SwiftUI
 struct PaymentFormView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.formSaved) private var formSaved
+    @Environment(\.isFormSaved) private var isFormSaved
     
     @State private var vm: PaymentFormViewModel
     
@@ -190,13 +190,13 @@ extension PaymentFormView {
     
     private func save(keepingOldPrice: Bool) {
         guard withAnimation(.zazuna(reduceMotion: reduceMotion), { vm.save(keepingOldPrice: keepingOldPrice) }) else { return }
-        formSaved?()
+        isFormSaved?.wrappedValue = true
         onFinish()
     }
     
     private func confirmCurrency() {
         guard withAnimation(.zazuna(reduceMotion: reduceMotion), { vm.confirmCurrency() }) else { return }
-        formSaved?()
+        isFormSaved?.wrappedValue = true
         onFinish()
     }
 }

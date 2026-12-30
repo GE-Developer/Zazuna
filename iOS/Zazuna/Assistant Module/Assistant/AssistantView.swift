@@ -31,7 +31,7 @@ struct AssistantView: View {
             .navigationDestination(isPresented: $vm.isShowingChats) { chats }
             .chatDetails($vm.openedChat)
             .recordDetails($vm.openedRecords)
-            .sheet(item: $vm.formRequest, onDismiss: { vm.formClosed() }) { RecordFormView(form: $0.form, onSave: { vm.formSaved() }) }
+            .sheet(item: $vm.formRequest, onDismiss: { vm.formClosed() }) { RecordFormView(isSaved: $vm.isFormSaved, form: $0.form) }
             .closableSheet(isPresented: $vm.isShowingBalance, closeTitle: vm.titles.close) { BalanceView() }
             .categoriesSheet(isPresented: $vm.isShowingCategories, kind: vm.categoriesKind) { _ in }
             .confirmAlert(

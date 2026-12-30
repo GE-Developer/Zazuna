@@ -9,13 +9,13 @@ import SwiftUI
 
 struct RecordFormView: View {
     @Environment(\.dismiss) private var dismiss
+    @Binding var isSaved: Bool
     
     let form: RecordForm
-    var onSave: @MainActor () -> Void = {}
     
     var body: some View {
         SheetStack { content }
-            .environment(\.formSaved, onSave)
+            .environment(\.isFormSaved, $isSaved)
     }
 }
 

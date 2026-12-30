@@ -9,7 +9,7 @@ import SwiftUI
 
 struct InputFormModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.formSaved) private var formSaved
+    @Environment(\.isFormSaved) private var isFormSaved
     
     @State private var isKeypadActive = false
     @State private var isPickingCurrency = false
@@ -107,7 +107,7 @@ extension InputFormModifier {
         dismissInput()
         
         if withAnimation(.zazuna(reduceMotion: reduceMotion), { save() }) {
-            formSaved?()
+            isFormSaved?.wrappedValue = true
             finish()
         }
     }
