@@ -212,7 +212,6 @@
 		18A83884E1BB5A0E4EB4C64A /* Metrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 872B748B076A8899E8EDBE3E /* Metrics.swift */; };
 		18E0E880DDB2ADD9A0B62693 /* ShareBarLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F432DC6AE4866A07EF15471 /* ShareBarLayout.swift */; };
 		18E8EC475AC6F6E8DCC5AC0E /* BalanceState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5970CA086B03858C15C08C3E /* BalanceState.swift */; };
-		195C05DE2A71EE535927C014 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EC4960A2DE2B55CE1C6396 /* ScreenshotTests.swift */; };
 		196220C52593EF33E6DCCD97 /* AIAlertsModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1E5B48E76CA93EF10730C4 /* AIAlertsModifier.swift */; };
 		1982EA157DEAB386A6A7A21D /* MessageRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABA178ECBDAE2AD4416296AF /* MessageRow.swift */; };
 		19A6C048BCA1572C549CEE84 /* LedgerPeriod.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00686613C9F12BC2D4E0EA35 /* LedgerPeriod.swift */; };
@@ -2178,13 +2177,6 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		2A3AEE60DDFEE1892E438946 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 1F6F659730B606EF00512E18 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 1F6F659E30B606F000512E18;
-			remoteInfo = Zazuna;
-		};
 		E4ED43E1CE16DBE403D121BB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1F6F659730B606EF00512E18 /* Project object */;
@@ -2742,7 +2734,6 @@
 		6BD4AC6302A401861C7B1568 /* OwnerPersonRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwnerPersonRow.swift; sourceTree = "<group>"; };
 		6BDA304B772CF97954DDFFC0 /* PremiumPeriod.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumPeriod.swift; sourceTree = "<group>"; };
 		6C05727D6294BC427FCECAD6 /* MonthComparisonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthComparisonTests.swift; sourceTree = "<group>"; };
-		6C15E99A0FA87067F67E1284 /* ZazunaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZazunaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C32A3866E9C554381DD24FD /* AuthState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthState.swift; sourceTree = "<group>"; };
 		6C7C8F5605DCCEF7E2A4C84D /* ChoiceChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoiceChips.swift; sourceTree = "<group>"; };
 		6C9132E55505EE89F0189311 /* AssistantPlanNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantPlanNormalizer.swift; sourceTree = "<group>"; };
@@ -3220,7 +3211,6 @@
 		C0949E0F372E3DA95F224197 /* AuthStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthStep.swift; sourceTree = "<group>"; };
 		C094E04D122EBF8A79E59DD4 /* Sleeper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sleeper.swift; sourceTree = "<group>"; };
 		C0B95A77A18A89628FC7CEC4 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		C0EC4960A2DE2B55CE1C6396 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		C1009268861A158B464934FF /* AmountInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountInput.swift; sourceTree = "<group>"; };
 		C158D2C8FC4875827867CB43 /* Animation + Ext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Animation + Ext.swift"; sourceTree = "<group>"; };
 		C1CE0035B1FF4A03A65B0BD1 /* BalanceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalanceSettings.swift; sourceTree = "<group>"; };
@@ -3628,13 +3618,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		847AB6DD47F1B046DC4A4A50 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		FDEFBD3A3AF41563BCD9C7E6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -4182,7 +4165,6 @@
 				F1DB362E1B22FB4E0C9B84CD /* Zazuna */,
 				ECA97EF0E81E50F27DFF32C7 /* ZazunaWidget */,
 				BF58A355513AA873ED52196A /* ZazunaTests */,
-				C313671886400D39D40ACDA3 /* ZazunaUITests */,
 				1F6F65A030B606F000512E18 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -4190,7 +4172,6 @@
 		1F6F65A030B606F000512E18 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				6C15E99A0FA87067F67E1284 /* ZazunaUITests.xctest */,
 				1F6F659F30B606F000512E18 /* Zazuna.app */,
 				6F9A1917669D5240DD64C7D3 /* ZazunaTests.xctest */,
 				237FD3B712EECBF20EF7C918 /* ZazunaWidget.appex */,
@@ -5515,14 +5496,6 @@
 			path = ZazunaTests;
 			sourceTree = "<group>";
 		};
-		C313671886400D39D40ACDA3 /* ZazunaUITests */ = {
-			isa = PBXGroup;
-			children = (
-				C0EC4960A2DE2B55CE1C6396 /* ScreenshotTests.swift */,
-			);
-			path = ZazunaUITests;
-			sourceTree = "<group>";
-		};
 		C4326EA3ED6B2FFADCE634DB /* Categories */ = {
 			isa = PBXGroup;
 			children = (
@@ -6017,24 +5990,6 @@
 			productReference = 237FD3B712EECBF20EF7C918 /* ZazunaWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		69CFB44E742F77D15DD9F17D /* ZazunaUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 6A127EC4B72061F34177B37F /* Build configuration list for PBXNativeTarget "ZazunaUITests" */;
-			buildPhases = (
-				7EAE0FBCBF89EA0530A972AA /* Sources */,
-				FDEFBD3A3AF41563BCD9C7E6 /* Frameworks */,
-				2AC6D1ADD49054AF5AC7C455 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				87ED7B19610F3C6E463A574F /* PBXTargetDependency */,
-			);
-			name = ZazunaUITests;
-			productName = ZazunaUITests;
-			productReference = 6C15E99A0FA87067F67E1284 /* ZazunaUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -6053,10 +6008,6 @@
 					};
 					674BFA94F852AF614FEBDB76 = {
 						CreatedOnToolsVersion = 16.2;
-					};
-					69CFB44E742F77D15DD9F17D = {
-						CreatedOnToolsVersion = 16.2;
-						TestTargetID = 1F6F659E30B606F000512E18;
 					};
 				};
 			};
@@ -6137,7 +6088,6 @@
 				1F6F659E30B606F000512E18 /* Zazuna */,
 				674BFA94F852AF614FEBDB76 /* ZazunaWidget */,
 				3D43AFCF71BAC5808E8553C9 /* ZazunaTests */,
-				69CFB44E742F77D15DD9F17D /* ZazunaUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -6154,13 +6104,6 @@
 				61C2921FB33AD66AE74872B3 /* PrivacyInfo.xcprivacy in Resources */,
 				332F1D0D9EAE38C3FF1B18CF /* Property List.plist in Resources */,
 				08B2842B0E903B18191C80F8 /* Services.json in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		2AC6D1ADD49054AF5AC7C455 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -8359,22 +8302,9 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7EAE0FBCBF89EA0530A972AA /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				195C05DE2A71EE535927C014 /* ScreenshotTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		87ED7B19610F3C6E463A574F /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 1F6F659E30B606F000512E18 /* Zazuna */;
-			targetProxy = 2A3AEE60DDFEE1892E438946 /* PBXContainerItemProxy */;
-		};
 		C8C7569DEDF81F71FC06D371 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 674BFA94F852AF614FEBDB76 /* ZazunaWidget */;
@@ -8663,26 +8593,6 @@
 			};
 			name = Debug;
 		};
-		9ED74A25CA9F5BF11F2D86CD /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6DCRFKN8GP;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.ge-developer.zazuna.uitests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Zazuna;
-			};
-			name = Debug;
-		};
 		BEA82F807E36EF75EC7DD753 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -8714,26 +8624,6 @@
 			};
 			name = Debug;
 		};
-		F03858B849ACC9E76EC1BC17 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6DCRFKN8GP;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.ge-developer.zazuna.uitests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Zazuna;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -8760,15 +8650,6 @@
 			buildConfigurations = (
 				9DFE3740791C063996499A7A /* Debug */,
 				49B010FA15CA9598C701B744 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		6A127EC4B72061F34177B37F /* Build configuration list for PBXNativeTarget "ZazunaUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				9ED74A25CA9F5BF11F2D86CD /* Debug */,
-				F03858B849ACC9E76EC1BC17 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
